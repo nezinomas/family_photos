@@ -17,8 +17,11 @@ cd sass && npm run css
 
 ## Rules here
 
-- UI text is Lithuanian, written straight in templates (the site has one language);
-  tests assert the Lithuanian literal.
+- UI text is an English msgid (`{% translate %}`, `gettext`), translated in
+  `project/locale/lt/LC_MESSAGES/django.po`; Lithuanian is the default language.
+  Add a new entry by hand (`makemessages` rewrites the catalog), then
+  `cd project && uv run python ../manage.py compilemessages -l lt`. Tests assert the
+  Lithuanian literal.
 - Every media file goes through `photos:media`, which checks login and publishing.
   Never serve `MEDIA_ROOT` directly.
 - Photos imported from the scanner start unpublished; only staff publish.

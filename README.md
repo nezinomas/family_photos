@@ -2,7 +2,7 @@
 
 A private, invite-only archive of scanned family photos. Relatives log in, flip a
 photo over to see its scanned back, and add the year, people, place and the
-transcribed writing. UI in Lithuanian.
+transcribed writing. UI in Lithuanian (English msgids, `project/locale/lt`).
 
 Stack mirrors `keeping`: Python 3.13, Django 6, `uv`, pytest, ruff, SASS, `.conf`
 settings. MySQL/MariaDB in production, SQLite is fine locally.
