@@ -1,0 +1,566 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: family_photos\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-05 11:10+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: lt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n % 10 == 1 && (n % 100 > 19 || n % 100 < 11) ? 0 : (n % 10 >= 2 && n % 10 <=9) && (n % 100 > 19 || n % 100 < 11) ? 1 : n % 1 != 0 ? 2: 3);\n"
+
+#: .\config\settings\base.py:62
+msgid "Lithuanian"
+msgstr "Lietuvių"
+
+#: .\config\settings\base.py:63
+msgid "English"
+msgstr "Anglų"
+
+#: .\photos\apps.py:8 .\photos\models.py:116
+#: .\photos\templates\photos\review.html:25 .\templates\base.html:17
+msgid "Photos"
+msgstr "Nuotraukos"
+
+#: .\photos\forms.py:20 .\photos\models.py:37 .\photos\models.py:43
+#: .\photos\templates\photos\gallery.html:28
+#: .\photos\templates\photos\photo.html:40
+msgid "Place"
+msgstr "Vieta"
+
+#: .\photos\forms.py:26 .\photos\templates\photos\photo.html:41
+msgid "People"
+msgstr "Žmonės"
+
+#: .\photos\forms.py:28
+msgid "Names separated by commas."
+msgstr "Vardai, atskirti kableliais."
+
+#: .\photos\forms.py:55
+#, python-format
+msgid "Year must be between %(first)s and %(last)s."
+msgstr "Metai turi būti tarp %(first)s ir %(last)s."
+
+#: .\photos\forms.py:69
+#, python-format
+msgid "Name too long: %(name)s"
+msgstr "Per ilgas vardas: %(name)s"
+
+#: .\photos\forms.py:92
+msgid "Archive zip file"
+msgstr "Archyvo zip failas"
+
+#: .\photos\models.py:20
+msgid "Name"
+msgstr "Vardas"
+
+#: .\photos\models.py:26 .\photos\templates\photos\gallery.html:19
+msgid "Person"
+msgstr "Asmuo"
+
+#: .\photos\models.py:27
+msgid "Persons"
+msgstr "Asmenys"
+
+#: .\photos\models.py:44
+msgid "Places"
+msgstr "Vietos"
+
+#: .\photos\models.py:61
+msgid "Scan batch"
+msgstr "Skenavimo partija"
+
+#: .\photos\models.py:62
+msgid "Scan batches"
+msgstr "Skenavimo partijos"
+
+#: .\photos\models.py:77
+msgid "OK"
+msgstr "Gerai"
+
+#: .\photos\models.py:78
+msgid "Front only"
+msgstr "Tik priekis"
+
+#: .\photos\models.py:79
+msgid "Back missing"
+msgstr "Trūksta nugarėlės"
+
+#: .\photos\models.py:80
+msgid "Back without front"
+msgstr "Nugarėlė be priekio"
+
+#: .\photos\models.py:96 .\photos\templates\photos\photo.html:39
+msgid "Year"
+msgstr "Metai"
+
+#: .\photos\models.py:97
+msgid "Approximate"
+msgstr "Apytiksliai"
+
+#: .\photos\models.py:107 .\photos\templates\photos\photo.html:33
+msgid "Writing on the back"
+msgstr "Užrašas nugarėlėje"
+
+#: .\photos\models.py:108
+msgid "Notes from scanning"
+msgstr "Pastabos iš skenavimo"
+
+#: .\photos\models.py:109
+msgid "Shown"
+msgstr "Rodoma"
+
+#: .\photos\models.py:115
+msgid "Photo"
+msgstr "Nuotrauka"
+
+#: .\photos\models.py:140 .\photos\templates\photos\gallery.html:15
+msgid "Undated"
+msgstr "Be datos"
+
+#: .\photos\models.py:142
+#, python-format
+msgid "about %(year)s"
+msgstr "apie %(year)s"
+
+#: .\photos\models.py:151 .\photos\models.py:156
+msgid "Comment"
+msgstr "Komentaras"
+
+#: .\photos\models.py:157 .\photos\templates\photos\photo.html:57
+msgid "Comments"
+msgstr "Komentarai"
+
+#: .\photos\services\archive_import.py:58
+#, python-format
+msgid "Imported: %(created)s, skipped: %(skipped)s, errors: %(errors)s"
+msgstr "Įkelta: %(created)s, praleista: %(skipped)s, klaidų: %(errors)s"
+
+#: .\photos\services\archive_import.py:79
+#, python-format
+msgid "Year from scanning: %(text)s"
+msgstr "Metai iš skenavimo: %(text)s"
+
+#: .\photos\services\archive_import.py:116
+msgid "manifest.csv not found"
+msgstr "Nerastas manifest.csv"
+
+#: .\photos\services\archive_import.py:123
+#, python-format
+msgid "manifest.csv is missing columns: %(columns)s"
+msgstr "manifest.csv trūksta stulpelių: %(columns)s"
+
+#: .\photos\services\archive_import.py:146
+msgid "bad number"
+msgstr "netinkamas numeris"
+
+#: .\photos\services\archive_import.py:152
+#, python-format
+msgid "unknown status %(status)s"
+msgstr "nežinoma būsena %(status)s"
+
+#: .\photos\services\archive_import.py:157
+msgid "neither front nor back"
+msgstr "nėra nei priekio, nei nugarėlės"
+
+#: .\photos\services\archive_import.py:188
+#, python-format
+msgid "not an image: %(path)s"
+msgstr "ne paveikslėlis: %(path)s"
+
+#: .\photos\services\archive_import.py:207
+#, python-format
+msgid "file outside the archive: %(path)s"
+msgstr "failas už archyvo ribų: %(path)s"
+
+#: .\photos\services\archive_import.py:210
+#, python-format
+msgid "no file %(path)s"
+msgstr "nėra failo %(path)s"
+
+#: .\photos\services\archive_import.py:238
+msgid "bad batch number"
+msgstr "netinkamas partijos numeris"
+
+#: .\photos\services\archive_upload.py:31
+#, python-format
+msgid "Bad path in the zip file: %(name)s"
+msgstr "Netinkamas kelias zip faile: %(name)s"
+
+#: .\photos\services\archive_upload.py:40
+msgid "Not a zip file"
+msgstr "Tai ne zip failas"
+
+#: .\photos\services\archive_upload.py:46
+msgid "The zip file must hold exactly one manifest.csv"
+msgstr "Zip faile turi būti vienas manifest.csv"
+
+#: .\photos\services\archive_upload.py:53
+msgid "The zip file is too big"
+msgstr "Zip failas per didelis"
+
+#: .\photos\templates\photos\batch.html:4
+#: .\photos\templates\photos\batch.html:7
+#, python-format
+msgid "Batch %(batch)s"
+msgstr "Partija %(batch)s"
+
+#: .\photos\templates\photos\batch.html:4
+#: .\photos\templates\photos\photo.html:4
+#: .\photos\templates\photos\photo_edit.html:4
+#: .\photos\templates\photos\review.html:4 .\templates\base.html:9
+#: .\templates\base.html:15 .\users\templates\users\invite_closed.html:4
+#: .\users\templates\users\invite_signup.html:4
+#: .\users\templates\users\invites.html:4 .\users\templates\users\login.html:4
+#: .\users\templates\users\login.html:9
+msgid "Family photos"
+msgstr "Šeimos nuotraukos"
+
+#: .\photos\templates\photos\batch.html:8
+#, python-format
+msgid "Scanned %(date)s"
+msgstr "Skenuota %(date)s"
+
+#: .\photos\templates\photos\batch.html:8
+msgid "with backs"
+msgstr "su nugarėlėmis"
+
+#: .\photos\templates\photos\batch.html:8
+#: .\photos\templates\photos\review.html:30
+msgid "fronts only"
+msgstr "tik priekiai"
+
+#: .\photos\templates\photos\batch.html:12
+msgid "Show every photo of this batch"
+msgstr "Rodyti visas šios partijos nuotraukas"
+
+#: .\photos\templates\photos\batch.html:17
+msgid "Scan of the fronts"
+msgstr "Priekių skenavimas"
+
+#: .\photos\templates\photos\batch.html:18
+msgid "Scan of the backs"
+msgstr "Nugarėlių skenavimas"
+
+#: .\photos\templates\photos\batch.html:26
+#: .\photos\templates\photos\photo.html:20
+#, python-format
+msgid "Photo %(label)s, front"
+msgstr "Nuotrauka %(label)s, priekis"
+
+#: .\photos\templates\photos\batch.html:27
+#: .\photos\templates\photos\photo.html:21
+#, python-format
+msgid "Photo %(label)s, back"
+msgstr "Nuotrauka %(label)s, nugarėlė"
+
+#: .\photos\templates\photos\batch.html:32
+msgid "Hide"
+msgstr "Slėpti"
+
+#: .\photos\templates\photos\batch.html:32
+#: .\photos\templates\photos\gallery.html:36
+msgid "Show"
+msgstr "Rodyti"
+
+#: .\photos\templates\photos\gallery.html:7
+msgid "Filters"
+msgstr "Filtrai"
+
+#: .\photos\templates\photos\gallery.html:9
+msgid "Period"
+msgstr "Laikotarpis"
+
+#: .\photos\templates\photos\gallery.html:11
+#: .\photos\templates\photos\gallery.html:21
+msgid "All"
+msgstr "Visi"
+
+#: .\photos\templates\photos\gallery.html:13
+#, python-format
+msgid "%(decade)ss"
+msgstr "%(decade)s-ieji"
+
+#: .\photos\templates\photos\gallery.html:30
+msgid "All places"
+msgstr "Visos"
+
+#: .\photos\templates\photos\gallery.html:37
+msgid "Clear"
+msgstr "Išvalyti"
+
+#: .\photos\templates\photos\gallery.html:40
+#, python-format
+msgid "Photos: %(count)s"
+msgstr "Nuotraukų: %(count)s"
+
+#: .\photos\templates\photos\gallery.html:46
+#: .\photos\templates\photos\photo.html:4
+#: .\photos\templates\photos\photo.html:25
+#: .\photos\templates\photos\photo_edit.html:9
+#, python-format
+msgid "Photo %(label)s"
+msgstr "Nuotrauka %(label)s"
+
+#: .\photos\templates\photos\gallery.html:51
+msgid "No photos found."
+msgstr "Nuotraukų nerasta."
+
+#: .\photos\templates\photos\gallery.html:56
+msgid "Pages"
+msgstr "Puslapiai"
+
+#: .\photos\templates\photos\gallery.html:57
+msgid "Previous"
+msgstr "Ankstesnis"
+
+#: .\photos\templates\photos\gallery.html:58
+#, python-format
+msgid "%(number)s of %(total)s"
+msgstr "%(number)s iš %(total)s"
+
+#: .\photos\templates\photos\gallery.html:59
+msgid "Next"
+msgstr "Kitas"
+
+#: .\photos\templates\photos\photo.html:8
+msgid "Other photos"
+msgstr "Kitos nuotraukos"
+
+#: .\photos\templates\photos\photo.html:9
+msgid "All photos"
+msgstr "Visos nuotraukos"
+
+#: .\photos\templates\photos\photo.html:11
+msgid "Previous photo"
+msgstr "Ankstesnė"
+
+#: .\photos\templates\photos\photo.html:12
+msgid "Next photo"
+msgstr "Kita"
+
+#: .\photos\templates\photos\photo.html:19
+msgid "Turn the photo over"
+msgstr "Apversti nuotrauką"
+
+#: .\photos\templates\photos\photo.html:23
+msgid "Click the photo to see its back."
+msgstr "Spustelėkite nuotrauką, kad pamatytumėte nugarėlę."
+
+#: .\photos\templates\photos\photo.html:26
+msgid "The back was not scanned."
+msgstr "Nugarėlė nenuskenuota."
+
+#: .\photos\templates\photos\photo.html:26
+msgid "We have only the back."
+msgstr "Turime tik nugarėlę."
+
+#: .\photos\templates\photos\photo.html:40
+msgid "Unknown"
+msgstr "Nežinoma"
+
+#: .\photos\templates\photos\photo.html:44
+msgid "Unknown people"
+msgstr "Nežinomi"
+
+#: .\photos\templates\photos\photo.html:46
+msgid "Number"
+msgstr "Numeris"
+
+#: .\photos\templates\photos\photo.html:51
+msgid "Add what you know"
+msgstr "Papildyti žinias"
+
+#: .\photos\templates\photos\photo.html:52
+msgid "Original"
+msgstr "Originalas"
+
+#: .\photos\templates\photos\photo.html:53
+msgid "Original of the back"
+msgstr "Nugarėlės originalas"
+
+#: .\photos\templates\photos\photo.html:64
+msgid "No comments yet. Do you know who is in the photo?"
+msgstr "Dar niekas nekomentavo. Gal žinote, kas nuotraukoje?"
+
+#: .\photos\templates\photos\photo.html:69
+msgctxt "verb"
+msgid "Comment"
+msgstr "Komentuoti"
+
+#: .\photos\templates\photos\photo_edit.html:4
+#, python-format
+msgid "Add to %(label)s"
+msgstr "Papildyti %(label)s"
+
+#: .\photos\templates\photos\photo_edit.html:11
+msgid "What do you know about this photo?"
+msgstr "Ką žinote apie šią nuotrauką?"
+
+#: .\photos\templates\photos\photo_edit.html:15
+msgid "Save"
+msgstr "Išsaugoti"
+
+#: .\photos\templates\photos\photo_edit.html:16
+msgid "Cancel"
+msgstr "Atšaukti"
+
+#: .\photos\templates\photos\review.html:4
+#: .\photos\templates\photos\review.html:7 .\templates\base.html:19
+msgid "Review"
+msgstr "Peržiūra"
+
+#: .\photos\templates\photos\review.html:10
+msgid "Upload a scan archive"
+msgstr "Įkelti skenavimo archyvą"
+
+#: .\photos\templates\photos\review.html:11
+msgid ""
+"Zip the <code>OldPhotosArchive</code> folder and upload it. Photos already "
+"imported are skipped, so <code>manifest.csv</code> and the new photos are "
+"enough. New photos are hidden from relatives until you publish them."
+msgstr ""
+"Suarchyvuokite aplanką <code>OldPhotosArchive</code> į zip ir įkelkite. Jau "
+"įkeltos nuotraukos praleidžiamos, todėl užtenka <code>manifest.csv</code> ir"
+" naujų nuotraukų. Naujos nuotraukos giminaičiams nerodomos, kol jų "
+"nepaskelbsite."
+
+#: .\photos\templates\photos\review.html:19
+msgid "Upload"
+msgstr "Įkelti"
+
+#: .\photos\templates\photos\review.html:25
+msgid "Batch"
+msgstr "Partija"
+
+#: .\photos\templates\photos\review.html:25
+msgid "Scanned"
+msgstr "Skenuota"
+
+#: .\photos\templates\photos\review.html:25
+msgid "Hidden"
+msgstr "Nerodoma"
+
+#: .\photos\templates\photos\review.html:25
+msgid "Problems"
+msgstr "Problemos"
+
+#: .\photos\templates\photos\review.html:37
+msgid "Nothing imported yet."
+msgstr "Dar nieko neįkelta."
+
+#: .\templates\base.html:20 .\users\templates\users\invites.html:4
+#: .\users\templates\users\invites.html:7
+msgid "Invites"
+msgstr "Pakvietimai"
+
+#: .\templates\base.html:25
+msgid "Log out"
+msgstr "Atsijungti"
+
+#: .\users\apps.py:8
+msgid "Users"
+msgstr "Naudotojai"
+
+#: .\users\forms.py:18
+msgid "First name"
+msgstr "Vardas"
+
+#: .\users\forms.py:18
+msgid "Last name"
+msgstr "Pavardė"
+
+#: .\users\models.py:22 .\users\templates\users\invites.html:21
+msgid "For"
+msgstr "Kam"
+
+#: .\users\templates\users\invite_closed.html:4
+#: .\users\templates\users\invite_closed.html:9
+msgid "The invite is no longer valid"
+msgstr "Pakvietimas nebegalioja"
+
+#: .\users\templates\users\invite_closed.html:10
+msgid "This link has been used already or has expired. Ask for a new invite."
+msgstr ""
+"Šia nuoroda jau pasinaudota arba ji pasibaigė. Paprašykite naujo pakvietimo."
+
+#: .\users\templates\users\invite_closed.html:11
+#: .\users\templates\users\login.html:4 .\users\templates\users\login.html:15
+msgid "Log in"
+msgstr "Prisijungti"
+
+#: .\users\templates\users\invite_signup.html:4
+msgid "Invite"
+msgstr "Pakvietimas"
+
+#: .\users\templates\users\invite_signup.html:9
+msgid "Welcome"
+msgstr "Sveiki atvykę"
+
+#: .\users\templates\users\invite_signup.html:10
+msgid "Make your login to the family photo archive."
+msgstr "Susikurkite prisijungimą prie šeimos nuotraukų archyvo."
+
+#: .\users\templates\users\invite_signup.html:14
+msgid "Create and log in"
+msgstr "Sukurti ir prisijungti"
+
+#: .\users\templates\users\invites.html:10
+msgid "New invite"
+msgstr "Naujas pakvietimas"
+
+#: .\users\templates\users\invites.html:11
+msgid "Send the link to a relative. It works once, within 30 days."
+msgstr ""
+"Nuorodą nusiųskite giminaičiui. Ja galima pasinaudoti vieną kartą per 30 "
+"dienų."
+
+#: .\users\templates\users\invites.html:15
+msgid "Make a link"
+msgstr "Sukurti nuorodą"
+
+#: .\users\templates\users\invites.html:21
+msgid "Link"
+msgstr "Nuoroda"
+
+#: .\users\templates\users\invites.html:21
+msgid "State"
+msgstr "Būsena"
+
+#: .\users\templates\users\invites.html:27
+#, python-format
+msgid "Link: %(name)s"
+msgstr "Nuoroda: %(name)s"
+
+#: .\users\templates\users\invites.html:29
+#, python-format
+msgid "Joined as %(name)s"
+msgstr "Prisijungė kaip %(name)s"
+
+#: .\users\templates\users\invites.html:30
+msgid "Expired"
+msgstr "Pasibaigė"
+
+#: .\users\templates\users\invites.html:31
+#, python-format
+msgid "Valid until %(date)s"
+msgstr "Galioja iki %(date)s"
+
+#: .\users\templates\users\invites.html:35
+msgid "No invites yet."
+msgstr "Pakvietimų dar nėra."
+
+#: .\users\templates\users\login.html:10
+msgid ""
+"This archive is for the family only. Log in with the name you made from your"
+" invite."
+msgstr ""
+"Archyvas skirtas tik šeimai. Prisijunkite su pakvietime sukurtu vardu."
