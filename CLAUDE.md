@@ -1,0 +1,27 @@
+# family_photos
+
+Private family photo archive, Django. Conventions follow `D:\web\keeping_project`
+(`.claude/project.md` there): uv only, TDD, ruff, one service = a dataclass with one
+classmethod entry point, *Avoid None* (a nullable column only where empty is a real
+state: `Photo.year`, `Photo.place`, `Invite.accepted_by`), no inline `style=""`, no
+HTML in Python, query count does not grow with the data.
+
+## Commands
+
+```
+uv run pytest -n auto
+uv run ruff check project
+uv run ruff format project
+cd sass && npm run css
+```
+
+## Rules here
+
+- UI text is Lithuanian, written straight in templates (the site has one language);
+  tests assert the Lithuanian literal.
+- Every media file goes through `photos:media`, which checks login and publishing.
+  Never serve `MEDIA_ROOT` directly.
+- Photos imported from the scanner start unpublished; only staff publish.
+- Styling: colours and faces only in `sass/sass/_tokens.scss`; the gallery's look
+  lives in `sass/sass/gallery/` so a design direction can replace it alone.
+- Commit only when asked; no `Co-Authored-By` or other attribution lines.

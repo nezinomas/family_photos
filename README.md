@@ -1,0 +1,87 @@
+# Šeimos nuotraukos
+
+A private, invite-only archive of scanned family photos. Relatives log in, flip a
+photo over to see its scanned back, and add the year, people, place and the
+transcribed writing. UI in Lithuanian.
+
+Stack mirrors `keeping`: Python 3.13, Django 6, `uv`, pytest, ruff, SASS, `.conf`
+settings. MySQL/MariaDB in production, SQLite is fine locally.
+
+## Apps
+
+- `project/users`: the User model, login, invites (`/pakvietimai/`, staff only;
+  a link works once, for `INVITE_VALID_DAYS`).
+- `project/photos`: Batch, Photo, Person, Place, Comment; the gallery (`/`), the
+  photo page (`/nuotrauka/<n>/`), the review pages (`/perziura/`, staff only), the
+  archive import, and `/media/…`, which checks the login before any file is sent.
+
+Staff (`is_staff`) see unpublished photos, review batches and make invites. Django
+admin is at `/valdymas/` for clean-up (merging people, deleting comments).
+
+## Getting started
+
+```
+cp .conf___TEMPLATE .conf          # fill in [django] and [database]
+uv sync --all-extras
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+cd sass && npm run css             # builds project/static/css/main.min.css
+```
+
+Tests and lint:
+
+```
+uv run pytest -n auto
+uv run ruff check project
+uv run ruff format project
+```
+
+## Importing scans
+
+The scanner tool (`old-photos-scanner`) writes `OldPhotosArchive/` with
+`manifest.csv`, `photos/0001_front.jpg`, `photos/0001_back.jpg` and
+`raw/batch_0001/…`. Either:
+
+- `uv run python manage.py import_archive /path/to/OldPhotosArchive`, or
+- zip the folder and upload it on `/perziura/`. Only `manifest.csv`, `photos/`
+  and the batch previews are read; the full-bed scans (`raw/*.png`) are skipped.
+
+Numbers already imported are skipped, so the same growing archive (or a zip of
+`manifest.csv` plus the new photos) can be imported after every session. Each
+photo keeps its original file and gets a 1600 px and a 480 px JPEG. New photos
+are hidden until staff publish them on the batch page. The manifest's `year`
+column is read (`1955`, `apie 1955`, `1950-1955`, `1950-ieji`); text it cannot
+read goes into the photo's notes.
+
+On a Windows console with a non-UTF-8 code page set `PYTHONUTF8=1` before
+running the command, or its Lithuanian summary line fails to print.
+
+## Deploy (own server)
+
+`DJANGO_SETTINGS_MODULE = "project.config.settings.production"` in `.conf`, run
+with gunicorn behind nginx. Media must never be served by nginx directly: Django
+checks the login and hands the file to nginx through an internal location
+(`MEDIA_ACCEL_PREFIX`):
+
+```nginx
+location /static/ { alias /srv/family_photos/staticfiles/; }
+
+location /protected-media/ {
+    internal;
+    alias /srv/family_photos/media/;   # MEDIA_ROOT
+}
+
+location / {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 2g;           # archive zip uploads
+}
+```
+
+Do not add a `location /media/` block. Back up both the database and `MEDIA_ROOT`.
+
+## Styling
+
+`sass/sass/_tokens.scss` holds every colour, face and size; `gallery/_grid.scss`
+is a placeholder gallery that the chosen design direction replaces.
