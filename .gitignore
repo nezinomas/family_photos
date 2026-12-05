@@ -18,3 +18,8 @@ htmlcov/
 .pytest_cache/
 .ruff_cache/
 .demo-login
+
+# family data never enters this public repo
+OldPhotosArchive/
+/manifest.csv
+*.zip
