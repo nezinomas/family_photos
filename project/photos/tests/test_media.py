@@ -1,0 +1,85 @@
+import pytest
+from django.urls import reverse
+
+from .factories import BatchFactory, PhotoFactory
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture()
+def stored(media_root):
+    def write(name: str) -> str:
+        path = media_root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"jpeg")
+        return name
+
+    return write
+
+
+def get(client, path):
+    return client.get(reverse("photos:media", args=[path]))
+
+
+def test_a_member_gets_a_published_photo(member_client, stored):
+    PhotoFactory(number=1, front_web=stored("photos/0001/front_web.jpg"))
+
+    response = get(member_client, "photos/0001/front_web.jpg")
+
+    assert (response.status_code, b"".join(response.streaming_content)) == (
+        200,
+        b"jpeg",
+    )
+    assert response["Cache-Control"] == "private, max-age=86400"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "photos/0002/front_web.jpg",
+        "photos/0009/front_web.jpg",
+        "batches/0001/front_preview.jpg",
+        "photos/../photos/0001/front_web.jpg",
+        "other/file.jpg",
+        "photos/abc/front.jpg",
+    ],
+)
+def test_a_member_gets_nothing_else(member_client, stored, path):
+    PhotoFactory(number=1, front_web=stored("photos/0001/front_web.jpg"))
+    PhotoFactory(
+        number=2, published=False, front_web=stored("photos/0002/front_web.jpg")
+    )
+    BatchFactory(front_preview=stored("batches/0001/front_preview.jpg"))
+
+    assert get(member_client, path).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "path", ["photos/0002/front_web.jpg", "batches/0001/front_preview.jpg"]
+)
+def test_staff_get_unpublished_files_and_previews(staff_client, stored, path):
+    PhotoFactory(
+        number=2, published=False, front_web=stored("photos/0002/front_web.jpg")
+    )
+    BatchFactory(front_preview=stored("batches/0001/front_preview.jpg"))
+
+    assert get(staff_client, path).status_code == 200
+
+
+def test_anonymous_gets_the_login_page(client, stored):
+    PhotoFactory(number=1, front_web=stored("photos/0001/front_web.jpg"))
+
+    assert get(client, "photos/0001/front_web.jpg").status_code == 302
+
+
+def test_production_hands_the_file_to_nginx(member_client, stored, settings):
+    settings.MEDIA_ACCEL_PREFIX = "/protected-media/"
+    PhotoFactory(number=1, front_web=stored("photos/0001/front_web.jpg"))
+
+    response = get(member_client, "photos/0001/front_web.jpg")
+
+    assert (response["X-Accel-Redirect"], response["Content-Type"]) == (
+        "/protected-media/photos/0001/front_web.jpg",
+        "image/jpeg",
+    )
+    assert response.content == b""

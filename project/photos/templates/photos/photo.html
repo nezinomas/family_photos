@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Nuotrauka {{ photo.label }} · Šeimos nuotraukos{% endblock title %}
+{% block body_class %}page-photo{% endblock body_class %}
+
+{% block content %}
+<nav class="photo-nav" aria-label="Kitos nuotraukos">
+  <a class="photo-nav__back" href="{% url 'photos:gallery' %}">Visos nuotraukos</a>
+  <span class="photo-nav__steps">
+    {% if previous %}<a class="photo-nav__link" rel="prev" href="{% url 'photos:photo' previous.number %}">Ankstesnė</a>{% endif %}
+    {% if next %}<a class="photo-nav__link" rel="next" href="{% url 'photos:photo' next.number %}">Kita</a>{% endif %}
+  </span>
+</nav>
+
+<article class="photo">
+  <figure class="flip" data-flip>
+    {% if photo.flips %}
+    <button class="flip__card" type="button" aria-pressed="false" aria-label="Apversti nuotrauką">
+      <img class="flip__face flip__face--front" src="{{ photo.front_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="Nuotrauka {{ photo.label }}, priekis">
+      <img class="flip__face flip__face--back" src="{{ photo.back_web.url }}" alt="Nuotrauka {{ photo.label }}, nugarėlė">
+    </button>
+    <figcaption class="flip__hint">Spustelėkite nuotrauką, kad pamatytumėte nugarėlę.</figcaption>
+    {% else %}
+    <img class="flip__still" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="Nuotrauka {{ photo.label }}">
+    <figcaption class="flip__hint">{% if photo.front_web %}Nugarėlė nenuskenuota.{% else %}Turime tik nugarėlę.{% endif %}</figcaption>
+    {% endif %}
+  </figure>
+
+  <div class="photo__details">
+    {% if photo.transcription %}
+    <section class="transcription">
+      <h2 class="section-title">Užrašas nugarėlėje</h2>
+      <p>{{ photo.transcription|linebreaksbr }}</p>
+    </section>
+    {% endif %}
+
+    <dl class="facts">
+      <dt>Metai</dt><dd class="facts__year">{{ photo.year_label }}</dd>
+      <dt>Vieta</dt><dd>{% if photo.place %}<a href="{% url 'photos:gallery' %}?place={{ photo.place.pk }}">{{ photo.place.name }}</a>{% else %}Nežinoma{% endif %}</dd>
+      <dt>Žmonės</dt>
+      <dd>
+        {% for person in photo.people.all %}<a href="{% url 'photos:gallery' %}?person={{ person.pk }}">{{ person.name }}</a>{% if not forloop.last %}, {% endif %}
+        {% empty %}Nežinomi{% endfor %}
+      </dd>
+      <dt>Numeris</dt><dd>{{ photo.label }}</dd>
+    </dl>
+    {% if photo.notes %}<p class="photo__notes">{{ photo.notes|linebreaksbr }}</p>{% endif %}
+
+    <p class="photo__actions">
+      <a class="button" href="{% url 'photos:photo_edit' photo.number %}">Papildyti žinias</a>
+      {% if photo.front %}<a class="button button--quiet" href="{{ photo.front.url }}" download>Originalas</a>{% endif %}
+      {% if photo.back %}<a class="button button--quiet" href="{{ photo.back.url }}" download>Nugarėlės originalas</a>{% endif %}
+    </p>
+
+    <section class="comments" id="komentarai">
+      <h2 class="section-title">Komentarai</h2>
+      {% for comment in comments %}
+      <article class="comment">
+        <header class="comment__meta"><span class="comment__author">{{ comment.author.display_name }}</span> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"Y-m-d H:i" }}</time></header>
+        <p>{{ comment.text|linebreaksbr }}</p>
+      </article>
+      {% empty %}
+      <p class="comments__empty">Dar niekas nekomentavo. Gal žinote, kas nuotraukoje?</p>
+      {% endfor %}
+      <form method="post" action="{% url 'photos:comment' photo.number %}">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" with form=comment_form %}
+        <button class="button" type="submit">Komentuoti</button>
+      </form>
+    </section>
+  </div>
+</article>
+{% endblock content %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}" src="{% static 'js/flip.js' %}"></script>
+{% endblock scripts %}

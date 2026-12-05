@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Papildyti {{ photo.label }} · Šeimos nuotraukos{% endblock title %}
+{% block body_class %}page-photo-edit{% endblock body_class %}
+
+{% block content %}
+<div class="edit">
+  <img class="edit__preview" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="Nuotrauka {{ photo.label }}">
+  <section class="panel">
+    <h1 class="panel__title">Ką žinote apie šią nuotrauką?</h1>
+    <form method="post">
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <button class="button" type="submit">Išsaugoti</button>
+      <a class="button button--quiet" href="{% url 'photos:photo' photo.number %}">Atšaukti</a>
+    </form>
+  </section>
+</div>
+
+<datalist id="places">{% for name in places %}<option value="{{ name }}">{% endfor %}</datalist>
+<datalist id="people">{% for name in people %}<option value="{{ name }}">{% endfor %}</datalist>
+{% endblock content %}

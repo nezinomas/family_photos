@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Partija {{ batch }} · Šeimos nuotraukos{% endblock title %}
+
+{% block content %}
+<h1 class="page-title">Partija {{ batch }}</h1>
+<p class="page-lead">Skenuota {{ batch.scanned_at|date:"Y-m-d H:i" }}, {% if batch.with_backs %}su nugarėlėmis{% else %}tik priekiai{% endif %}.</p>
+
+<form method="post" action="{% url 'photos:batch_publish' batch.number %}">
+  {% csrf_token %}
+  <button class="button" type="submit">Rodyti visas šios partijos nuotraukas</button>
+</form>
+
+{% if batch.front_preview or batch.back_preview %}
+<div class="previews">
+  {% if batch.front_preview %}<a href="{{ batch.front_preview.url }}"><img class="previews__image" src="{{ batch.front_preview.url }}" alt="Priekių skenavimas"></a>{% endif %}
+  {% if batch.back_preview %}<a href="{{ batch.back_preview.url }}"><img class="previews__image" src="{{ batch.back_preview.url }}" alt="Nugarėlių skenavimas"></a>{% endif %}
+</div>
+{% endif %}
+
+<ul class="review-cards">
+  {% for photo in photos %}
+  <li class="review-card review-card--{% if photo.published %}shown{% else %}hidden{% endif %}" data-photo="{{ photo.number }}" data-state="{% if photo.published %}shown{% else %}hidden{% endif %}">
+    <a class="review-card__sides" href="{% url 'photos:photo' photo.number %}">
+      {% if photo.front_thumb %}<img src="{{ photo.front_thumb.url }}" alt="{{ photo.label }} priekis">{% endif %}
+      {% if photo.back_thumb %}<img src="{{ photo.back_thumb.url }}" alt="{{ photo.label }} nugarėlė">{% endif %}
+    </a>
+    <p class="review-card__meta">{{ photo.label }} · <span class="review-card__status">{{ photo.get_status_display }}</span></p>
+    <form method="post" action="{% url 'photos:photo_toggle' photo.number %}">
+      {% csrf_token %}
+      <button class="button button--quiet" type="submit">{% if photo.published %}Slėpti{% else %}Rodyti{% endif %}</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock content %}

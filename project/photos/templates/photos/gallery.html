@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-gallery{% endblock body_class %}
+
+{% block content %}
+<form class="filters" method="get" role="search" aria-label="Filtrai">
+  <label class="filters__field">
+    <span class="filters__label">Laikotarpis</span>
+    <select name="decade">
+      <option value="">Visi</option>
+      {% for decade in decades %}
+      <option value="{{ decade }}"{% if filters.cleaned_data.decade == decade|stringformat:"d" %} selected{% endif %}>{{ decade }}-ieji</option>
+      {% endfor %}
+      <option value="{{ undated }}"{% if filters.cleaned_data.decade == undated %} selected{% endif %}>Be datos</option>
+    </select>
+  </label>
+  <label class="filters__field">
+    <span class="filters__label">Žmogus</span>
+    <select name="person">
+      <option value="">Visi</option>
+      {% for person in people %}
+      <option value="{{ person.pk }}"{% if filters.cleaned_data.person == person %} selected{% endif %}>{{ person.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filters__field">
+    <span class="filters__label">Vieta</span>
+    <select name="place">
+      <option value="">Visos</option>
+      {% for place in places %}
+      <option value="{{ place.pk }}"{% if filters.cleaned_data.place == place %} selected{% endif %}>{{ place.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button class="button" type="submit">Rodyti</button>
+  {% if query %}<a class="filters__reset" href="{% url 'photos:gallery' %}">Išvalyti</a>{% endif %}
+</form>
+
+<p class="gallery-count">{{ page.paginator.count }} nuotr.</p>
+
+<ul class="gallery">
+  {% for photo in page %}
+  <li class="gallery__item">
+    <a class="gallery__link" href="{% url 'photos:photo' photo.number %}">
+      <img class="gallery__image" src="{{ photo.cover_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" loading="lazy" alt="Nuotrauka {{ photo.label }}">
+      <span class="gallery__caption">{{ photo.year_label }}</span>
+    </a>
+  </li>
+  {% empty %}
+  <li class="gallery__empty">Nuotraukų nerasta.</li>
+  {% endfor %}
+</ul>
+
+{% if page.has_other_pages %}
+<nav class="pager" aria-label="Puslapiai">
+  {% if page.has_previous %}<a class="pager__link" rel="prev" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.previous_page_number }}">Ankstesnis</a>{% endif %}
+  <span class="pager__info">{{ page.number }} iš {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="pager__link" rel="next" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.next_page_number }}">Kitas</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock content %}

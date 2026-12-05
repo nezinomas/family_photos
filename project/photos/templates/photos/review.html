@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Peržiūra · Šeimos nuotraukos{% endblock title %}
+
+{% block content %}
+<h1 class="page-title">Peržiūra</h1>
+
+<section class="panel">
+  <h2 class="panel__title">Įkelti skenavimo archyvą</h2>
+  <p class="panel__lead">Suarchyvuokite aplanką <code>OldPhotosArchive</code> į zip ir įkelkite. Jau įkeltos nuotraukos praleidžiamos, todėl užtenka <code>manifest.csv</code> ir naujų nuotraukų. Naujos nuotraukos giminaičiams nerodomos, kol jų nepaskelbsite.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button class="button" type="submit">Įkelti</button>
+  </form>
+</section>
+
+<table class="table review">
+  <thead>
+    <tr><th>Partija</th><th>Skenuota</th><th>Nuotraukų</th><th>Nerodoma</th><th>Problemos</th></tr>
+  </thead>
+  <tbody>
+    {% for batch in batches %}
+    <tr data-batch="{{ batch.number }}">
+      <td><a href="{% url 'photos:batch' batch.number %}">{{ batch }}</a>{% if not batch.with_backs %} · tik priekiai{% endif %}</td>
+      <td>{{ batch.scanned_at|date:"Y-m-d" }}</td>
+      <td class="review__total">{{ batch.total }}</td>
+      <td class="review__hidden">{{ batch.hidden }}</td>
+      <td class="review__problems">{{ batch.problems }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">Dar nieko neįkelta.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock content %}
