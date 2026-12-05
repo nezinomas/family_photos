@@ -1,35 +1,40 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Peržiūra · Šeimos nuotraukos{% endblock title %}
+{% block title %}{% translate "Review" %} · {% translate "Family photos" %}{% endblock title %}
 
 {% block content %}
-<h1 class="page-title">Peržiūra</h1>
+<h1 class="page-title">{% translate "Review" %}</h1>
 
 <section class="panel">
-  <h2 class="panel__title">Įkelti skenavimo archyvą</h2>
-  <p class="panel__lead">Suarchyvuokite aplanką <code>OldPhotosArchive</code> į zip ir įkelkite. Jau įkeltos nuotraukos praleidžiamos, todėl užtenka <code>manifest.csv</code> ir naujų nuotraukų. Naujos nuotraukos giminaičiams nerodomos, kol jų nepaskelbsite.</p>
+  <h2 class="panel__title">{% translate "Upload a scan archive" %}</h2>
+  <p class="panel__lead">{% blocktranslate trimmed %}
+    Zip the <code>OldPhotosArchive</code> folder and upload it. Photos already
+    imported are skipped, so <code>manifest.csv</code> and the new photos are
+    enough. New photos are hidden from relatives until you publish them.
+  {% endblocktranslate %}</p>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {% include "includes/form_fields.html" %}
-    <button class="button" type="submit">Įkelti</button>
+    <button class="button" type="submit">{% translate "Upload" %}</button>
   </form>
 </section>
 
 <table class="table review">
   <thead>
-    <tr><th>Partija</th><th>Skenuota</th><th>Nuotraukų</th><th>Nerodoma</th><th>Problemos</th></tr>
+    <tr><th>{% translate "Batch" %}</th><th>{% translate "Scanned" %}</th><th>{% translate "Photos" %}</th><th>{% translate "Hidden" %}</th><th>{% translate "Problems" %}</th></tr>
   </thead>
   <tbody>
     {% for batch in batches %}
     <tr data-batch="{{ batch.number }}">
-      <td><a href="{% url 'photos:batch' batch.number %}">{{ batch }}</a>{% if not batch.with_backs %} · tik priekiai{% endif %}</td>
+      <td><a href="{% url 'photos:batch' batch.number %}">{{ batch }}</a>{% if not batch.with_backs %} · {% translate "fronts only" %}{% endif %}</td>
       <td>{{ batch.scanned_at|date:"Y-m-d" }}</td>
       <td class="review__total">{{ batch.total }}</td>
       <td class="review__hidden">{{ batch.hidden }}</td>
       <td class="review__problems">{{ batch.problems }}</td>
     </tr>
     {% empty %}
-    <tr><td colspan="5">Dar nieko neįkelta.</td></tr>
+    <tr><td colspan="5">{% translate "Nothing imported yet." %}</td></tr>
     {% endfor %}
   </tbody>
 </table>

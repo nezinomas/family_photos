@@ -1,18 +1,19 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Papildyti {{ photo.label }} · Šeimos nuotraukos{% endblock title %}
+{% block title %}{% blocktranslate with label=photo.label %}Add to {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
 {% block body_class %}page-photo-edit{% endblock body_class %}
 
 {% block content %}
 <div class="edit">
-  <img class="edit__preview" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="Nuotrauka {{ photo.label }}">
+  <img class="edit__preview" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
   <section class="panel">
-    <h1 class="panel__title">Ką žinote apie šią nuotrauką?</h1>
+    <h1 class="panel__title">{% translate "What do you know about this photo?" %}</h1>
     <form method="post">
       {% csrf_token %}
       {% include "includes/form_fields.html" %}
-      <button class="button" type="submit">Išsaugoti</button>
-      <a class="button button--quiet" href="{% url 'photos:photo' photo.number %}">Atšaukti</a>
+      <button class="button" type="submit">{% translate "Save" %}</button>
+      <a class="button button--quiet" href="{% url 'photos:photo' photo.number %}">{% translate "Cancel" %}</a>
     </form>
   </section>
 </div>

@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 
 class User(AbstractUser):
@@ -18,7 +19,7 @@ def new_token() -> str:
 
 class Invite(models.Model):
     token = models.CharField(max_length=64, unique=True, default=new_token)
-    name = models.CharField("Kam", max_length=150)
+    name = models.CharField(_("For"), max_length=150)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="invites_made"
     )

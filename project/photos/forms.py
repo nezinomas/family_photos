@@ -3,6 +3,7 @@ from datetime import date
 
 from django import forms
 from django.db import transaction
+from django.utils.translation import gettext_lazy as _
 
 from .models import Comment, Person, Photo, Place
 from .services.archive_import import FIRST_PHOTO_YEAR
@@ -16,15 +17,15 @@ def clean_name(text: str) -> str:
 
 class PhotoForm(forms.ModelForm):
     place_name = forms.CharField(
-        label="Vieta",
+        label=_("Place"),
         max_length=Place._meta.get_field("name").max_length,
         required=False,
         widget=forms.TextInput(attrs={"list": "places", "autocomplete": "off"}),
     )
     people_names = forms.CharField(
-        label="Žmonės",
+        label=_("People"),
         required=False,
-        help_text="Vardai, atskirti kableliais.",
+        help_text=_("Names separated by commas."),
     )
 
     class Meta:
@@ -51,7 +52,8 @@ class PhotoForm(forms.ModelForm):
         last = date.today().year
         if year is not None and not FIRST_PHOTO_YEAR <= year <= last:
             raise forms.ValidationError(
-                f"Metai turi būti tarp {FIRST_PHOTO_YEAR} ir {last}."
+                _("Year must be between %(first)s and %(last)s."),
+                params={"first": FIRST_PHOTO_YEAR, "last": last},
             )
         return year
 
@@ -63,7 +65,9 @@ class PhotoForm(forms.ModelForm):
         limit = Person._meta.get_field("name").max_length
         too_long = [n for n in names if len(n) > limit]
         if too_long:
-            raise forms.ValidationError(f"Per ilgas vardas: {too_long[0]}")
+            raise forms.ValidationError(
+                _("Name too long: %(name)s"), params={"name": too_long[0]}
+            )
         unique = {n.casefold(): n for n in reversed(names) if n}
         return list(reversed(unique.values()))
 
@@ -85,7 +89,7 @@ class CommentForm(forms.ModelForm):
 
 
 class ArchiveUploadForm(forms.Form):
-    archive = forms.FileField(label="Archyvo zip failas")
+    archive = forms.FileField(label=_("Archive zip file"))
 
 
 class GalleryFilterForm(forms.Form):

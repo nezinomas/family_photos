@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 
 class UploadError(Exception):
@@ -27,7 +28,7 @@ def _wanted(path: PurePosixPath, root: PurePosixPath) -> bool:
 def _safe(name: str) -> PurePosixPath:
     path = PurePosixPath(name)
     if path.is_absolute() or ".." in path.parts or ":" in name:
-        raise UploadError(f"Netinkamas kelias zip faile: {name}")
+        raise UploadError(_("Bad path in the zip file: %(name)s") % {"name": name})
     return path
 
 
@@ -36,20 +37,20 @@ def extract_archive(upload, dest: Path) -> Path:
     try:
         archive = zipfile.ZipFile(upload)
     except zipfile.BadZipFile as e:
-        raise UploadError("Tai ne zip failas") from e
+        raise UploadError(_("Not a zip file")) from e
 
     with archive:
         members = [(m, _safe(m.filename)) for m in archive.infolist() if not m.is_dir()]
         manifests = [p for _, p in members if p.name == "manifest.csv"]
         if len(manifests) != 1:
-            raise UploadError("Zip faile turi būti vienas manifest.csv")
+            raise UploadError(_("The zip file must hold exactly one manifest.csv"))
 
         root = manifests[0].parent
         wanted = [
             (m, p) for m, p in members if p.is_relative_to(root) and _wanted(p, root)
         ]
         if sum(m.file_size for m, _ in wanted) > settings.ARCHIVE_UPLOAD_MAX_BYTES:
-            raise UploadError("Zip failas per didelis")
+            raise UploadError(_("The zip file is too big"))
 
         for member, path in wanted:
             target = dest.joinpath(*path.parts)

@@ -6,7 +6,7 @@ from ...services.archive_import import ArchiveError, ArchiveImport
 
 
 class Command(BaseCommand):
-    help = "Įkelia nuotraukas iš skenavimo archyvo aplanko (su manifest.csv)."
+    help = "Imports photos from a scanner archive folder (with manifest.csv)."
 
     def add_arguments(self, parser):
         parser.add_argument("folder", type=Path)

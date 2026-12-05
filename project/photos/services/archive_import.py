@@ -15,6 +15,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from ..models import Batch, Photo
@@ -54,10 +55,11 @@ class ImportReport:
     errors: list[str] = field(default_factory=list)
 
     def summary(self) -> str:
-        return (
-            f"Įkelta: {len(self.created)}, praleista: {len(self.skipped)}, "
-            f"klaidų: {len(self.errors)}"
-        )
+        return _("Imported: %(created)s, skipped: %(skipped)s, errors: %(errors)s") % {
+            "created": len(self.created),
+            "skipped": len(self.skipped),
+            "errors": len(self.errors),
+        }
 
 
 def parse_year(text: str) -> tuple[int | None, bool, str]:
@@ -74,7 +76,7 @@ def parse_year(text: str) -> tuple[int | None, bool, str]:
     approximate = ABOUT_YEAR.match(text) or YEAR_SPAN.match(text) or DECADE.match(text)
     year = int(text) if exact else int(approximate.group(1)) if approximate else 0
     if not FIRST_PHOTO_YEAR <= year <= date.today().year:
-        return None, False, f"Metai iš skenavimo: {text}"
+        return None, False, _("Year from scanning: %(text)s") % {"text": text}
 
     return year, not exact, ""
 
@@ -111,14 +113,15 @@ class ArchiveImport:
     def _read_manifest(self) -> list[dict]:
         manifest = self.root / "manifest.csv"
         if not manifest.is_file():
-            raise ArchiveError("Nerastas manifest.csv")
+            raise ArchiveError(_("manifest.csv not found"))
 
         with open(manifest, newline="", encoding="utf-8-sig") as f:
             reader = csv.DictReader(f)
             missing = REQUIRED_COLUMNS - set(reader.fieldnames or [])
             if missing:
                 raise ArchiveError(
-                    f"manifest.csv trūksta stulpelių: {', '.join(sorted(missing))}"
+                    _("manifest.csv is missing columns: %(columns)s")
+                    % {"columns": ", ".join(sorted(missing))}
                 )
             return list(reader)
 
@@ -140,18 +143,18 @@ class ArchiveImport:
     @staticmethod
     def _number(label: str) -> int:
         if not label.isdigit():
-            raise RowError("netinkamas numeris")
+            raise RowError(_("bad number"))
         return int(label)
 
     def _create(self, number: int, label: str, row: dict) -> None:
         status = row["status"].strip()
         if status not in Photo.Status.values:
-            raise RowError(f"nežinoma būsena {status}")
+            raise RowError(_("unknown status %(status)s") % {"status": status})
 
         paths = {"front": row["front"].strip(), "back": row["back"].strip()}
         sides = {side: self._derive(path) for side, path in paths.items() if path}
         if not sides:
-            raise RowError("nėra nei priekio, nei nugarėlės")
+            raise RowError(_("neither front nor back"))
 
         year, approximate, year_note = parse_year(row.get("year", ""))
         notes = "\n".join(t for t in [row.get("notes", "").strip(), year_note] if t)
@@ -182,7 +185,7 @@ class ArchiveImport:
                 img.load()
                 upright = ImageOps.exif_transpose(img).convert("RGB")
         except (UnidentifiedImageError, OSError) as e:
-            raise RowError(f"ne paveikslėlis: {relative}") from e
+            raise RowError(_("not an image: %(path)s") % {"path": relative}) from e
 
         web = upright.copy()
         web.thumbnail((WEB_SIZE, WEB_SIZE), Image.Resampling.LANCZOS)
@@ -200,9 +203,9 @@ class ArchiveImport:
     def _inside(self, relative: str) -> Path:
         path = (self.root / relative).resolve()
         if not path.is_relative_to(self.root):
-            raise RowError(f"failas už archyvo ribų: {relative}")
+            raise RowError(_("file outside the archive: %(path)s") % {"path": relative})
         if not path.is_file() or path.suffix.lower() not in IMAGE_SUFFIXES:
-            raise RowError(f"nėra failo {relative}")
+            raise RowError(_("no file %(path)s") % {"path": relative})
         return path
 
     @staticmethod
@@ -230,7 +233,7 @@ class ArchiveImport:
             setattr(photo, attr, saved)
 
     def _batch(self, row: dict) -> Batch:
-        number = self._int(row["batch"], "netinkamas partijos numeris")
+        number = self._int(row["batch"], _("bad batch number"))
         batch, created = Batch.objects.get_or_create(
             number=number,
             defaults={

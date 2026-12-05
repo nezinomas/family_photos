@@ -1,6 +1,8 @@
 import tomllib as toml
 from pathlib import Path
 
+from django.utils.translation import gettext_lazy as _
+
 PROJECT_APPS = [
     "users",
     "photos",
@@ -53,9 +55,14 @@ DATABASES = {"default": DB}
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 
-# The site speaks Lithuanian only, so its own texts are written in Lithuanian
-# in the templates; i18n stays on for Django's own messages and dates.
+# Lithuanian is the site's language: texts are English msgids translated in
+# project/locale/lt/LC_MESSAGES/django.po.
 LANGUAGE_CODE = "lt"
+LANGUAGES = [
+    ("lt", _("Lithuanian")),
+    ("en", _("English")),
+]
+LOCALE_PATHS = [SITE_ROOT / "locale"]
 TIME_ZONE = "Europe/Vilnius"
 USE_I18N = True
 USE_TZ = True

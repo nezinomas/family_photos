@@ -2,6 +2,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 
 class NameQuerySet(models.QuerySet):
@@ -15,14 +17,14 @@ class NameQuerySet(models.QuerySet):
 
 
 class Person(models.Model):
-    name = models.CharField("Vardas", max_length=120)
+    name = models.CharField(_("Name"), max_length=120)
 
     objects = NameQuerySet.as_manager()
 
     class Meta:
         ordering = ["name"]
-        verbose_name = "Asmuo"
-        verbose_name_plural = "Asmenys"
+        verbose_name = _("Person")
+        verbose_name_plural = _("Persons")
         constraints = [
             models.UniqueConstraint(Lower("name"), name="person_name_unique")
         ]
@@ -32,14 +34,14 @@ class Person(models.Model):
 
 
 class Place(models.Model):
-    name = models.CharField("Vieta", max_length=160)
+    name = models.CharField(_("Place"), max_length=160)
 
     objects = NameQuerySet.as_manager()
 
     class Meta:
         ordering = ["name"]
-        verbose_name = "Vieta"
-        verbose_name_plural = "Vietos"
+        verbose_name = _("Place")
+        verbose_name_plural = _("Places")
         constraints = [models.UniqueConstraint(Lower("name"), name="place_name_unique")]
 
     def __str__(self):
@@ -56,8 +58,8 @@ class Batch(models.Model):
 
     class Meta:
         ordering = ["-number"]
-        verbose_name = "Skenavimo partija"
-        verbose_name_plural = "Skenavimo partijos"
+        verbose_name = _("Scan batch")
+        verbose_name_plural = _("Scan batches")
 
     def __str__(self):
         return f"{self.number:04d}"
@@ -72,10 +74,10 @@ class PhotoQuerySet(models.QuerySet):
 
 class Photo(models.Model):
     class Status(models.TextChoices):
-        OK = "ok", "Gerai"
-        FRONT_ONLY = "front only", "Tik priekis"
-        BACK_MISSING = "back missing", "Trūksta nugarėlės"
-        BACK_WITHOUT_FRONT = "back without front", "Nugarėlė be priekio"
+        OK = "ok", _("OK")
+        FRONT_ONLY = "front only", _("Front only")
+        BACK_MISSING = "back missing", _("Back missing")
+        BACK_WITHOUT_FRONT = "back without front", _("Back without front")
 
     number = models.PositiveIntegerField(unique=True)
     batch = models.ForeignKey(Batch, on_delete=models.PROTECT, related_name="photos")
@@ -91,8 +93,8 @@ class Photo(models.Model):
     width_cm = models.FloatField(default=0.0)
     height_cm = models.FloatField(default=0.0)
     # NULL is an undated photo, a real state the gallery filters on
-    year = models.PositiveSmallIntegerField("Metai", null=True, blank=True)
-    year_approximate = models.BooleanField("Apytiksliai", default=False)
+    year = models.PositiveSmallIntegerField(_("Year"), null=True, blank=True)
+    year_approximate = models.BooleanField(_("Approximate"), default=False)
     # NULL is an unknown place
     place = models.ForeignKey(
         Place,
@@ -102,16 +104,16 @@ class Photo(models.Model):
         related_name="photos",
     )
     people = models.ManyToManyField(Person, blank=True, related_name="photos")
-    transcription = models.TextField("Užrašas nugarėlėje", blank=True)
-    notes = models.TextField("Pastabos iš skenavimo", blank=True)
-    published = models.BooleanField("Rodoma", default=False)
+    transcription = models.TextField(_("Writing on the back"), blank=True)
+    notes = models.TextField(_("Notes from scanning"), blank=True)
+    published = models.BooleanField(_("Shown"), default=False)
 
     objects = PhotoQuerySet.as_manager()
 
     class Meta:
         ordering = ["number"]
-        verbose_name = "Nuotrauka"
-        verbose_name_plural = "Nuotraukos"
+        verbose_name = _("Photo")
+        verbose_name_plural = _("Photos")
 
     def __str__(self):
         return self.label
@@ -135,9 +137,9 @@ class Photo(models.Model):
     @property
     def year_label(self) -> str:
         if self.year is None:
-            return "Be datos"
+            return gettext("Undated")
         if self.year_approximate:
-            return f"apie {self.year}"
+            return gettext("about %(year)s") % {"year": self.year}
         return str(self.year)
 
 
@@ -146,13 +148,13 @@ class Comment(models.Model):
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="comments"
     )
-    text = models.TextField("Komentaras", max_length=4000)
+    text = models.TextField(_("Comment"), max_length=4000)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         ordering = ["created_at"]
-        verbose_name = "Komentaras"
-        verbose_name_plural = "Komentarai"
+        verbose_name = _("Comment")
+        verbose_name_plural = _("Comments")
 
     def __str__(self):
         return f"{self.photo} · {self.author}"

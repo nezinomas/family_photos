@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Pakvietimas · Šeimos nuotraukos{% endblock title %}
+{% block title %}{% translate "Invite" %} · {% translate "Family photos" %}{% endblock title %}
 {% block body_class %}page-narrow{% endblock body_class %}
 
 {% block content %}
 <section class="panel">
-  <h1 class="panel__title">Sveiki atvykę</h1>
-  <p class="panel__lead">Susikurkite prisijungimą prie šeimos nuotraukų archyvo.</p>
+  <h1 class="panel__title">{% translate "Welcome" %}</h1>
+  <p class="panel__lead">{% translate "Make your login to the family photo archive." %}</p>
   <form method="post">
     {% csrf_token %}
     {% include "includes/form_fields.html" %}
-    <button class="button" type="submit">Sukurti ir prisijungti</button>
+    <button class="button" type="submit">{% translate "Create and log in" %}</button>
   </form>
 </section>
 {% endblock content %}

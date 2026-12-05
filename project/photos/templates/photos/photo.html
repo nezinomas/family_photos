@@ -1,72 +1,72 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Nuotrauka {{ photo.label }} · Šeimos nuotraukos{% endblock title %}
+{% block title %}{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
 {% block body_class %}page-photo{% endblock body_class %}
 
 {% block content %}
-<nav class="photo-nav" aria-label="Kitos nuotraukos">
-  <a class="photo-nav__back" href="{% url 'photos:gallery' %}">Visos nuotraukos</a>
+<nav class="photo-nav" aria-label="{% translate 'Other photos' %}">
+  <a class="photo-nav__back" href="{% url 'photos:gallery' %}">{% translate "All photos" %}</a>
   <span class="photo-nav__steps">
-    {% if previous %}<a class="photo-nav__link" rel="prev" href="{% url 'photos:photo' previous.number %}">Ankstesnė</a>{% endif %}
-    {% if next %}<a class="photo-nav__link" rel="next" href="{% url 'photos:photo' next.number %}">Kita</a>{% endif %}
+    {% if previous %}<a class="photo-nav__link" rel="prev" href="{% url 'photos:photo' previous.number %}">{% translate "Previous photo" %}</a>{% endif %}
+    {% if next %}<a class="photo-nav__link" rel="next" href="{% url 'photos:photo' next.number %}">{% translate "Next photo" %}</a>{% endif %}
   </span>
 </nav>
 
 <article class="photo">
   <figure class="flip" data-flip>
     {% if photo.flips %}
-    <button class="flip__card" type="button" aria-pressed="false" aria-label="Apversti nuotrauką">
-      <img class="flip__face flip__face--front" src="{{ photo.front_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="Nuotrauka {{ photo.label }}, priekis">
-      <img class="flip__face flip__face--back" src="{{ photo.back_web.url }}" alt="Nuotrauka {{ photo.label }}, nugarėlė">
+    <button class="flip__card" type="button" aria-pressed="false" aria-label="{% translate 'Turn the photo over' %}">
+      <img class="flip__face flip__face--front" src="{{ photo.front_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, front{% endblocktranslate %}">
+      <img class="flip__face flip__face--back" src="{{ photo.back_web.url }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, back{% endblocktranslate %}">
     </button>
-    <figcaption class="flip__hint">Spustelėkite nuotrauką, kad pamatytumėte nugarėlę.</figcaption>
+    <figcaption class="flip__hint">{% translate "Click the photo to see its back." %}</figcaption>
     {% else %}
-    <img class="flip__still" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="Nuotrauka {{ photo.label }}">
-    <figcaption class="flip__hint">{% if photo.front_web %}Nugarėlė nenuskenuota.{% else %}Turime tik nugarėlę.{% endif %}</figcaption>
+    <img class="flip__still" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
+    <figcaption class="flip__hint">{% if photo.front_web %}{% translate "The back was not scanned." %}{% else %}{% translate "We have only the back." %}{% endif %}</figcaption>
     {% endif %}
   </figure>
 
   <div class="photo__details">
     {% if photo.transcription %}
     <section class="transcription">
-      <h2 class="section-title">Užrašas nugarėlėje</h2>
+      <h2 class="section-title">{% translate "Writing on the back" %}</h2>
       <p>{{ photo.transcription|linebreaksbr }}</p>
     </section>
     {% endif %}
 
     <dl class="facts">
-      <dt>Metai</dt><dd class="facts__year">{{ photo.year_label }}</dd>
-      <dt>Vieta</dt><dd>{% if photo.place %}<a href="{% url 'photos:gallery' %}?place={{ photo.place.pk }}">{{ photo.place.name }}</a>{% else %}Nežinoma{% endif %}</dd>
-      <dt>Žmonės</dt>
+      <dt>{% translate "Year" %}</dt><dd class="facts__year">{{ photo.year_label }}</dd>
+      <dt>{% translate "Place" %}</dt><dd>{% if photo.place %}<a href="{% url 'photos:gallery' %}?place={{ photo.place.pk }}">{{ photo.place.name }}</a>{% else %}{% translate "Unknown" %}{% endif %}</dd>
+      <dt>{% translate "People" %}</dt>
       <dd>
         {% for person in photo.people.all %}<a href="{% url 'photos:gallery' %}?person={{ person.pk }}">{{ person.name }}</a>{% if not forloop.last %}, {% endif %}
-        {% empty %}Nežinomi{% endfor %}
+        {% empty %}{% translate "Unknown people" %}{% endfor %}
       </dd>
-      <dt>Numeris</dt><dd>{{ photo.label }}</dd>
+      <dt>{% translate "Number" %}</dt><dd>{{ photo.label }}</dd>
     </dl>
     {% if photo.notes %}<p class="photo__notes">{{ photo.notes|linebreaksbr }}</p>{% endif %}
 
     <p class="photo__actions">
-      <a class="button" href="{% url 'photos:photo_edit' photo.number %}">Papildyti žinias</a>
-      {% if photo.front %}<a class="button button--quiet" href="{{ photo.front.url }}" download>Originalas</a>{% endif %}
-      {% if photo.back %}<a class="button button--quiet" href="{{ photo.back.url }}" download>Nugarėlės originalas</a>{% endif %}
+      <a class="button" href="{% url 'photos:photo_edit' photo.number %}">{% translate "Add what you know" %}</a>
+      {% if photo.front %}<a class="button button--quiet" href="{{ photo.front.url }}" download>{% translate "Original" %}</a>{% endif %}
+      {% if photo.back %}<a class="button button--quiet" href="{{ photo.back.url }}" download>{% translate "Original of the back" %}</a>{% endif %}
     </p>
 
     <section class="comments" id="komentarai">
-      <h2 class="section-title">Komentarai</h2>
+      <h2 class="section-title">{% translate "Comments" %}</h2>
       {% for comment in comments %}
       <article class="comment">
         <header class="comment__meta"><span class="comment__author">{{ comment.author.display_name }}</span> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"Y-m-d H:i" }}</time></header>
         <p>{{ comment.text|linebreaksbr }}</p>
       </article>
       {% empty %}
-      <p class="comments__empty">Dar niekas nekomentavo. Gal žinote, kas nuotraukoje?</p>
+      <p class="comments__empty">{% translate "No comments yet. Do you know who is in the photo?" %}</p>
       {% endfor %}
       <form method="post" action="{% url 'photos:comment' photo.number %}">
         {% csrf_token %}
         {% include "includes/form_fields.html" with form=comment_form %}
-        <button class="button" type="submit">Komentuoti</button>
+        <button class="button" type="submit">{% translate "Comment" context "verb" %}</button>
       </form>
     </section>
   </div>

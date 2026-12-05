@@ -1,61 +1,62 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block body_class %}page-gallery{% endblock body_class %}
 
 {% block content %}
-<form class="filters" method="get" role="search" aria-label="Filtrai">
+<form class="filters" method="get" role="search" aria-label="{% translate 'Filters' %}">
   <label class="filters__field">
-    <span class="filters__label">Laikotarpis</span>
+    <span class="filters__label">{% translate "Period" %}</span>
     <select name="decade">
-      <option value="">Visi</option>
+      <option value="">{% translate "All" %}</option>
       {% for decade in decades %}
-      <option value="{{ decade }}"{% if filters.cleaned_data.decade == decade|stringformat:"d" %} selected{% endif %}>{{ decade }}-ieji</option>
+      <option value="{{ decade }}"{% if filters.cleaned_data.decade == decade|stringformat:"d" %} selected{% endif %}>{% blocktranslate %}{{ decade }}s{% endblocktranslate %}</option>
       {% endfor %}
-      <option value="{{ undated }}"{% if filters.cleaned_data.decade == undated %} selected{% endif %}>Be datos</option>
+      <option value="{{ undated }}"{% if filters.cleaned_data.decade == undated %} selected{% endif %}>{% translate "Undated" %}</option>
     </select>
   </label>
   <label class="filters__field">
-    <span class="filters__label">Žmogus</span>
+    <span class="filters__label">{% translate "Person" %}</span>
     <select name="person">
-      <option value="">Visi</option>
+      <option value="">{% translate "All" %}</option>
       {% for person in people %}
       <option value="{{ person.pk }}"{% if filters.cleaned_data.person == person %} selected{% endif %}>{{ person.name }}</option>
       {% endfor %}
     </select>
   </label>
   <label class="filters__field">
-    <span class="filters__label">Vieta</span>
+    <span class="filters__label">{% translate "Place" %}</span>
     <select name="place">
-      <option value="">Visos</option>
+      <option value="">{% translate "All places" %}</option>
       {% for place in places %}
       <option value="{{ place.pk }}"{% if filters.cleaned_data.place == place %} selected{% endif %}>{{ place.name }}</option>
       {% endfor %}
     </select>
   </label>
-  <button class="button" type="submit">Rodyti</button>
-  {% if query %}<a class="filters__reset" href="{% url 'photos:gallery' %}">Išvalyti</a>{% endif %}
+  <button class="button" type="submit">{% translate "Show" %}</button>
+  {% if query %}<a class="filters__reset" href="{% url 'photos:gallery' %}">{% translate "Clear" %}</a>{% endif %}
 </form>
 
-<p class="gallery-count">{{ page.paginator.count }} nuotr.</p>
+<p class="gallery-count">{% blocktranslate with count=page.paginator.count %}Photos: {{ count }}{% endblocktranslate %}</p>
 
 <ul class="gallery">
   {% for photo in page %}
   <li class="gallery__item">
     <a class="gallery__link" href="{% url 'photos:photo' photo.number %}">
-      <img class="gallery__image" src="{{ photo.cover_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" loading="lazy" alt="Nuotrauka {{ photo.label }}">
+      <img class="gallery__image" src="{{ photo.cover_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" loading="lazy" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
       <span class="gallery__caption">{{ photo.year_label }}</span>
     </a>
   </li>
   {% empty %}
-  <li class="gallery__empty">Nuotraukų nerasta.</li>
+  <li class="gallery__empty">{% translate "No photos found." %}</li>
   {% endfor %}
 </ul>
 
 {% if page.has_other_pages %}
-<nav class="pager" aria-label="Puslapiai">
-  {% if page.has_previous %}<a class="pager__link" rel="prev" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.previous_page_number }}">Ankstesnis</a>{% endif %}
-  <span class="pager__info">{{ page.number }} iš {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a class="pager__link" rel="next" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.next_page_number }}">Kitas</a>{% endif %}
+<nav class="pager" aria-label="{% translate 'Pages' %}">
+  {% if page.has_previous %}<a class="pager__link" rel="prev" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.previous_page_number }}">{% translate "Previous" %}</a>{% endif %}
+  <span class="pager__info">{% blocktranslate with number=page.number total=page.paginator.num_pages %}{{ number }} of {{ total }}{% endblocktranslate %}</span>
+  {% if page.has_next %}<a class="pager__link" rel="next" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.next_page_number }}">{% translate "Next" %}</a>{% endif %}
 </nav>
 {% endif %}
 {% endblock content %}

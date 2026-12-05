@@ -1,37 +1,38 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Pakvietimai · Šeimos nuotraukos{% endblock title %}
+{% block title %}{% translate "Invites" %} · {% translate "Family photos" %}{% endblock title %}
 
 {% block content %}
-<h1 class="page-title">Pakvietimai</h1>
+<h1 class="page-title">{% translate "Invites" %}</h1>
 
 <section class="panel">
-  <h2 class="panel__title">Naujas pakvietimas</h2>
-  <p class="panel__lead">Nuorodą nusiųskite giminaičiui. Ja galima pasinaudoti vieną kartą per 30 dienų.</p>
+  <h2 class="panel__title">{% translate "New invite" %}</h2>
+  <p class="panel__lead">{% translate "Send the link to a relative. It works once, within 30 days." %}</p>
   <form class="inline-form" method="post">
     {% csrf_token %}
     {% include "includes/form_fields.html" %}
-    <button class="button" type="submit">Sukurti nuorodą</button>
+    <button class="button" type="submit">{% translate "Make a link" %}</button>
   </form>
 </section>
 
 <table class="table">
   <thead>
-    <tr><th>Kam</th><th>Nuoroda</th><th>Būsena</th></tr>
+    <tr><th>{% translate "For" %}</th><th>{% translate "Link" %}</th><th>{% translate "State" %}</th></tr>
   </thead>
   <tbody>
     {% for invite, link in links %}
     <tr>
       <td>{{ invite.name }}</td>
-      <td>{% if invite.accepted_by_id %}—{% else %}<input class="copy-link" type="text" readonly value="{{ link }}" aria-label="Nuoroda: {{ invite.name }}">{% endif %}</td>
+      <td>{% if invite.accepted_by_id %}—{% else %}<input class="copy-link" type="text" readonly value="{{ link }}" aria-label="{% blocktranslate with name=invite.name %}Link: {{ name }}{% endblocktranslate %}">{% endif %}</td>
       <td>
-        {% if invite.accepted_by_id %}Prisijungė kaip {{ invite.accepted_by.display_name }}
-        {% elif invite.expires_at < now %}Pasibaigė
-        {% else %}Galioja iki {{ invite.expires_at|date:"Y-m-d" }}{% endif %}
+        {% if invite.accepted_by_id %}{% blocktranslate with name=invite.accepted_by.display_name %}Joined as {{ name }}{% endblocktranslate %}
+        {% elif invite.expires_at < now %}{% translate "Expired" %}
+        {% else %}{% blocktranslate with date=invite.expires_at|date:"Y-m-d" %}Valid until {{ date }}{% endblocktranslate %}{% endif %}
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="3">Pakvietimų dar nėra.</td></tr>
+    <tr><td colspan="3">{% translate "No invites yet." %}</td></tr>
     {% endfor %}
   </tbody>
 </table>
