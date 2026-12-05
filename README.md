@@ -1,4 +1,4 @@
-# Šeimos nuotraukos
+# Family photos
 
 A private, invite-only archive of scanned family photos. Relatives log in, flip a
 photo over to see its scanned back, and add the year, people, place and the
@@ -21,6 +21,8 @@ admin is at `/valdymas/` for clean-up (merging people, deleting comments).
 ## Getting started
 
 ```
+git clone https://github.com/nezinomas/family_photos.git
+cd family_photos
 cp .conf___TEMPLATE .conf          # fill in [django] and [database]
 uv sync --all-extras
 uv run python manage.py migrate
@@ -85,3 +87,13 @@ Do not add a `location /media/` block. Back up both the database and `MEDIA_ROOT
 
 `sass/sass/_tokens.scss` holds every colour, face and size; `gallery/_grid.scss`
 is a placeholder gallery that the chosen design direction replaces.
+
+## Privacy
+
+This repository holds only code. Photos, the scanner's `manifest.csv`, names of
+people and places, the database and `.conf` live outside it (`MEDIA_ROOT`, the
+database server) and are ignored by `.gitignore`. Test data is made up.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
