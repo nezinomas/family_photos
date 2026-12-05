@@ -1,0 +1,67 @@
+"""Builds a small scanner archive (manifest.csv, photos/, raw/) in a folder."""
+
+import csv
+from pathlib import Path
+
+from PIL import Image
+
+FIELDS = [
+    "id",
+    "batch",
+    "batch_type",
+    "front",
+    "back",
+    "status",
+    "front_dpi",
+    "back_dpi",
+    "width_cm",
+    "height_cm",
+    "skew_deg",
+    "scanned_at",
+    "year",
+    "notes",
+]
+
+
+def image(path: Path, size=(2400, 1600), colour="gray") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", size, colour).save(path)
+
+
+def row(number: int, batch: int = 1, **overrides) -> dict:
+    name = f"{number:04d}"
+    values = {
+        "id": name,
+        "batch": batch,
+        "batch_type": "with backs",
+        "front": f"photos/{name}_front.jpg",
+        "back": f"photos/{name}_back.jpg",
+        "status": "ok",
+        "front_dpi": 600,
+        "back_dpi": 400,
+        "width_cm": 10.2,
+        "height_cm": 6.8,
+        "skew_deg": 0.4,
+        "scanned_at": "2026-12-01T18:30:00",
+        "year": "",
+        "notes": "",
+    }
+    return values | overrides
+
+
+def build(root: Path, rows: list[dict], images: bool = True) -> Path:
+    root.mkdir(parents=True, exist_ok=True)
+    with open(root / "manifest.csv", "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    if images:
+        for r in rows:
+            for side in ("front", "back"):
+                if r[side]:
+                    image(root / r[side])
+        for batch in {r["batch"] for r in rows}:
+            image(root / "raw" / f"batch_{int(batch):04d}" / "front_preview.jpg")
+
+    return root
