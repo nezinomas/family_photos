@@ -1,0 +1,55 @@
+[project]
+name = "family-photos"
+version = "0.1.0"
+description = "Private family photo archive"
+readme = "README.md"
+requires-python = ">=3.13.5"
+dependencies = [
+    "django>=6.0.7",
+    "mysqlclient>=2.2.8",
+    "pillow>=12.3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "django-debug-toolbar>=4.4.6",
+    "django-extensions>=4.1",
+    "pytest>=8.3.3",
+    "pytest-django>=4.9.0",
+    "pytest-factoryboy>=2.7.0",
+    "pytest-randomly>=3.16.0",
+    "pytest-xdist>=3.6.1",
+    "ruff>=0.13.0",
+]
+production = [
+    "gunicorn>=23.0.0",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "N",
+    "R",
+    "I",
+    "F",
+    "PLC0415",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/apps.py" = [
+    "PLC0415",
+]
+"**/migrations/*" = [
+    "E501",
+]
+"**/tests/*" = [
+    "E501",
+]
+"project/config/settings/*.py" = [
+    "F403",
+    "F405",
+]
