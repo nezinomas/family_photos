@@ -1,0 +1,51 @@
+import shutil
+import tempfile
+from pathlib import Path
+
+import pytest
+
+from .users.tests.factories import UserFactory
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config):
+    # pytest's shared temp root keeps a pytest-current link every run tidies at exit;
+    # on Windows a broken one fails every run after its last test, so each run owns one
+    if config.option.basetemp or hasattr(config, "workerinput"):
+        return
+
+    root = Path(tempfile.gettempdir()) / "family-photos-pytest"
+    root.mkdir(exist_ok=True)
+    basetemp = tempfile.mkdtemp(dir=root)
+    config.option.basetemp = basetemp
+    config.add_cleanup(lambda: shutil.rmtree(basetemp, ignore_errors=True))
+
+
+@pytest.fixture(autouse=True)
+def media_root(settings, tmp_path):
+    root = tmp_path / "media"
+    root.mkdir()
+    settings.MEDIA_ROOT = str(root)
+    return root
+
+
+@pytest.fixture()
+def member(db):
+    return UserFactory(username="ona")
+
+
+@pytest.fixture()
+def staff(db):
+    return UserFactory(username="admin", is_staff=True)
+
+
+@pytest.fixture()
+def member_client(client, member):
+    client.force_login(member)
+    return client
+
+
+@pytest.fixture()
+def staff_client(client, staff):
+    client.force_login(staff)
+    return client

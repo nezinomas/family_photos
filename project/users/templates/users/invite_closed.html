@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Pakvietimas nebegalioja · Šeimos nuotraukos{% endblock title %}
+{% block body_class %}page-narrow{% endblock body_class %}
+
+{% block content %}
+<section class="panel">
+  <h1 class="panel__title">Pakvietimas nebegalioja</h1>
+  <p class="panel__lead">Šia nuoroda jau pasinaudota arba ji pasibaigė. Paprašykite naujo pakvietimo.</p>
+  <a class="button" href="{% url 'users:login' %}">Prisijungti</a>
+</section>
+{% endblock content %}

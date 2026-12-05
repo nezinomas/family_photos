@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Pakvietimai · Šeimos nuotraukos{% endblock title %}
+
+{% block content %}
+<h1 class="page-title">Pakvietimai</h1>
+
+<section class="panel">
+  <h2 class="panel__title">Naujas pakvietimas</h2>
+  <p class="panel__lead">Nuorodą nusiųskite giminaičiui. Ja galima pasinaudoti vieną kartą per 30 dienų.</p>
+  <form class="inline-form" method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button class="button" type="submit">Sukurti nuorodą</button>
+  </form>
+</section>
+
+<table class="table">
+  <thead>
+    <tr><th>Kam</th><th>Nuoroda</th><th>Būsena</th></tr>
+  </thead>
+  <tbody>
+    {% for invite, link in links %}
+    <tr>
+      <td>{{ invite.name }}</td>
+      <td>{% if invite.accepted_by_id %}—{% else %}<input class="copy-link" type="text" readonly value="{{ link }}" aria-label="Nuoroda: {{ invite.name }}">{% endif %}</td>
+      <td>
+        {% if invite.accepted_by_id %}Prisijungė kaip {{ invite.accepted_by.display_name }}
+        {% elif invite.expires_at < now %}Pasibaigė
+        {% else %}Galioja iki {{ invite.expires_at|date:"Y-m-d" }}{% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="3">Pakvietimų dar nėra.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock content %}

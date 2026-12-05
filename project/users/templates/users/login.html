@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Prisijungti · Šeimos nuotraukos{% endblock title %}
+{% block body_class %}page-narrow{% endblock body_class %}
+
+{% block content %}
+<section class="panel">
+  <h1 class="panel__title">Šeimos nuotraukos</h1>
+  <p class="panel__lead">Archyvas skirtas tik šeimai. Prisijunkite su pakvietime sukurtu vardu.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="button" type="submit">Prisijungti</button>
+  </form>
+</section>
+{% endblock content %}
