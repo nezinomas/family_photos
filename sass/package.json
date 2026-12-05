@@ -1,0 +1,9 @@
+{
+  "name": "family_photos_style",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "css": "npx --yes sass@1 sass/main.scss ../project/static/css/main.min.css --style=compressed --no-source-map",
+    "watch": "npx --yes sass@1 --watch --style=compressed --no-source-map sass/main.scss:../project/static/css/main.min.css"
+  }
+}

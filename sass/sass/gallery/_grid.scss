@@ -1,0 +1,59 @@
+// A plain placeholder grid: the chosen gallery direction (archive catalogue,
+// light table, timeline, magazine or mystery game) replaces this file.
+.gallery-count {
+  margin: 0 0 var(--gap);
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.gallery {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 14rem;
+  column-gap: var(--gap);
+
+  @media (max-width: 30rem) {
+    columns: 2;
+  }
+}
+
+.gallery__item {
+  margin-bottom: var(--gap);
+  break-inside: avoid;
+}
+
+.gallery__link {
+  display: block;
+  text-decoration: none;
+
+  &:hover .gallery__image {
+    transform: translateY(-2px);
+  }
+}
+
+.gallery__image {
+  display: block;
+  width: 100%;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s;
+}
+
+.gallery__caption {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--ink-muted);
+  font: 0.85rem/1.2 var(--face-label);
+}
+
+.gallery__empty {
+  color: var(--ink-muted);
+}
+
+.pager {
+  display: flex;
+  gap: var(--gap);
+  justify-content: center;
+  margin-top: calc(var(--gap) * 2);
+  font-family: var(--face-label);
+}
