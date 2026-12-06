@@ -9,7 +9,7 @@ from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Prefetch, Q
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -47,6 +47,8 @@ from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE
 PAGE_SIZE = 60
 # tiles above the fold load at once; the rest wait until scrolled near
 EAGER_TILES = 12
+# the query parameter naming the photo open in the full-screen viewer
+VIEWER_SHOWS = "rodyti"
 # with ?iki=N, at most this many pages come back together
 MAX_PAGES = 10
 # decades oldest first, undated last; the photo page steps through the same order
@@ -70,7 +72,20 @@ TILE_FIELDS = (
 )
 
 
-class Gallery(GenericView):
+class GalleryListMixin:
+    """The photos the gallery lists for this request: only those the member may
+    see, filtered and searched, in the chosen order. The gallery and the viewer
+    both read them here, so neither lists a photo the other would not."""
+
+    def listed(self):
+        visible = Photo.objects.visible_to(self.request.user)
+        filters = GalleryFilterForm(self.request.GET)
+        newest = self.request.GET.get("tvarka") == NEWEST
+        ordered = filters.filter(visible).order_by(*_order(newest))
+        return visible, filters, ordered, newest
+
+
+class Gallery(GalleryListMixin, GenericView):
     """One page of tiles, or with ?iki=N the pages loaded so far; an htmx request
     for the next page gets only its tiles, to append."""
 
@@ -78,11 +93,7 @@ class Gallery(GenericView):
     fragment_name = "photos/_tiles.html"
 
     def get(self, request):
-        visible = Photo.objects.visible_to(request.user)
-        filters = GalleryFilterForm(request.GET)
-        filtered = filters.filter(visible)
-        newest = request.GET.get("tvarka") == NEWEST
-        ordered = filtered.order_by(*_order(newest))
+        visible, filters, ordered, newest = self.listed()
         photos = ordered.select_related("place").only(*TILE_FIELDS)
         paginator = Paginator(photos, PAGE_SIZE)
         loaded = _number(request.GET.get("iki"))
@@ -103,6 +114,9 @@ class Gallery(GenericView):
         _mark_decades(tiles, before)
 
         query = request.GET.copy()
+        # the photo open in the viewer is the viewer's, not part of the gallery's links
+        query.pop(VIEWER_SHOWS, None)
+        this_page = f"{request.path}?{query.urlencode()}" if query else request.path
         query.pop("page", None)
         query.pop("iki", None)
         replace = query.copy()
@@ -113,11 +127,12 @@ class Gallery(GenericView):
             count=paginator.count,
             more=_with_page(query, last.next_page_number()) if last.has_next() else "",
             earlier=_with_page(query, first - 1) if first > 1 else "",
-            undated_count=filtered.filter(year__isnull=True).count(),
+            undated_count=ordered.filter(year__isnull=True).count(),
             eager_tiles=0 if fragment else EAGER_TILES,
+            page_size=PAGE_SIZE,
             order_query=f"tvarka={NEWEST}&" if newest else "",
             # back from a photo opened from appended tiles lands on all pages so far
-            return_to=here if fragment else request.get_full_path(),
+            return_to=here if fragment else this_page,
         )
         if fragment:
             response = render(request, self.fragment_name, context)
@@ -145,6 +160,43 @@ class Gallery(GenericView):
             response = self.render_to_response(context)
         patch_vary_headers(response, ["HX-Request"])
         return response
+
+
+class ViewerList(GalleryListMixin, GenericView):
+    """Every photo of the gallery's current filter, in its order, for the
+    full-screen viewer; the page number is ignored."""
+
+    def get(self, request):
+        _, _, ordered, newest = self.listed()
+        photos = ordered.select_related("place").only(*VIEWER_FIELDS)
+        order = f"?tvarka={NEWEST}" if newest else ""
+        response = JsonResponse(
+            {"photos": [_viewer_entry(photo, order) for photo in photos]}
+        )
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
+VIEWER_FIELDS = (
+    "number",
+    "front_web",
+    "back_web",
+    "year",
+    "year_precision",
+    "place__name",
+)
+
+
+def _viewer_entry(photo: Photo, order: str) -> dict:
+    entry = {
+        "number": photo.label,
+        "label": photo.caption,
+        "front": photo.cover_web.url,
+        "page": reverse("photos:photo", args=[photo.number]) + order,
+    }
+    if photo.flips:
+        entry["back"] = photo.back_web.url
+    return entry
 
 
 def _number(value: str | None) -> int:
