@@ -46,6 +46,12 @@
   --print-light: #cfd8e6;
   --print-dark: #8794ab;
 
+  /* The full-screen viewer: a dark ground so the print stands out. */
+  --viewer-bg: #0d1420;
+  --viewer-ink: #f3f6fb;
+  --viewer-muted: #a9b4c6;
+  --viewer-chip: rgb(13 20 32 / 0.62);
+
   --face: "Manrope", system-ui, sans-serif;
 
   --radius: 6px;

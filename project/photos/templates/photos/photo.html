@@ -21,6 +21,7 @@
       <img class="flip__still" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
       <figcaption class="flip__hint">{% if photo.front_web %}{% translate "The back was not scanned." %}{% else %}{% translate "We have only the back." %}{% endif %}</figcaption>
       {% endif %}
+      {% include "photos/_viewer_open.html" with number=photo.number class="viewer-corner" %}
     </figure>
 
     {% if previous or next %}
@@ -102,8 +103,10 @@
     </section>
   </div>
 </article>
+{% include "photos/_viewer.html" with viewer_return=close %}
 {% endblock content %}
 
 {% block scripts %}
 <script nonce="{{ csp_nonce }}" src="{% static 'js/flip.js' %}"></script>
+<script nonce="{{ csp_nonce }}" src="{% static 'js/viewer.js' %}" defer></script>
 {% endblock scripts %}

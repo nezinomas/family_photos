@@ -85,6 +85,7 @@
 
 /* The flex basis follows the print's shape, so a row's prints come out near one height. */
 .tile {
+  position: relative;
   flex: 1 1 9.5rem;
   min-width: 0;
   max-width: 11rem;

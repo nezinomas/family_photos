@@ -1009,3 +1009,33 @@ msgstr "Naujausios pirma"
 
 msgid "Loading more photos…"
 msgstr "Įkeliama daugiau nuotraukų…"
+
+msgid "View full screen"
+msgstr "Žiūrėti per visą ekraną"
+
+msgid "View all"
+msgstr "Peržiūrėti visas"
+
+msgctxt "photo"
+msgid "Previous"
+msgstr "Ankstesnė"
+
+msgctxt "photo"
+msgid "Next"
+msgstr "Kita"
+
+msgid "Turn over"
+msgstr "Apversti"
+
+msgid "Open the photo page"
+msgstr "Atidaryti nuotraukos puslapį"
+
+msgid "Close"
+msgstr "Uždaryti"
+
+#, python-format
+msgid "%(n)s of %(total)s"
+msgstr "%(n)s iš %(total)s"
+
+msgid "Photo not available."
+msgstr "Nuotrauka nepasiekiama."

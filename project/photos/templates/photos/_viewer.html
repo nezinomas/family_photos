@@ -1,0 +1,19 @@
+{% load i18n %}{# The full-screen viewer; viewer.js fills it from photos:viewer. Its buttons show only with JS (html.js). #}
+<dialog class="viewer" data-viewer data-list="{% url 'photos:viewer' %}" data-position="{% blocktranslate with n="%(n)s" total="%(total)s" %}{{ n }} of {{ total }}{% endblocktranslate %}"{% if page_size %} data-page-size="{{ page_size }}"{% endif %}{% if viewer_return %} data-return="{{ viewer_return }}"{% endif %} aria-labelledby="viewer-label">
+  <div class="viewer__screen">
+    <header class="viewer__top">
+      <p class="viewer__title"><span class="viewer__label" id="viewer-label"></span> <span class="viewer__number"></span></p>
+      <p class="viewer__position" aria-live="polite"></p>
+      <button class="button viewer__close" type="button" data-viewer-close><span aria-hidden="true">✕</span> {% translate "Close" %}</button>
+    </header>
+    <div class="viewer__stage" data-viewer-stage>
+      <p class="viewer__missing" hidden>{% translate "Photo not available." %}</p>
+    </div>
+    <nav class="viewer__controls" aria-label="{% translate 'Other photos' %}">
+      <button class="button viewer__step" type="button" data-viewer-step="-1"><span aria-hidden="true">←</span> {% translate "Previous" context "photo" %}</button>
+      <button class="button button--quiet viewer__flip" type="button" aria-pressed="false" data-viewer-flip hidden>{% translate "Turn over" %}</button>
+      <a class="button button--quiet viewer__page" data-viewer-page href="">{% translate "Open the photo page" %}</a>
+      <button class="button viewer__step" type="button" data-viewer-step="1">{% translate "Next" context "photo" %} <span aria-hidden="true">→</span></button>
+    </nav>
+  </div>
+</dialog>

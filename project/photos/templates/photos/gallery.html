@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load static i18n %}
 
 {% block body_class %}page-gallery{% endblock body_class %}
 
@@ -48,6 +48,7 @@
 
 <div class="gallery-bar">
   <p class="gallery-count">{% blocktranslate %}Photos: {{ count }}{% endblocktranslate %}</p>
+  {% if tiles %}{% translate "View all" as view_all %}{% include "photos/_viewer_open.html" with number="" class="button button--quiet gallery-view-all" text=view_all %}{% endif %}
   <a class="gallery-order" href="{% url 'photos:gallery' %}?{{ order_toggle }}">{% if newest %}{% translate "Oldest first" %}{% else %}{% translate "Newest first" %}{% endif %}</a>
 </div>
 
@@ -62,7 +63,12 @@
 {% include "photos/_tiles.html" %}
 </ul>
 <p class="more-loading" id="more-loading" role="status">{% translate "Loading more photos…" %}</p>
+{% include "photos/_viewer.html" %}
 {% else %}
 <p class="empty">{% translate "No photos found." %}</p>
 {% endif %}
 {% endblock content %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}" src="{% static 'js/viewer.js' %}" defer></script>
+{% endblock scripts %}

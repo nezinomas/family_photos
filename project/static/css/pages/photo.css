@@ -49,6 +49,7 @@
 /* The flip: the front and the scanned back are two faces of one card. */
 .flip {
   display: flex;
+  position: relative;
   flex-direction: column;
   gap: var(--gap);
   align-items: center;

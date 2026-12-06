@@ -123,6 +123,29 @@ def test_the_list_queries_do_not_grow_with_photos(member_client):
     assert count(2) == count(4)
 
 
+def test_a_tile_has_its_link_and_a_separate_viewer_button(member_client):
+    PhotoFactory(number=3)
+
+    content = member_client.get(reverse("photos:gallery")).text
+
+    assert 'class="tile__link" href="/nuotrauka/3/' in content
+    button = re.search(r'<button[^>]*data-viewer-open="3"[^>]*>.*?</button>', content)
+    assert button and "Žiūrėti per visą ekraną" in button.group()
+    assert "Peržiūrėti visas" in content
+    assert 'data-position="%(n)s iš %(total)s"' in content
+    assert 'src="/static/js/viewer.js"' in content
+
+
+def test_the_photo_page_has_a_viewer_button(member_client):
+    PhotoFactory(number=3)
+
+    content = member_client.get(reverse("photos:photo", args=[3])).text
+
+    button = re.search(r'<button[^>]*data-viewer-open="3"[^>]*>.*?</button>', content)
+    assert button and "Žiūrėti per visą ekraną" in button.group()
+    assert 'src="/static/js/viewer.js"' in content
+
+
 def test_the_gallery_ignores_the_shown_photo_in_its_links(member_client):
     PhotoFactory(number=3, year=1950)
 
