@@ -91,7 +91,8 @@ def test_a_list_that_did_not_come_is_said_and_asked_for_again(
     missing = page.locator(".viewer__missing")
 
     page.locator(".viewer-corner").first.click()
-    failed = missing.inner_text(timeout=2000)
+    missing.wait_for(state="visible", timeout=2000)
+    failed = missing.inner_text()
     page.locator("[data-viewer-close]").click()
     page.locator(".viewer-corner").first.click()
     page.locator(".viewer__image").wait_for()
@@ -161,10 +162,11 @@ def test_the_copy_button_says_it_copied_then_reads_as_before(browser, live_serve
     button = page.locator("[data-copy-button]")
 
     button.click()
-    said = button.inner_text()
-    page.clock.run_for(2400)
+    # the clipboard answers a moment later; the clock here keeps running too
+    said = button.filter(has_text="Nukopijuota").inner_text(timeout=2000)
+    page.clock.run_for(2000)
     still = button.inner_text()
-    page.clock.run_for(200)
+    page.clock.run_for(600)
 
     assert (said, still, button.inner_text()) == (
         "Nukopijuota",
