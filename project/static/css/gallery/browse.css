@@ -17,15 +17,20 @@
   &::-webkit-details-marker {
     display: none;
   }
+}
 
-  &::after {
-    content: "▾";
-    margin-left: var(--space-6);
-  }
+/* A fold's caret: down while it is closed, up while open. */
+:is(.browse__toggle, .browse__more-toggle, .filters-toggle)::after {
+  content: "▾";
+  margin-left: var(--space-6);
+}
 
-  .browse[open] > &::after {
-    content: "▴";
-  }
+:is(
+    .browse[open] > .browse__toggle,
+    .browse__more[open] > .browse__more-toggle,
+    .filters-toggle[aria-expanded="true"]
+  )::after {
+  content: "▴";
 }
 
 @supports selector(::details-content) {
@@ -128,14 +133,5 @@
 
   &::-webkit-details-marker {
     display: none;
-  }
-
-  &::after {
-    content: "▾";
-    margin-left: var(--space-6);
-  }
-
-  .browse__more[open] > &::after {
-    content: "▴";
   }
 }

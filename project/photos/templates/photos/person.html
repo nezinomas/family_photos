@@ -2,7 +2,6 @@
 {% load i18n %}
 
 {% block title %}{{ person.name }} · {% translate "Family photos" %}{% endblock title %}
-{% block body_class %}page-person{% endblock body_class %}
 
 {% block content %}
 {% url 'photos:gallery' as back %}{% include "includes/back.html" with text=_("All photos") %}

@@ -65,6 +65,9 @@
   /* the gallery's side column: decades, collections, people */
   --side: 14rem;
   --page-width: 85rem;
+  /* the photo page's print, so its steps stay on screen under it */
+  --photo-height: 72vh;
+  --screen-height: 100vh;
   --shadow-print: 0 1px 2px rgb(20 32 51 / 0.12), 0 6px 14px -8px rgb(20 32 51 / 0.3);
   --shadow-lift: 0 10px 30px -10px rgb(20 32 51 / 0.35);
   --shadow-fold: -2px -2px 5px -2px rgb(20 32 51 / 0.45);

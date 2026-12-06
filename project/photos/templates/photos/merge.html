@@ -2,7 +2,6 @@
 {% load i18n %}
 
 {% block title %}{% translate "Merge into" %} · {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
-{% block body_class %}page-merge{% endblock body_class %}
 
 {% block content %}
 {% url 'photos:photo' photo.number as back %}{% include "includes/back.html" %}

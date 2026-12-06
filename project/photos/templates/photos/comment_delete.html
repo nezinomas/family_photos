@@ -2,7 +2,6 @@
 {% load i18n %}
 
 {% block title %}{% translate "Delete comment" %} · {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
-{% block body_class %}page-comment{% endblock body_class %}
 
 {% block content %}
 <div class="comment-change">
@@ -15,7 +14,7 @@
   </article>
   <form method="post">
     {% csrf_token %}
-    <p class="comment-change__actions">
+    <p class="form-actions">
       <button class="button" type="submit">{% translate "Delete" %}</button>
       <a class="button button--quiet" href="{{ back }}">{% translate "Cancel" %}</a>
     </p>

@@ -46,18 +46,9 @@
   justify-content: center;
   margin-bottom: var(--gap);
 
-  &::after {
-    content: "▾";
-    margin-left: var(--space-6);
-  }
-
   &[aria-expanded="true"] {
     border-color: var(--accent);
     color: var(--accent);
-
-    &::after {
-      content: "▴";
-    }
   }
 }
 
@@ -70,10 +61,8 @@
   .js .filters.filters--closed {
     display: none;
   }
-}
 
-/* On a phone each field takes the width, one under another. */
-@media (max-width: 47.5rem) {
+  /* each field takes the width, one under another */
   .filters__field {
     flex-basis: 100%;
     max-width: none;

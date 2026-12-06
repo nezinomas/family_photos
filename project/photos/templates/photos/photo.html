@@ -2,7 +2,6 @@
 {% load static i18n labels %}
 
 {% block title %}{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
-{% block body_class %}page-photo{% endblock body_class %}
 
 {% block content %}
 {% include "includes/back.html" with back=close %}
@@ -33,7 +32,7 @@
   </div>
 
   <div class="photo__details">
-    <h1 class="photo__title">{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}</h1>
+    <h1 class="page-title photo__title">{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}</h1>
 
     {% if photo.description %}<p class="photo__description">{{ photo.description|linebreaksbr }}</p>{% endif %}
 
