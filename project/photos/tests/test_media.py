@@ -121,3 +121,32 @@ def test_a_previous_file_cannot_be_reached_another_way(member_client, stored, pa
     stored("photos/0001/previous/20261206T093000-front.jpg")
 
     assert get(member_client, path).status_code == 404
+
+
+@pytest.mark.parametrize("side", ["front", "back"])
+def test_a_full_size_side_downloads_as_a_file(member_client, stored, side):
+    PhotoFactory(number=1, **{side: stored(f"photos/0001/{side}.jpg")})
+
+    response = get(member_client, f"photos/0001/{side}.jpg")
+
+    assert response["Content-Disposition"] == (
+        f'attachment; filename="0001-{side}.jpg"'
+    )
+    assert b"".join(response.streaming_content) == b"jpeg"
+
+
+def test_a_copy_for_the_screen_shows_in_the_page(member_client, stored):
+    PhotoFactory(number=1, front_web=stored("photos/0001/front_web.jpg"))
+
+    response = get(member_client, "photos/0001/front_web.jpg")
+
+    assert "attachment" not in response.get("Content-Disposition", "")
+
+
+def test_nginx_hands_a_download_over_as_a_file(member_client, stored, settings):
+    settings.MEDIA_ACCEL_PREFIX = "/protected-media/"
+    PhotoFactory(number=1, front=stored("photos/0001/front.jpg"))
+
+    response = get(member_client, "photos/0001/front.jpg")
+
+    assert response["Content-Disposition"] == 'attachment; filename="0001-front.jpg"'

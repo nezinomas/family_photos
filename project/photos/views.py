@@ -13,7 +13,11 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme, urlencode
+from django.utils.http import (
+    content_disposition_header,
+    url_has_allowed_host_and_scheme,
+    urlencode,
+)
 from django.utils.translation import gettext as _
 from vanilla import DeleteView, GenericModelView, GenericView, UpdateView
 
@@ -43,6 +47,8 @@ EAGER_TILES = 12
 # decades oldest first, undated last; the photo page steps through the same order
 GALLERY_ORDER = (F("year").asc(nulls_last=True), "number")
 MEDIA_MAX_AGE = 24 * 60 * 60
+# the full-size sides are only linked to download; the copies show in the page
+ORIGINALS = ("front", "back")
 
 
 # what a tile needs, for the gallery and a person's page
@@ -500,6 +506,11 @@ class Media(GenericView):
                 default_storage.open(path, "rb"), content_type=content_type
             )
         response["Cache-Control"] = f"private, max-age={MEDIA_MAX_AGE}"
+        file = PurePosixPath(path)
+        if file.stem in ORIGINALS:
+            response["Content-Disposition"] = content_disposition_header(
+                as_attachment=True, filename=f"{file.parts[1]}-{file.name}"
+            )
         return response
 
 
