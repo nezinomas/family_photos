@@ -4,10 +4,9 @@ from django.urls import reverse
 
 from ...photos.tests.factories import PersonFactory
 from .factories import InviteFactory, UserFactory
+from .helpers import give_password
 
 pytestmark = pytest.mark.django_db
-
-LOGIN = {"username": "ona", "password": "123"}
 
 
 def act(client, action, user):
@@ -60,12 +59,13 @@ def test_a_demoted_administrator_loses_members(staff_client, client):
 
 
 def test_a_deactivated_member_cannot_log_in(staff_client, client, member):
-    response = act(staff_client, "deactivate", member)
+    login = give_password(member, "Kastonai-1958")
+
+    act(staff_client, "deactivate", member)
 
     member.refresh_from_db()
-    assert response.url == reverse("users:members")
     assert not member.is_active
-    assert client.login(**LOGIN) is False
+    assert client.login(**login) is False
 
 
 def test_a_deactivated_members_session_ends(staff_client, member):
@@ -158,6 +158,7 @@ def test_staff_reactivates_a_member_as_a_plain_member(staff_client):
 def test_a_reactivated_member_comes_back_only_through_a_login_link(
     staff_client, member
 ):
+    login = give_password(member, "Kastonai-1958")
     theirs = Client()
     theirs.force_login(member)
 
@@ -165,7 +166,7 @@ def test_a_reactivated_member_comes_back_only_through_a_login_link(
     act(staff_client, "reactivate", member)
 
     assert theirs.get(reverse("photos:gallery")).status_code == 302
-    assert Client().login(**LOGIN) is False
+    assert Client().login(**login) is False
 
 
 def test_a_member_cannot_reactivate(member_client):

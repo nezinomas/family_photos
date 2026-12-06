@@ -1,4 +1,5 @@
 import io
+import re
 
 import pytest
 from django.core.management import call_command
@@ -189,7 +190,7 @@ def test_the_merge_screen_offers_the_lookalike(staff_client, tmp_path):
 
     content = response.content.decode()
     assert "Sujungti su" in content
-    assert 'value="1"' in content
+    assert re.search(r'<input type="number" name="kept" value="1"', content)
 
 
 @pytest.mark.parametrize("kept", ["2", "99", ""])

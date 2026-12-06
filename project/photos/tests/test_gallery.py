@@ -94,14 +94,19 @@ def test_a_back_without_front_shows_its_back(member_client):
 
 
 def test_gallery_queries_do_not_grow_with_photos(member_client):
-    def count(photos: int) -> int:
-        for _ in range(photos):
-            PhotoFactory(year=1950)
+    def count(numbers: range) -> int:
+        for number in numbers:
+            PhotoFactory(
+                number=number, year=1950, place=PlaceFactory(name=f"V{number}")
+            )
         with CaptureQueriesContext(connection) as queries:
             member_client.get(reverse("photos:gallery"))
         return len(queries)
 
-    assert count(2) == count(2)
+    two = count(range(1, 3))
+    six = count(range(3, 7))
+
+    assert two == six
 
 
 def test_a_thumbnail_is_the_thumb_copy_with_its_size(member_client):

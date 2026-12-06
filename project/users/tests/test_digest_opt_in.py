@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 
 import pytest
@@ -21,7 +22,8 @@ def test_profile_offers_the_weekly_letter_off(member_client):
 
     assert "Savaitės naujienos el. paštu" in page
     assert "Siųsti man laišką" in page
-    assert 'name="wants_digest" id="id_wants_digest" checked' not in page
+    box = re.search(r'<input type="checkbox" name="wants_digest"[^>]*>', page)
+    assert " checked" not in box.group()
 
 
 def test_without_an_email_the_profile_asks_for_one(member_client, member):

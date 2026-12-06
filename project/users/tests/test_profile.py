@@ -7,8 +7,18 @@ from django.urls import reverse
 from ..forms import ProfileForm
 from ..models import User
 from .factories import InviteFactory, UserFactory
+from .helpers import give_password
 
 pytestmark = pytest.mark.django_db
+
+PASSWORD = "Kastonai-1958"
+
+
+@pytest.fixture
+def known_password(member):
+    # before member_client logs in: a new password ends older sessions
+    give_password(member, PASSWORD)
+
 
 SIGNUP = {
     "username": "ona",
@@ -54,11 +64,11 @@ def test_an_email_is_unique_in_any_letter_case(client):
     assert not User.objects.filter(username="ona").exists()
 
 
-def test_a_member_changes_their_email_on_profile(member_client, member):
+def test_a_member_changes_their_email_on_profile(known_password, member_client, member):
     page = member_client.get(reverse("users:profile")).content.decode()
 
     response = member_client.post(
-        reverse("users:profile"), {"email": "ona@example.com", "password": "123"}
+        reverse("users:profile"), {"email": "ona@example.com", "password": PASSWORD}
     )
 
     member.refresh_from_db()
@@ -68,7 +78,7 @@ def test_a_member_changes_their_email_on_profile(member_client, member):
 
 
 def test_a_profile_save_keeps_a_digest_run_made_meanwhile(
-    member_client, member, monkeypatch
+    known_password, member_client, member, monkeypatch
 ):
     sent = datetime(2026, 12, 6, tzinfo=timezone.utc)
     check = ProfileForm.clean_password
@@ -80,30 +90,30 @@ def test_a_profile_save_keeps_a_digest_run_made_meanwhile(
     monkeypatch.setattr(ProfileForm, "clean_password", digest_runs_meanwhile)
 
     member_client.post(
-        reverse("users:profile"), {"email": "ona@example.com", "password": "123"}
+        reverse("users:profile"), {"email": "ona@example.com", "password": PASSWORD}
     )
 
     member.refresh_from_db()
     assert (member.email, member.digest_sent_at) == ("ona@example.com", sent)
 
 
-def test_profile_keeps_ones_own_email(member_client, member):
+def test_profile_keeps_ones_own_email(known_password, member_client, member):
     member.email = "ona@example.com"
     member.save()
 
     member_client.post(
-        reverse("users:profile"), {"email": "ONA@example.com", "password": "123"}
+        reverse("users:profile"), {"email": "ONA@example.com", "password": PASSWORD}
     )
 
     member.refresh_from_db()
     assert member.email == "ONA@example.com"
 
 
-def test_profile_clears_the_email_to_none(member_client, member):
+def test_profile_clears_the_email_to_none(known_password, member_client, member):
     member.email = "ona@example.com"
     member.save()
 
-    member_client.post(reverse("users:profile"), {"email": "", "password": "123"})
+    member_client.post(reverse("users:profile"), {"email": "", "password": PASSWORD})
 
     member.refresh_from_db()
     assert member.email is None

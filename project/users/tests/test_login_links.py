@@ -9,6 +9,7 @@ from django.utils import timezone
 from ..models import LoginLink
 from ..services.login_links import LoginLinkIssue
 from .factories import UserFactory
+from .helpers import give_password
 
 pytestmark = pytest.mark.django_db
 
@@ -158,9 +159,10 @@ def test_a_new_login_link_drops_the_older_one(client, member):
 
 
 def test_any_login_drops_unused_login_links(client, member):
+    login = give_password(member, "Kastonai-1958")
     url = link_url(member)
 
-    client.login(username="ona", password="123")
+    client.login(**login)
 
     assert Client().post(url).status_code == 410
 
