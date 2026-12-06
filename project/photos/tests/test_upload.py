@@ -86,14 +86,26 @@ def test_the_next_upload_takes_the_next_number(member_client):
     assert Batch.objects.filter(number=UPLOADS_BATCH).count() == 1
 
 
-def test_a_number_taken_meanwhile_is_tried_once_more(member_client, meanwhile):
-    # another member's upload takes 9001 after this one counted, before it saves
-    meanwhile("INSERT INTO photos_photo (", lambda: PhotoFactory(number=9001))
+def test_a_number_taken_meanwhile_is_counted_again(member_client, meanwhile):
+    def rival() -> None:
+        # another member's upload, 9001; get_or_create, as the failed save's
+        # rollback takes it out and the second count must find it again
+        Photo.objects.filter(number=9001).exists() or PhotoFactory(
+            number=9001, source=Photo.Source.PHONE
+        )
+
+    # it lands after this upload counted, before it saves ...
+    meanwhile("INSERT INTO photos_photo (", rival)
+    # ... and stands when it counts again
+    meanwhile("SELECT MAX(photos_photo.number)", rival, nth=2)
 
     response = upload(member_client, jpeg())
 
-    photo = Photo.objects.get()
-    assert (response.status_code, photo.number, photo.source) == (302, 9001, "upload")
+    assert response.status_code == 302
+    assert list(Photo.objects.values_list("number", "source")) == [
+        (9001, "phone"),
+        (9002, "upload"),
+    ]
 
 
 def test_a_front_and_a_back_make_a_photo_that_flips(member_client):

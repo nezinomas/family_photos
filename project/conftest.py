@@ -99,7 +99,9 @@ class _Meanwhile:
 def meanwhile():
     """meanwhile(sql, change, nth=1): another member's write landing between two
     of the site's own statements, through Django's own database hook rather than
-    by patching the site's code."""
+    by patching the site's code. The change runs inside the site's transaction:
+    a site savepoint that rolls back takes the change with it, so a rival that
+    must outlast a retry is arranged again before the retry's statement."""
     with ExitStack() as stack:
 
         def arrange(sql: str, change: Callable[[], object], nth: int = 1) -> None:
