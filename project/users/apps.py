@@ -6,3 +6,6 @@ class UsersConfig(AppConfig):
     name = "project.users"
     label = "users"
     verbose_name = _("Users")
+
+    def ready(self):
+        from . import signals  # noqa: F401  (connects the receivers)

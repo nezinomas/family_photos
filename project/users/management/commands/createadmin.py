@@ -3,7 +3,8 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.urls import reverse
 
-from ...models import LoginLink, User
+from ...models import User
+from ...services.login_links import LoginLinkIssue
 
 
 class Command(BaseCommand):
@@ -17,7 +18,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         user = self._first_administrator(options["username"])
-        path = reverse("users:login_link", args=[LoginLink.issue(user)])
+        path = reverse("users:login_link", args=[LoginLinkIssue.run(user)])
         self.stdout.write(f"Administrator {user.username}: log in once with")
         self.stdout.write(settings.SITE_URL.rstrip("/") + path)
 

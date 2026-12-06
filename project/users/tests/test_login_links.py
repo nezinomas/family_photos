@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from ..models import LoginLink
+from ..services.login_links import LoginLinkIssue
 from .factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -15,7 +16,7 @@ NEW = "Naujas-Albumas-1960"
 
 
 def link_url(user):
-    return reverse("users:login_link", args=[LoginLink.issue(user)])
+    return reverse("users:login_link", args=[LoginLinkIssue.run(user)])
 
 
 def logged_in_as(client):
@@ -118,7 +119,7 @@ def test_an_unknown_login_link_is_refused(client, member):
 
 
 def test_the_database_holds_no_raw_login_link_token(member):
-    token = LoginLink.issue(member)
+    token = LoginLinkIssue.run(member)
 
     stored = [str(value) for value in LoginLink.objects.values().get().values()]
     assert not any(token in value for value in stored)

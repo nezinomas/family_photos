@@ -3,11 +3,29 @@ from dataclasses import dataclass
 from django.db import transaction
 from django.utils import timezone
 
-from ..models import LoginLink, User, token_hash
+from ..models import LoginLink, User, new_token, token_hash
 
 
 class LinkExpiredError(Exception):
     """No link has this token, or it is used, too old, or its member gone."""
+
+
+@dataclass
+class LoginLinkIssue:
+    """A new login link for a member; the token is shown once, only its hash is
+    kept, and it replaces any link of theirs still unused."""
+
+    @classmethod
+    def run(cls, user: User) -> str:
+        token = new_token()
+        drop_login_links(user)
+        LoginLink.objects.create(token_hash=token_hash(token), user=user)
+        return token
+
+
+def drop_login_links(user: User) -> None:
+    # a member has one way in by link at a time, and none once they are in
+    LoginLink.objects.filter(user=user, used_at=None).delete()
 
 
 @dataclass

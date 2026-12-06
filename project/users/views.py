@@ -14,14 +14,19 @@ from django.utils.translation import gettext_lazy as _
 from vanilla import GenericModelView, GenericView
 
 from .forms import DigestForm, InviteForm, ProfileForm, SignupForm
-from .models import Invite, LoginLink
+from .models import Invite
 from .services.digest_choice import DigestChoice
 from .services.invites import (
     InviteAcceptance,
     InviteClosedError,
     InviteRevocation,
 )
-from .services.login_links import LinkExpiredError, LoginLinkCheck, LoginLinkSpend
+from .services.login_links import (
+    LinkExpiredError,
+    LoginLinkCheck,
+    LoginLinkIssue,
+    LoginLinkSpend,
+)
 from .services.members import MemberChange, MemberChangeRefusedError
 from .services.model_services import InviteModelService, MemberModelService
 
@@ -259,6 +264,6 @@ class MemberLoginLink(StaffOnlyMixin, GenericModelView):
 
     def post(self, request, pk):
         member = self.object = self.get_object()
-        path = reverse("users:login_link", args=[LoginLink.issue(member)])
+        path = reverse("users:login_link", args=[LoginLinkIssue.run(member)])
         link = request.build_absolute_uri(path)
         return self.render_to_response(self.get_context_data(member=member, link=link))

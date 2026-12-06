@@ -4,9 +4,7 @@ from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
-from django.contrib.auth.signals import user_logged_in
 from django.db import models
-from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -90,26 +88,9 @@ class LoginLink(models.Model):
     # NULL until the link logs its user in: an unused link is a real state
     used_at = models.DateTimeField(null=True, blank=True)
 
-    @classmethod
-    def issue(cls, user: User) -> str:
-        token = new_token()
-        drop_login_links(user)
-        cls.objects.create(token_hash=token_hash(token), user=user)
-        return token
-
     def works(self, now: datetime) -> bool:
         return (
             self.used_at is None
             and self.user.is_active
             and now < self.created_at + timedelta(days=settings.LOGIN_LINK_VALID_DAYS)
         )
-
-
-def drop_login_links(user: User) -> None:
-    # a member has one way in by link at a time, and none once they are in
-    LoginLink.objects.filter(user=user, used_at=None).delete()
-
-
-@receiver(user_logged_in, dispatch_uid="drop_login_links")
-def drop_login_links_on_login(sender, user, **kwargs):
-    drop_login_links(user)
