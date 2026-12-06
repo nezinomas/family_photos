@@ -65,7 +65,8 @@
 .field input:is([type="text"], [type="number"], [type="password"], [type="email"], [type="file"]),
 .field textarea,
 .field select,
-.filters select {
+.filters select,
+.filters input[type="search"] {
   width: 100%;
   min-height: var(--control);
   padding: 0 0.75rem;

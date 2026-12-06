@@ -337,10 +337,6 @@ msgstr "Puslapiai"
 msgid "Previous"
 msgstr "Ankstesnis"
 
-#: .\photos\templates\photos\gallery.html:58
-#, python-format
-msgid "%(number)s of %(total)s"
-msgstr "%(number)s iš %(total)s"
 
 #: .\photos\templates\photos\gallery.html:59
 msgid "Next"
@@ -897,3 +893,18 @@ msgid ""
 msgstr ""
 "JPEG arba telefono HEIC nuotrauka, iki 7 MB. Giminės ją pamato iš karto; "
 "vieta, kur ji nufotografuota, iš failo pašalinama."
+
+msgid "Search"
+msgstr "Paieška"
+
+msgid "Only with writing"
+msgstr "Tik su užrašu"
+
+msgid "Oldest first"
+msgstr "Seniausios pirma"
+
+msgid "Newest first"
+msgstr "Naujausios pirma"
+
+msgid "Loading more photos…"
+msgstr "Įkeliama daugiau nuotraukų…"

@@ -4,6 +4,7 @@ from datetime import date
 
 from django import forms
 from django.db import transaction
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from .models import Comment, Person, Photo, Place, Tag
@@ -11,6 +12,8 @@ from .services.archive_import import FIRST_PHOTO_YEAR
 from .services.photo_upload import MAX_BYTES, NotAPhotoError, read
 
 UNDATED = "be-datos"
+NEWEST = "naujausios"
+SEARCH_LENGTH = Place._meta.get_field("name").max_length
 
 
 def clean_name(text: str) -> str:
@@ -187,6 +190,8 @@ class GalleryFilterForm(forms.Form):
     decade = forms.CharField(required=False)
     person = forms.ModelChoiceField(Person.objects.all(), required=False)
     place = forms.ModelChoiceField(Place.objects.all(), required=False)
+    paieska = forms.CharField(required=False)
+    uzrasas = forms.BooleanField(required=False)
 
     def clean_decade(self):
         decade = self.cleaned_data["decade"]
@@ -208,6 +213,20 @@ class GalleryFilterForm(forms.Form):
             photos = photos.filter(people=data["person"])
         if data["place"]:
             photos = photos.filter(place=data["place"])
+        if data["uzrasas"]:
+            photos = photos.exclude(back_thumb="")
+        # no name is longer than a place's; a longer search is cut, not refused
+        if words := clean_name(data["paieska"])[:SEARCH_LENGTH]:
+            # subqueries, so a photo with two matching people or comments is
+            # listed once
+            people = Tag.objects.filter(person__name__icontains=words)
+            comments = Comment.objects.filter(text__icontains=words)
+            photos = photos.filter(
+                Q(place__name__icontains=words)
+                | Q(description__icontains=words)
+                | Q(pk__in=people.values("photo"))
+                | Q(pk__in=comments.values("photo"))
+            )
         return photos
 
 

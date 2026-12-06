@@ -1,23 +1,55 @@
-/* The contact sheet: prints in their own proportions with a paper border, grouped
-   by decade under a heading that stays at the top while its decade scrolls by. */
+/* The contact sheet: prints in their own proportions with a paper border, in one
+   list that grows as it scrolls. A decade's heading is an item of that list on a
+   row of its own, and stays at the top until the next heading covers it. */
 .gallery-actions {
   margin: 0 0 var(--gap);
 }
 
+.gallery-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem var(--gap);
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 var(--gap);
+}
+
 .gallery-count {
-  margin: 0 0 calc(var(--gap) * 2);
+  margin: 0;
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-.decade {
-  margin-bottom: calc(var(--gap) * 3);
+.gallery-order {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  font-weight: 500;
 }
 
-.decade__title {
+.decade {
   position: sticky;
   top: 0;
   z-index: 3;
+  flex: 0 0 100%;
+  margin-top: calc(var(--gap) * 2);
+  background: var(--bg);
+}
+
+/* ends a decade's last row, so its prints keep their size instead of stretching */
+.sheet__end {
+  flex: 999 1 0;
+
+  &:first-child {
+    display: none;
+  }
+}
+
+.sheet__end:first-child + .decade {
+  margin-top: 0;
+}
+
+.decade__title {
   margin: 0;
   padding: 0.6rem 0 0.4rem;
   border-bottom: 1px solid var(--line-strong);
@@ -144,12 +176,31 @@
   }
 }
 
+/* The link to the next page; with htmx it loads that page as it scrolls into view. */
+.more {
+  display: flex;
+  flex: 999 1 0;
+  justify-content: center;
+  align-self: center;
+}
+
+.more-loading {
+  display: none;
+  margin: var(--gap) 0 0;
+  color: var(--muted);
+  text-align: center;
+
+  &.htmx-request {
+    display: block;
+  }
+}
+
 .pager {
   display: flex;
   gap: var(--gap);
   align-items: center;
   justify-content: center;
-  margin-top: calc(var(--gap) * 2);
+  margin-bottom: var(--gap);
   font-size: 0.9rem;
 }
 
@@ -161,10 +212,6 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
-}
-
-.pager__info {
-  color: var(--muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

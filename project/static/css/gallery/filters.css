@@ -26,3 +26,10 @@
   color: var(--muted);
   font-size: 0.9rem;
 }
+
+.filters__check {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: var(--control);
+}

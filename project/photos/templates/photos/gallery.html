@@ -7,6 +7,10 @@
 <p class="gallery-actions"><a class="button" href="{% url 'photos:upload' %}">{% translate "Upload a photo" %}</a></p>
 
 <form class="filters" method="get" role="search" aria-label="{% translate 'Filters' %}">
+  <label class="filters__field filters__field--search">
+    <span class="filters__label">{% translate "Search" %}</span>
+    <input type="search" name="paieska" value="{{ filters.data.paieska }}" maxlength="160">
+  </label>
   <label class="filters__field">
     <span class="filters__label">{% translate "Period" %}</span>
     <select name="decade">
@@ -35,30 +39,32 @@
       {% endfor %}
     </select>
   </label>
+  <label class="filters__check">
+    <input type="checkbox" name="uzrasas" value="1"{% if filters.cleaned_data.uzrasas %} checked{% endif %}>
+    {% translate "Only with writing" %}
+  </label>
+  {% if newest %}<input type="hidden" name="tvarka" value="naujausios">{% endif %}
   <button class="button" type="submit">{% translate "Show" %}</button>
-  {% if query %}<a class="filters__reset" href="{% url 'photos:gallery' %}">{% translate "Clear" %}</a>{% endif %}
+  {% if filtered %}<a class="filters__reset" href="{% url 'photos:gallery' %}{% if order_only %}?{{ order_only }}{% endif %}">{% translate "Clear" %}</a>{% endif %}
 </form>
 
-<p class="gallery-count">{% blocktranslate with count=page.paginator.count %}Photos: {{ count }}{% endblocktranslate %}</p>
+<div class="gallery-bar">
+  <p class="gallery-count">{% blocktranslate %}Photos: {{ count }}{% endblocktranslate %}</p>
+  <a class="gallery-order" href="{% url 'photos:gallery' %}?{{ order_toggle }}">{% if newest %}{% translate "Oldest first" %}{% else %}{% translate "Newest first" %}{% endif %}</a>
+</div>
 
-{% for photo in page %}
-{% ifchanged photo.decade_label %}
-{% if not forloop.first %}</ul></section>{% endif %}
-<section class="decade">
-  <h2 class="decade__title">{{ photo.decade_label }}{% if photo.year is None %} <span class="decade__count">{{ undated_count }}</span>{% endif %}</h2>
-  <ul class="sheet">
-{% endifchanged %}
-    {% include "photos/_tile.html" %}
-{% if forloop.last %}</ul></section>{% endif %}
-{% empty %}
-<p class="empty">{% translate "No photos found." %}</p>
-{% endfor %}
-
-{% if page.has_other_pages %}
+{% if earlier %}
 <nav class="pager" aria-label="{% translate 'Pages' %}">
-  {% if page.has_previous %}<a class="pager__link" rel="prev" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.previous_page_number }}">{% translate "Previous" %}</a>{% endif %}
-  <span class="pager__info">{% blocktranslate with number=page.number total=page.paginator.num_pages %}{{ number }} of {{ total }}{% endblocktranslate %}</span>
-  {% if page.has_next %}<a class="pager__link" rel="next" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.next_page_number }}">{% translate "Next" %}</a>{% endif %}
+  <a class="pager__link" rel="prev" href="?{{ earlier }}">{% translate "Previous" %}</a>
 </nav>
+{% endif %}
+
+{% if tiles %}
+<ul class="sheet">
+{% include "photos/_tiles.html" %}
+</ul>
+<p class="more-loading" id="more-loading" role="status">{% translate "Loading more photos…" %}</p>
+{% else %}
+<p class="empty">{% translate "No photos found." %}</p>
 {% endif %}
 {% endblock content %}

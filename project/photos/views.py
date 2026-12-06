@@ -10,9 +10,10 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Prefetch, Q
 from django.http import FileResponse, Http404, HttpResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.cache import patch_vary_headers
 from django.utils.http import (
     content_disposition_header,
     url_has_allowed_host_and_scheme,
@@ -24,6 +25,7 @@ from vanilla import DeleteView, GenericModelView, GenericView, UpdateView
 from ..users.models import User
 from ..users.views import StaffOnlyMixin
 from .forms import (
+    NEWEST,
     UNDATED,
     ArchiveUploadForm,
     CommentForm,
@@ -44,8 +46,11 @@ from .services.revisions import RevisionRecord, RevisionRestore
 PAGE_SIZE = 60
 # tiles above the fold load at once; the rest wait until scrolled near
 EAGER_TILES = 12
+# with ?iki=N, at most this many pages come back together
+MAX_PAGES = 10
 # decades oldest first, undated last; the photo page steps through the same order
 GALLERY_ORDER = (F("year").asc(nulls_last=True), "number")
+NEWEST_ORDER = (F("year").desc(nulls_last=True), "number")
 MEDIA_MAX_AGE = 24 * 60 * 60
 # the full-size sides are only linked to download; the copies show in the page
 ORIGINALS = ("front", "back")
@@ -65,32 +70,106 @@ TILE_FIELDS = (
 
 
 class Gallery(GenericView):
+    """One page of tiles, or with ?iki=N the pages loaded so far; an htmx request
+    for the next page gets only its tiles, to append."""
+
     template_name = "photos/gallery.html"
+    fragment_name = "photos/_tiles.html"
 
     def get(self, request):
         visible = Photo.objects.visible_to(request.user)
         filters = GalleryFilterForm(request.GET)
         filtered = filters.filter(visible)
-        photos = (
-            filtered.select_related("place").only(*TILE_FIELDS).order_by(*GALLERY_ORDER)
-        )
-        page = Paginator(photos, PAGE_SIZE).get_page(request.GET.get("page"))
+        newest = request.GET.get("tvarka") == NEWEST
+        ordered = filtered.order_by(*_order(newest))
+        photos = ordered.select_related("place").only(*TILE_FIELDS)
+        paginator = Paginator(photos, PAGE_SIZE)
+        loaded = _number(request.GET.get("iki"))
+        asked = _number(request.GET.get("page"))
+        fragment = "HX-Request" in request.headers
+        if fragment and asked > paginator.num_pages:
+            # photos were hidden since the page before: nothing more to append
+            return HttpResponse(status=204)
+        last = paginator.get_page(loaded or asked or 1)
+        first = max(1, last.number - MAX_PAGES + 1) if loaded else last.number
+        start = (first - 1) * PAGE_SIZE
+        tiles = list(photos[start : last.end_index()])
+        # appended tiles continue the decade the page before ended in; a whole page
+        # opens with its heading
+        before = START
+        if fragment and start:
+            before = ordered.values_list("year", flat=True)[start - 1]
+        _mark_decades(tiles, before)
+
         query = request.GET.copy()
         query.pop("page", None)
-
+        query.pop("iki", None)
+        replace = query.copy()
+        replace["iki"] = last.number
+        here = f"{reverse('photos:gallery')}?{replace.urlencode()}"
         context = self.get_context_data(
-            page=page,
-            filters=filters,
-            decades=_decades(visible),
-            undated=UNDATED,
+            tiles=tiles,
+            count=paginator.count,
+            more=_with_page(query, last.next_page_number()) if last.has_next() else "",
+            earlier=_with_page(query, first - 1) if first > 1 else "",
             undated_count=filtered.filter(year__isnull=True).count(),
-            eager_tiles=EAGER_TILES,
-            people=Person.objects.filter(photos__in=visible).distinct(),
-            places=Place.objects.filter(photos__in=visible).distinct(),
-            query=query.urlencode(),
-            return_to=request.get_full_path(),
+            eager_tiles=0 if fragment else EAGER_TILES,
+            order_query=f"tvarka={NEWEST}&" if newest else "",
+            # back from a photo opened from appended tiles lands on all pages so far
+            return_to=here if fragment else request.get_full_path(),
         )
-        return self.render_to_response(context)
+        if fragment:
+            response = render(request, self.fragment_name, context)
+            response["HX-Replace-Url"] = here
+        else:
+            toggle = query.copy()
+            if newest:
+                toggle.pop("tvarka")
+            else:
+                toggle["tvarka"] = NEWEST
+            context |= {
+                "filters": filters,
+                "newest": newest,
+                "order_toggle": toggle.urlencode(),
+                "decades": _decades(visible),
+                "undated": UNDATED,
+                "people": Person.objects.filter(photos__in=visible).distinct(),
+                "places": Place.objects.filter(photos__in=visible).distinct(),
+                "filtered": any(key != "tvarka" for key in query),
+                "order_only": f"tvarka={NEWEST}" if newest else "",
+            }
+            response = self.render_to_response(context)
+        patch_vary_headers(response, ["HX-Request"])
+        return response
+
+
+def _number(value: str | None) -> int:
+    """A page number from the query; 0 when there is none."""
+    try:
+        return max(0, int(value or 0))
+    except ValueError:
+        return 0
+
+
+def _with_page(query, number: int) -> str:
+    return "&".join(part for part in (query.urlencode(), f"page={number}") if part)
+
+
+START = object()
+
+
+def _mark_decades(tiles: list[Photo], before) -> None:
+    """Mark the tiles that open a decade (or the undated group): a heading goes
+    before them. `before` is the year of the tile before the first, or START."""
+    previous = START if before is START else _decade(before)
+    for photo in tiles:
+        decade = _decade(photo.year)
+        photo.opens_decade = decade != previous
+        previous = decade
+
+
+def _decade(year: int | None) -> int | None:
+    return None if year is None else year // 10 * 10
 
 
 class Upload(GenericView):
@@ -131,18 +210,26 @@ def _return_to(request) -> str:
 
 
 def _keep(request) -> str:
-    """The query that carries the return on to the next photo page."""
-    target = _return_to(request)
-    return "?" + urlencode({"next": target}) if target else ""
+    """The query that carries the order and the return on to the next photo page."""
+    query = {"tvarka": NEWEST} if request.GET.get("tvarka") == NEWEST else {}
+    if target := _return_to(request):
+        query["next"] = target
+    return "?" + urlencode(query) if query else ""
 
 
-def _keep_toward(request, photo: Photo | None) -> str:
-    """The return for a neighbour: the same page, landing on the neighbour's tile."""
+def _keep_toward(request, photo: Photo | None, newest: bool) -> str:
+    """The query for a neighbour: the order, and the return to the same page,
+    landing on the neighbour's tile."""
+    query = {"tvarka": NEWEST} if newest else {}
     target = _return_to(request)
-    if not target or photo is None:
-        return ""
-    page = target.partition("#")[0]
-    return "?" + urlencode({"next": f"{page}#nuotrauka-{photo.number}"})
+    if target and photo is not None:
+        page = target.partition("#")[0]
+        query["next"] = f"{page}#nuotrauka-{photo.number}"
+    return "?" + urlencode(query) if query else ""
+
+
+def _order(newest: bool) -> tuple:
+    return NEWEST_ORDER if newest else GALLERY_ORDER
 
 
 def _decades(photos) -> list[int]:
@@ -172,19 +259,21 @@ class PhotoPage(GenericModelView):
 
     def get_context_data(self, **kwargs):
         visible = Photo.objects.visible_to(self.request.user)
-        before, after = _sides(self.object)
+        newest = self.request.GET.get("tvarka") == NEWEST
+        before, after = _sides(self.object, newest)
+        backwards = F("year").asc if newest else F("year").desc
         previous = (
             visible.filter(before)
-            .order_by(F("year").desc(nulls_first=True), "-number")
+            .order_by(backwards(nulls_first=True), "-number")
             .first()
         )
-        following = visible.filter(after).order_by(*GALLERY_ORDER).first()
+        following = visible.filter(after).order_by(*_order(newest)).first()
         return super().get_context_data(
             comments=self.object.comments.select_related("author"),
             previous=previous,
             next=following,
-            keep_previous=_keep_toward(self.request, previous),
-            keep_next=_keep_toward(self.request, following),
+            keep_previous=_keep_toward(self.request, previous, newest),
+            keep_next=_keep_toward(self.request, following, newest),
             lookalikes=lookalikes(self.object) if self.request.user.is_staff else [],
             close=_return_to(self.request) or reverse("photos:gallery"),
             keep=_keep(self.request),
@@ -192,8 +281,8 @@ class PhotoPage(GenericModelView):
         )
 
 
-def _sides(photo: Photo) -> tuple[Q, Q]:
-    """The photos before and after this one in GALLERY_ORDER."""
+def _sides(photo: Photo, newest: bool) -> tuple[Q, Q]:
+    """The photos before and after this one in the gallery's order."""
     if photo.year is None:
         undated = Q(year__isnull=True)
         return (
@@ -201,11 +290,12 @@ def _sides(photo: Photo) -> tuple[Q, Q]:
             undated & Q(number__gt=photo.number),
         )
     same_year = Q(year=photo.year)
+    earlier, later = Q(year__lt=photo.year), Q(year__gt=photo.year)
+    if newest:
+        earlier, later = later, earlier
     return (
-        Q(year__lt=photo.year) | same_year & Q(number__lt=photo.number),
-        Q(year__gt=photo.year)
-        | Q(year__isnull=True)
-        | same_year & Q(number__gt=photo.number),
+        earlier | same_year & Q(number__lt=photo.number),
+        later | Q(year__isnull=True) | same_year & Q(number__gt=photo.number),
     )
 
 
