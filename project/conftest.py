@@ -1,3 +1,4 @@
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -20,6 +21,14 @@ def pytest_configure(config):
     basetemp = tempfile.mkdtemp(dir=root)
     config.option.basetemp = basetemp
     config.add_cleanup(lambda: shutil.rmtree(basetemp, ignore_errors=True))
+
+
+def pytest_xdist_auto_num_workers(config):
+    # On MariaDB every worker builds its own test database and drops it at the end
+    # (no --reuse-db): four builds are quicker than one per core. None: xdist decides.
+    if os.environ.get("DB_HOST"):
+        return 4
+    return None
 
 
 def pytest_collection_modifyitems(config, items):
