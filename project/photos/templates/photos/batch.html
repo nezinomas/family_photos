@@ -8,7 +8,7 @@
 <h1 class="page-title">{{ batch }}</h1>
 {% else %}
 <h1 class="page-title">{% blocktranslate %}Batch {{ batch }}{% endblocktranslate %}</h1>
-<p class="page-lead">{% blocktranslate with date=batch.scanned_at|date:"Y-m-d H:i" %}Scanned {{ date }}{% endblocktranslate %}, {% if batch.with_backs %}{% translate "with backs" %}{% else %}{% translate "fronts only" %}{% endif %}.</p>
+<p class="page-lead">{% with date=batch.scanned_at|date:"Y-m-d H:i" %}{% if batch.with_backs %}{% blocktranslate %}Scanned {{ date }}, with backs.{% endblocktranslate %}{% else %}{% blocktranslate %}Scanned {{ date }}, fronts only.{% endblocktranslate %}{% endif %}{% endwith %}</p>
 {% endif %}
 
 <form method="post" action="{% url 'photos:batch_publish' batch.number %}">
@@ -25,7 +25,7 @@
 
 <ul class="review-cards">
   {% for photo in photos %}
-  <li class="review-card" data-photo="{{ photo.number }}" data-state="{% if photo.hidden_at %}hidden{% elif photo.published %}shown{% else %}waiting{% endif %}">
+  <li class="review-card" data-photo="{{ photo.number }}" data-state="{{ photo.review_state }}">
     <a class="review-card__sides" href="{% url 'photos:photo' photo.number %}">
       {% if photo.front_thumb %}<img src="{{ photo.front_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" loading="lazy" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, front{% endblocktranslate %}">{% endif %}
       {% if photo.back_thumb %}<img src="{{ photo.back_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" loading="lazy" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, back{% endblocktranslate %}">{% endif %}

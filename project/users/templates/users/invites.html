@@ -19,14 +19,14 @@
 <div class="table-scroll">
 <table class="table table--stack">
   <thead>
-    <tr><th>{% translate "For" %}</th><th>{% translate "Link" %}</th><th>{% translate "State" %}</th><th></th></tr>
+    <tr><th>{% translate "For" %}</th><th>{% translate "Link" %}</th><th>{% translate "State" %}</th><th><span class="visually-hidden">{% translate "Actions" %}</span></th></tr>
   </thead>
   <tbody>
     {% for row in rows %}{% with invite=row.invite %}
     <tr>
       <td>{{ invite.name }}</td>
-      <td>{% if row.link %}{% blocktranslate with name=invite.name asvar label %}Link: {{ name }}{% endblocktranslate %}{% include "includes/copy_link.html" with link=row.link label=label %}{% else %}—{% endif %}</td>
-      <td>
+      <td data-label="{% translate 'Link' %}">{% if row.link %}{% blocktranslate with name=invite.name asvar label %}Link: {{ name }}{% endblocktranslate %}{% include "includes/copy_link.html" with link=row.link label=label %}{% else %}—{% endif %}</td>
+      <td data-label="{% translate 'State' %}">
         {% if row.state == "joined" %}{% blocktranslate with name=invite.accepted_by.display_name %}Joined as {{ name }}{% endblocktranslate %}
         {% elif row.state == "revoked" %}{% translate "Revoked" %}
         {% elif row.state == "expired" %}{% translate "Expired" %}

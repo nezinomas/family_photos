@@ -244,15 +244,6 @@ msgid "Family photos"
 msgstr "Šeimos nuotraukos"
 
 #: .\photos\templates\photos\batch.html:8
-#, python-format
-msgid "Scanned %(date)s"
-msgstr "Skenuota %(date)s"
-
-#: .\photos\templates\photos\batch.html:8
-msgid "with backs"
-msgstr "su nugarėlėmis"
-
-#: .\photos\templates\photos\batch.html:8
 #: .\photos\templates\photos\review.html:30
 msgid "fronts only"
 msgstr "tik priekiai"
@@ -1111,3 +1102,15 @@ msgstr "Rinkiniai ir žmonės"
 #, python-format
 msgid "Everyone (%(count)s)"
 msgstr "Visi žmonės (%(count)s)"
+
+msgid "Scanned %(date)s, with backs."
+msgstr "Skenuota %(date)s, su nugarėlėmis."
+
+msgid "Scanned %(date)s, fronts only."
+msgstr "Skenuota %(date)s, tik priekiai."
+
+msgid "Merge into…"
+msgstr "Sujungti su…"
+
+msgid "Actions"
+msgstr "Veiksmai"

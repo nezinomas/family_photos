@@ -152,7 +152,8 @@ def test_the_photo_page_tells_an_administrator_which_photo_it_looks_like(
 
     link = f'<a class="photo__lookalike" href="{reverse("photos:photo", args=[1])}">'
     assert f"{link}Panaši į 0001</a>" in staff_page
-    assert reverse("photos:photo_merge", args=[2]) in staff_page
+    merge = reverse("photos:photo_merge", args=[2])
+    assert f'href="{merge}">Sujungti su…</a>' in staff_page
 
 
 def test_members_are_not_told_about_lookalikes(client, member, tmp_path):

@@ -116,6 +116,21 @@ def test_a_thumbnail_is_the_thumb_copy_with_its_size(member_client):
     assert 'decoding="async"' in tile
 
 
+def test_a_tile_is_shaped_like_its_photo(member_client):
+    PhotoFactory(number=1, web_width=1600, web_height=1200)
+    PhotoFactory(number=2, web_width=1200, web_height=1600)
+    PhotoFactory(number=3, web_width=1200, web_height=1200)
+
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+
+    shapes = re.findall(r'<li id="nuotrauka-(\d)" class="tile([^"]*)"', content)
+    assert sorted(shapes) == [
+        ("1", " tile--landscape tile--writing"),
+        ("2", " tile--portrait tile--writing"),
+        ("3", " tile--writing"),
+    ]
+
+
 def test_only_tiles_after_the_first_twelve_load_lazily(member_client):
     for number in range(1, 15):
         PhotoFactory(number=number)

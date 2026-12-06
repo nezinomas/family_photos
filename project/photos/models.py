@@ -319,6 +319,22 @@ class Photo(models.Model):
         return self.source == self.Source.PHONE
 
     @property
+    def orientation(self) -> str:
+        """landscape, portrait, or "" for a square photo, by its copy's size."""
+        if self.web_width > self.web_height:
+            return "landscape"
+        if self.web_width < self.web_height:
+            return "portrait"
+        return ""
+
+    @property
+    def review_state(self) -> str:
+        """Where the photo stands for members: hidden, shown or still waiting."""
+        if self.hidden_at:
+            return "hidden"
+        return "shown" if self.published else "waiting"
+
+    @property
     def has_writing(self) -> bool:
         # every back gets a thumb at import, so the gallery need not load `back`
         return bool(self.back_thumb)

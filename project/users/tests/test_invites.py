@@ -226,9 +226,18 @@ def test_each_invite_shows_its_state_and_a_link_only_while_open(
     page = staff_client.get(reverse("users:invites")).content.decode()
 
     cells = re.search(
-        rf"<tr>\s*<td>{invite.name}</td>\s*<td>(.*?)</td>\s*<td>\s*(.*?)\s*</td>",
+        rf"<tr>\s*<td>{invite.name}</td>\s*<td[^>]*>(.*?)</td>\s*<td[^>]*>\s*(.*?)\s*</td>",
         page,
         re.S,
     )
     link, words = cells.groups()
     assert (invite.token in link, words[: len(state)]) == (linked, state)
+
+
+def test_on_a_phone_each_cell_names_its_column(staff_client):
+    InviteFactory(name="Ona")
+
+    page = staff_client.get(reverse("users:invites")).content.decode()
+
+    assert re.findall(r'<td data-label="([^"]+)">', page) == ["Nuoroda", "Būsena"]
+    assert '<th><span class="visually-hidden">Veiksmai</span></th>' in page

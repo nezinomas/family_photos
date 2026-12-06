@@ -151,6 +151,21 @@ def test_one_photo_can_be_hidden_or_shown_again(staff_client, hidden_at, hidden)
     assert response.url == reverse("photos:batch", args=[photo.batch.number])
 
 
+@pytest.mark.parametrize(
+    ("with_backs", "lead"),
+    [
+        (True, "Skenuota 2026-12-01 20:30, su nugarėlėmis."),
+        (False, "Skenuota 2026-12-01 20:30, tik priekiai."),
+    ],
+)
+def test_batch_page_says_when_and_how_it_was_scanned(staff_client, with_backs, lead):
+    BatchFactory(number=4, with_backs=with_backs)
+
+    content = staff_client.get(reverse("photos:batch", args=[4])).content.decode()
+
+    assert f'<p class="page-lead">{lead}</p>' in content
+
+
 def test_batch_page_shows_each_photo_and_its_state(staff_client):
     batch = BatchFactory(number=4)
     PhotoFactory(number=1, batch=batch, status=Photo.Status.BACK_MISSING)

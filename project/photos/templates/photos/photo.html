@@ -71,7 +71,7 @@
       {% if lookalikes %}<p class="photo__lookalikes">{% for like in lookalikes %}<a class="photo__lookalike" href="{% url 'photos:photo' like %}">{% blocktranslate with number=like|label %}Looks like {{ number }}{% endblocktranslate %}</a>{% endfor %}</p>{% endif %}
       <p class="photo__admin-actions">
         <a class="button button--quiet button--small" href="{% url 'photos:history' photo.number %}">{% translate "Change history" %}</a>
-        <a class="button button--quiet button--small" href="{% url 'photos:photo_merge' photo.number %}">{% translate "Merge into" %}…</a>
+        <a class="button button--quiet button--small" href="{% url 'photos:photo_merge' photo.number %}">{% translate "Merge into…" %}</a>
       </p>
     </section>
     {% endif %}
