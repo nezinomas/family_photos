@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Members" %} · {% translate "Family photos" %}{% endblock title %}
+
+{% block content %}
+<h1 class="page-title">{% translate "Members" %}</h1>
+
+<section class="panel">
+  <ul class="list">
+    {% for member in members %}
+    <li class="list__item member{% if not member.is_active %} member--off{% endif %}">
+      <div class="member__who">
+        <span class="member__name">{{ member.display_name }}</span>
+        <span class="member__username">{{ member.username }}</span>
+        <span class="chip">{% if not member.is_active %}{% translate "Deactivated" %}{% elif member.is_staff %}{% translate "Administrator" %}{% else %}{% translate "Member" %}{% endif %}</span>
+      </div>
+      {% if member.is_active and member != user %}
+      <div class="member__actions">
+        {% if member.is_staff %}
+        <form method="post" action="{% url 'users:member_demote' member.pk %}">
+          {% csrf_token %}
+          <button class="button button--quiet button--small" type="submit">{% translate "Remove administrator rights" %}</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'users:member_promote' member.pk %}">
+          {% csrf_token %}
+          <button class="button button--quiet button--small" type="submit">{% translate "Make administrator" %}</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'users:member_deactivate' member.pk %}">
+          {% csrf_token %}
+          <button class="button button--quiet button--small" type="submit">{% translate "Deactivate account" %}</button>
+        </form>
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock content %}

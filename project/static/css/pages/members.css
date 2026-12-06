@@ -1,0 +1,30 @@
+/* Members: one row per member, name and role on the left, actions on the right. */
+.member__who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+}
+
+.member__name {
+  font-weight: 500;
+}
+
+.member__username {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.member__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  & form {
+    margin: 0;
+  }
+}
+
+.member--off .member__name {
+  color: var(--muted);
+}

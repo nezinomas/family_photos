@@ -14,6 +14,22 @@ urlpatterns = [
         views.InviteRevoke.as_view(),
         name="invite_revoke",
     ),
+    path("nariai/", views.Members.as_view(), name="members"),
+    path(
+        "nariai/<int:pk>/administratorius/",
+        views.MemberAction.as_view(action="promote"),
+        name="member_promote",
+    ),
+    path(
+        "nariai/<int:pk>/narys/",
+        views.MemberAction.as_view(action="demote"),
+        name="member_demote",
+    ),
+    path(
+        "nariai/<int:pk>/isjungti/",
+        views.MemberAction.as_view(action="deactivate"),
+        name="member_deactivate",
+    ),
     path(
         "pakvietimas/<str:token>/",
         login_not_required(views.InviteSignup.as_view()),

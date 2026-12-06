@@ -19,6 +19,7 @@
           {% if user.is_staff %}
           <a class="site-nav__link" href="{% url 'photos:review' %}">{% translate "Review" %}</a>
           <a class="site-nav__link" href="{% url 'users:invites' %}">{% translate "Invites" %}</a>
+          <a class="site-nav__link" href="{% url 'users:members' %}">{% translate "Members" %}</a>
           {% endif %}
           <form class="site-nav__logout" method="post" action="{% url 'users:logout' %}">
             {% csrf_token %}

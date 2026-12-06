@@ -165,6 +165,17 @@ def test_comments_show_their_author(member_client):
     assert re.search(r"Ona</span>.*?<p>Čia senelis</p>", page(member_client, 12), re.S)
 
 
+def test_a_deactivated_members_comment_still_shows_with_their_name(member_client):
+    CommentFactory(
+        photo=PhotoFactory(number=12),
+        text="Čia senelis",
+        author__first_name="Ona",
+        author__is_active=False,
+    )
+
+    assert re.search(r"Ona</span>.*?<p>Čia senelis</p>", page(member_client, 12), re.S)
+
+
 def test_names_are_not_duplicated_by_spacing(member_client):
     PhotoFactory(number=12)
 

@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import UserPassesTestMixin
@@ -9,7 +10,8 @@ from django.utils import timezone
 from vanilla import GenericModelView, GenericView
 
 from .forms import InviteForm, SignupForm
-from .models import Invite
+from .members import MemberChange, MemberChangeRefusedError
+from .models import Invite, User
 
 
 class StaffOnlyMixin(UserPassesTestMixin):
@@ -115,3 +117,24 @@ class InviteRevoke(StaffOnlyMixin, GenericModelView):
                 invite.revoked_at = timezone.now()
                 invite.save(update_fields=["revoked_at"])
         return redirect("users:invites")
+
+
+class Members(StaffOnlyMixin, GenericView):
+    template_name = "users/members.html"
+
+    def get(self, request):
+        members = User.objects.order_by("-is_active", "-is_staff", "username")
+        return self.render_to_response(self.get_context_data(members=members))
+
+
+class MemberAction(StaffOnlyMixin, GenericModelView):
+    # a deactivated account stays as it is: no action reaches it
+    queryset = User.objects.filter(is_active=True)
+    action = ""
+
+    def post(self, request, pk):
+        try:
+            MemberChange.apply(request.user, self.get_object(), self.action)
+        except MemberChangeRefusedError as e:
+            messages.error(request, str(e))
+        return redirect("users:members")
