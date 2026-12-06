@@ -324,3 +324,19 @@ def test_hash_fronts_costs_the_same_queries_for_2_photos_as_for_6(tmp_path, medi
         return len(queries)
 
     assert count(2) == count(6)
+
+
+def test_hash_fronts_names_a_front_that_is_no_image_and_hashes_the_rest(
+    tmp_path, media_root
+):
+    import_scenes(tmp_path / "a", {1: (1, 1.0)})
+    PhotoFactory(number=2, front="photos/0002/front.jpg", front_hash="")
+    (media_root / "photos/0002").mkdir(parents=True)
+    (media_root / "photos/0002/front.jpg").write_bytes(b"not a jpeg")
+    Photo.objects.update(front_hash="")
+    err = io.StringIO()
+
+    call_command("hash_fronts", stderr=err, stdout=io.StringIO())
+
+    assert err.getvalue() == "0002: not an image photos/0002/front.jpg\n"
+    assert Photo.objects.get(number=1).front_hash != ""
