@@ -3,7 +3,6 @@ __pycache__/
 
 /staticfiles/
 media/
-sass/node_modules/
 .idea/
 .venv/
 
