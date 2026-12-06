@@ -744,12 +744,14 @@ msgstr "Įrašykite, kas čia yra."
 msgid "Merge persons"
 msgstr "Sujungti asmenis"
 
+#, python-format
 msgid "Looks like %(number)s"
 msgstr "Panaši į %(number)s"
 
 msgid "Merge into"
 msgstr "Sujungti su"
 
+#, python-format
 msgid "Merge photo %(label)s"
 msgstr "Sujungti nuotrauką %(label)s"
 
@@ -852,6 +854,7 @@ msgstr "Administratoriams"
 msgid "Strike out"
 msgstr "Išbraukti"
 
+#, python-format
 msgid "Your name will be taken off photo %(label)s."
 msgstr "Jūsų vardas bus nuimtas nuo nuotraukos %(label)s."
 
@@ -1106,9 +1109,11 @@ msgstr "Rinkiniai ir žmonės"
 msgid "Everyone (%(count)s)"
 msgstr "Visi žmonės (%(count)s)"
 
+#, python-format
 msgid "Scanned %(date)s, with backs."
 msgstr "Skenuota %(date)s, su nugarėlėmis."
 
+#, python-format
 msgid "Scanned %(date)s, fronts only."
 msgstr "Skenuota %(date)s, tik priekiai."
 
