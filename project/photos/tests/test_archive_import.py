@@ -521,6 +521,24 @@ def test_a_size_that_is_not_a_number_comes_in_as_0_and_is_named(tmp_path):
     assert report.notices() == ["0001: nepavyko perskaityti width_cm: 10,2"]
 
 
+def test_a_row_that_fails_names_only_its_error(tmp_path, monkeypatch):
+    root = archive.build(tmp_path / "a", [archive.row(1, width_cm="10,2")])
+
+    disk_full_once(monkeypatch, "photos/0001/")
+    report = ArchiveImport.run(root, archive.NOW)
+
+    assert (report.errors, report.notices()) == (["0001: disk full"], [])
+
+
+def test_an_empty_scan_time_is_the_import_time_and_no_notice(tmp_path):
+    root = archive.build(tmp_path / "a", [archive.row(1, scanned_at="")])
+
+    report = ArchiveImport.run(root, archive.NOW)
+
+    assert Batch.objects.get().scanned_at == archive.NOW
+    assert report.notices() == []
+
+
 def test_a_scan_time_with_its_offset_is_kept(tmp_path):
     rows = [archive.row(1, scanned_at="2026-12-01T18:30:00+02:00")]
     root = archive.build(tmp_path / "a", rows)

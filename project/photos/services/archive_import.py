@@ -96,6 +96,8 @@ class ArchiveImport:
     photos: dict[int, Photo] = field(default_factory=dict)
     # the fronts members may be shown, to name the one a new front looks like
     fronts: FrontIndex = field(default_factory=FrontIndex)
+    # the row's unread values, named in the report only once the row commits
+    unread: list[str] = field(default_factory=list)
 
     @classmethod
     def run(cls, root: Path, now: datetime) -> ImportReport:
@@ -116,6 +118,7 @@ class ArchiveImport:
             self._import_row(row)
 
     def _import_row(self, row: ManifestRow) -> None:
+        self.unread = []
         try:
             number = row.number
             if number >= FIRST_UPLOAD_NUMBER:
@@ -133,6 +136,7 @@ class ArchiveImport:
                 return
             self.photos[number] = self._create(number, row, paths)
             self.report.created.append(number)
+            self.report.unread += self.unread
         except RowError as e:
             self.report.errors.append(f"{row.label}: {e}")
         except OSError as e:
@@ -239,12 +243,12 @@ class ArchiveImport:
             self.fronts.add(photo.number, photo.front_hash)
 
     def _read[T](self, row: ManifestRow, value: Callable[[], T], default: T) -> T:
-        """An optional value of the row; the default, named in the report, when
-        it cannot be read."""
+        """An optional value of the row; the default, named in the report once
+        the row commits, when it cannot be read."""
         try:
             return value()
         except UnreadValueError as e:
-            self.report.unread.append(f"{row.label}: {e}")
+            self.unread.append(f"{row.label}: {e}")
             return default
 
     def _derive(self, relative: str) -> Derived:
@@ -272,7 +276,10 @@ class ArchiveImport:
             number=number,
             defaults={
                 "with_backs": row.with_backs,
-                "scanned_at": self._read(row, lambda: row.scanned, self.now),
+                # no time written is no time to name
+                "scanned_at": self._read(row, lambda: row.scanned, self.now)
+                if row.scanned_at
+                else self.now,
             },
         )
         if created:
