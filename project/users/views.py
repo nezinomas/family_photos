@@ -90,7 +90,8 @@ class Profile(GenericView):
         if not form.is_valid():
             return self._render(form)
 
-        form.save()
+        # only the address: a digest run may have just moved digest_sent_at
+        form.save(commit=False).save(update_fields=["email"])
         messages.success(request, _("Saved."))
         return redirect("users:profile")
 

@@ -1,7 +1,10 @@
+from datetime import datetime, timezone
+
 import pytest
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 
+from ..forms import ProfileForm
 from ..models import User
 from .factories import InviteFactory, UserFactory
 
@@ -62,6 +65,26 @@ def test_a_member_changes_their_email_on_profile(member_client, member):
     assert "Profilis" in page
     assert response.status_code == 302
     assert member.email == "ona@example.com"
+
+
+def test_a_profile_save_keeps_a_digest_run_made_meanwhile(
+    member_client, member, monkeypatch
+):
+    sent = datetime(2026, 12, 6, tzinfo=timezone.utc)
+    check = ProfileForm.clean_password
+
+    def digest_runs_meanwhile(form):
+        User.objects.filter(pk=member.pk).update(digest_sent_at=sent)
+        return check(form)
+
+    monkeypatch.setattr(ProfileForm, "clean_password", digest_runs_meanwhile)
+
+    member_client.post(
+        reverse("users:profile"), {"email": "ona@example.com", "password": "123"}
+    )
+
+    member.refresh_from_db()
+    assert (member.email, member.digest_sent_at) == ("ona@example.com", sent)
 
 
 def test_profile_keeps_ones_own_email(member_client, member):
