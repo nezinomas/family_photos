@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    {# htmx without its injected style (blocked by style-src), eval, scripts in fragments or page copies in localStorage #}
+    <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false, "historyCacheSize": 0, "historyRestoreAsHxRequest": false, "refreshOnHistoryMiss": true, "selfRequestsOnly": true}'>
+    <script src="{% static 'js/vendor/htmx.min.js' %}" defer></script>
     {% block head %}{% endblock head %}
     <title>{% block title %}{% translate "Family photos" %}{% endblock title %}</title>
   </head>
