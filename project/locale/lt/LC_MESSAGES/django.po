@@ -869,9 +869,6 @@ msgstr "Įkėlė narys"
 msgid "Taken with a phone"
 msgstr "Nufotografuota telefonu"
 
-msgid "Upload a photo"
-msgstr "Įkelti nuotrauką"
-
 msgid "not a scan"
 msgstr "neskenuota"
 
