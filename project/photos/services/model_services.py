@@ -3,8 +3,45 @@ from dataclasses import dataclass
 from django.db.models import Count, F, Prefetch, Q, QuerySet
 
 from ...users.models import User
-from ..models import Batch, Collection, Comment, Person, Photo, Place, Tag
-from .gallery import GALLERY_ORDER, TILE_FIELDS, order
+from ..models import (
+    Batch,
+    Collection,
+    Comment,
+    Person,
+    Photo,
+    Place,
+    Revision,
+    Tag,
+)
+
+# decades oldest first, undated last; the photo page steps through the same order
+GALLERY_ORDER = (F("year").asc(nulls_last=True), "number")
+NEWEST_ORDER = (F("year").desc(nulls_last=True), "number")
+
+# what a tile needs, for the gallery and a person's page
+TILE_FIELDS = (
+    "number",
+    "front_thumb",
+    "back_thumb",
+    "web_width",
+    "web_height",
+    "year",
+    "year_precision",
+    "place__name",
+)
+# what the full-screen viewer needs
+VIEWER_FIELDS = (
+    "number",
+    "front_web",
+    "back_web",
+    "year",
+    "year_precision",
+    "place__name",
+)
+
+
+def order(newest: bool) -> tuple:
+    return NEWEST_ORDER if newest else GALLERY_ORDER
 
 
 @dataclass
@@ -24,7 +61,9 @@ class PhotoModelService:
             "collections",
         )
 
-    def neighbours(self, photo: Photo, newest: bool) -> tuple[Photo | None, ...]:
+    def neighbours(
+        self, photo: Photo, newest: bool
+    ) -> tuple[Photo | None, Photo | None]:
         """The photos before and after this one in the gallery's order; None at
         either end."""
         before, after = _sides(photo, newest)
@@ -37,19 +76,24 @@ class PhotoModelService:
         following = self.objects.filter(after).order_by(*order(newest)).first()
         return previous, following
 
-    def names(self) -> dict:
-        """The people, places and collections on these photos, for suggestions: a
-        name on a hidden photo stays out of sight."""
+    def named(self) -> dict[str, QuerySet]:
+        """The people, places and collections on these photos: a name on a hidden
+        photo stays out of sight."""
         visible = self.objects
         return {
-            key: model.objects.filter(photos__in=visible)
-            .distinct()
-            .values_list("name", flat=True)
+            key: model.objects.filter(photos__in=visible).distinct()
             for key, model in (
                 ("people", Person),
                 ("places", Place),
                 ("collections", Collection),
             )
+        }
+
+    def names(self) -> dict[str, QuerySet]:
+        """The names alone of what `named` lists, for suggestions."""
+        return {
+            key: items.values_list("name", flat=True)
+            for key, items in self.named().items()
         }
 
     def tiles(self, numbers: list[int]) -> list[Photo]:
@@ -81,6 +125,10 @@ class PhotoModelService:
             .order_by(*GALLERY_ORDER)
         )
 
+    def shows(self, number: int) -> bool:
+        """Whether the member may see the photo with this number."""
+        return self.objects.filter(number=number).exists()
+
 
 @dataclass
 class PersonModelService:
@@ -90,11 +138,10 @@ class PersonModelService:
 
     @property
     def objects(self) -> QuerySet:
-        visible = Photo.objects.visible_to(self.user)
+        visible = PhotoModelService(self.user).objects
         return Person.objects.filter(photos__in=visible).distinct()
 
-    @staticmethod
-    def claimed_by(person: Person) -> User | None:
+    def claimed_by(self, person: Person) -> User | None:
         """The member who said this person is them; None when nobody has."""
         return User.objects.filter(person=person).first()
 
@@ -107,8 +154,13 @@ class CommentModelService:
 
     @property
     def objects(self) -> QuerySet:
-        visible = Photo.objects.visible_to(self.user)
+        visible = PhotoModelService(self.user).objects
         return Comment.objects.filter(photo__in=visible).select_related("photo")
+
+    @staticmethod
+    def on(photo: Photo) -> QuerySet:
+        """A photo's comments with their authors, oldest first."""
+        return photo.comments.select_related("author")
 
 
 @dataclass
@@ -119,12 +171,25 @@ class TagModelService:
 
     @property
     def objects(self) -> QuerySet:
-        visible = Photo.objects.visible_to(self.user)
+        visible = PhotoModelService(self.user).objects
         return Tag.objects.filter(photo__in=visible).select_related("photo")
 
 
+class RevisionModelService:
+    """Revisions, for administrators only: nothing to scope by member."""
+
+    @staticmethod
+    def of(photo: Photo) -> QuerySet:
+        """Newest first, with their authors."""
+        return photo.revisions.select_related("author")
+
+    @staticmethod
+    def of_number(number: int) -> QuerySet:
+        return Revision.objects.filter(photo__number=number)
+
+
 class BatchModelService:
-    """The batches, for administrators."""
+    """The batches, for administrators only: nothing to scope by member."""
 
     @staticmethod
     def with_counts() -> QuerySet:

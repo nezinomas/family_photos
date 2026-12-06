@@ -2,14 +2,20 @@ import math
 from dataclasses import dataclass
 
 from django.core.paginator import Paginator
-from django.db.models import Count, F, Q, QuerySet
+from django.db.models import Count, Q, QuerySet
 from django.http import QueryDict
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from ...users.models import User
 from ..forms import NEWEST, UNDATED, GalleryFilterForm
-from ..models import Collection, Person, Photo, Place
+from ..models import Collection, Person, Photo
+from .model_services import (
+    TILE_FIELDS,
+    VIEWER_FIELDS,
+    PhotoModelService,
+    order,
+)
 
 PAGE_SIZE = 60
 # tiles above the fold load at once; the rest wait until scrolled near
@@ -22,39 +28,11 @@ TOP_PEOPLE = 12
 CLOUD_SIZES = 4
 # with ?iki=N, at most this many pages come back together
 MAX_PAGES = 10
-# decades oldest first, undated last; the photo page steps through the same order
-GALLERY_ORDER = (F("year").asc(nulls_last=True), "number")
-NEWEST_ORDER = (F("year").desc(nulls_last=True), "number")
-
-# what a tile needs, for the gallery and a person's page
-TILE_FIELDS = (
-    "number",
-    "front_thumb",
-    "back_thumb",
-    "web_width",
-    "web_height",
-    "year",
-    "year_precision",
-    "place__name",
-)
-VIEWER_FIELDS = (
-    "number",
-    "front_web",
-    "back_web",
-    "year",
-    "year_precision",
-    "place__name",
-)
-
 START = object()
 
 
 class NothingToAppendError(Exception):
     """The next page asked for is gone: photos were hidden since the page before."""
-
-
-def order(newest: bool) -> tuple:
-    return NEWEST_ORDER if newest else GALLERY_ORDER
 
 
 @dataclass
@@ -67,14 +45,17 @@ class GalleryList:
     filters: GalleryFilterForm
     ordered: QuerySet
     newest: bool
+    # the people, places and collections on the visible photos
+    named: dict[str, QuerySet]
 
     @classmethod
     def load(cls, user: User, query: QueryDict) -> "GalleryList":
-        visible = Photo.objects.visible_to(user)
+        photos = PhotoModelService(user)
+        visible = photos.objects
         filters = GalleryFilterForm(query)
         newest = query.get("tvarka") == NEWEST
         ordered = filters.filter(visible).order_by(*order(newest))
-        return cls(visible, filters, ordered, newest)
+        return cls(visible, filters, ordered, newest, photos.named())
 
 
 @dataclass
@@ -161,9 +142,7 @@ def _whole_page(listed: GalleryList, path: str, query: QueryDict) -> dict:
         "filters_in_use": valid
         and any(filters.cleaned_data[key] for key in ("place", "paieska", "uzrasas")),
         "undated": UNDATED,
-        "people": Person.objects.filter(photos__in=visible).distinct(),
-        "places": Place.objects.filter(photos__in=visible).distinct(),
-        "collections": Collection.objects.filter(photos__in=visible).distinct(),
+        **listed.named,
         # a submitted form sends its empty fields too: only a value filters
         "filtered": any(value for key, value in query.items() if key != "tvarka"),
         "order_only": f"tvarka={NEWEST}" if newest else "",
@@ -185,12 +164,12 @@ class ViewerPhotos:
         return cls([_viewer_entry(photo, page_query) for photo in photos])
 
 
-def _viewer_entry(photo: Photo, order: str) -> dict:
+def _viewer_entry(photo: Photo, page_query: str) -> dict:
     entry = {
         "number": photo.label,
         "label": photo.caption,
         "front": photo.cover_web.url,
-        "page": reverse("photos:photo", args=[photo.number]) + order,
+        "page": reverse("photos:photo", args=[photo.number]) + page_query,
     }
     if photo.flips:
         entry["back"] = photo.back_web.url

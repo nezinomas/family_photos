@@ -24,7 +24,7 @@ from .forms import (
     PhotoMergeForm,
     UploadForm,
 )
-from .models import Batch, Comment, Person, Photo, Revision, Tag
+from .models import Batch, Comment, Person, Photo, Tag
 from .navigation import keep, keep_toward, return_to
 from .services.archive_import import ArchiveError
 from .services.archive_upload import ArchiveUpload, UploadError
@@ -41,6 +41,7 @@ from .services.model_services import (
     CommentModelService,
     PersonModelService,
     PhotoModelService,
+    RevisionModelService,
     TagModelService,
 )
 from .services.person_link import LinkRefusedError, PersonLink
@@ -157,7 +158,7 @@ class PhotoPage(GenericModelView):
         photos = PhotoModelService(self.request.user)
         previous, following = photos.neighbours(self.object, newest)
         return super().get_context_data(
-            comments=self.object.comments.select_related("author"),
+            comments=CommentModelService.on(self.object),
             previous=previous,
             next=following,
             keep_previous=keep_toward(self.request, previous, newest),
@@ -276,7 +277,7 @@ class History(StaffOnlyMixin, GenericModelView):
 
     def get(self, request, number):
         self.object = self.get_object()
-        revisions = self.object.revisions.select_related("author")
+        revisions = RevisionModelService.of(self.object)
         return self.render_to_response(self.get_context_data(revisions=revisions))
 
 
@@ -284,7 +285,7 @@ class Restore(StaffOnlyMixin, GenericModelView):
     lookup_field = "pk"
 
     def get_queryset(self):
-        return Revision.objects.filter(photo__number=self.kwargs["number"])
+        return RevisionModelService.of_number(self.kwargs["number"])
 
     def post(self, request, number, pk):
         RevisionRestore.run(self.get_object(), request.user)
@@ -342,7 +343,7 @@ class PersonPage(GenericModelView):
             photos=photos,
             eager_tiles=EAGER_TILES,
             return_to=request.get_full_path(),
-            claimed_by=PersonModelService.claimed_by(self.object),
+            claimed_by=PersonModelService(request.user).claimed_by(self.object),
             merge_form=PersonMergeForm(person=self.object)
             if request.user.is_staff
             else None,

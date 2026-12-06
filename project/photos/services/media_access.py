@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 from ...users.models import User
-from ..models import Photo
+from .model_services import PhotoModelService
 
 
 @dataclass
@@ -23,4 +23,4 @@ class MediaAccess:
             return False
         if parts[2].casefold() == "previous" and not user.is_staff:
             return False
-        return Photo.objects.visible_to(user).filter(number=int(parts[1])).exists()
+        return PhotoModelService(user).shows(int(parts[1]))
