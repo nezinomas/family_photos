@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from vanilla import GenericModelView, GenericView
 
 from .forms import DigestForm, InviteForm, ProfileForm, SignupForm
-from .models import Invite, LoginLink, User
+from .models import Invite, LoginLink
 from .services.digest_choice import DigestChoice
 from .services.invites import (
     InviteAcceptance,
@@ -23,6 +23,7 @@ from .services.invites import (
 )
 from .services.login_links import LinkExpiredError, LoginLinkCheck, LoginLinkSpend
 from .services.members import MemberChange, MemberChangeRefusedError
+from .services.model_services import InviteModelService, MemberModelService
 
 # set by a login link: for a short while the member may set a password without the
 # old one, so a browser left logged in does not keep that power for months
@@ -163,7 +164,7 @@ class Invites(StaffOnlyMixin, GenericView):
         return redirect("users:invites")
 
     def _render(self, form):
-        invites = Invite.objects.select_related("accepted_by")
+        invites = InviteModelService.with_members()
         now = timezone.now()
         links = [
             (
@@ -232,16 +233,15 @@ class Members(StaffOnlyMixin, GenericView):
     template_name = "users/members.html"
 
     def get(self, request):
-        members = User.objects.order_by("-is_active", "-is_staff", "username")
+        members = MemberModelService.listed()
         return self.render_to_response(self.get_context_data(members=members))
 
 
 class MemberAction(StaffOnlyMixin, GenericModelView):
-    # a deactivated account takes only reactivation; an active one every other action
     action = ""
 
     def get_queryset(self):
-        return User.objects.filter(is_active=self.action != "reactivate")
+        return MemberModelService.open_to(self.action)
 
     def post(self, request, pk):
         try:
@@ -253,8 +253,9 @@ class MemberAction(StaffOnlyMixin, GenericModelView):
 
 class MemberLoginLink(StaffOnlyMixin, GenericModelView):
     template_name = "users/login_link_made.html"
-    # never for an administrator: one could log in as another and set their password
-    queryset = User.objects.filter(is_active=True, is_staff=False)
+
+    def get_queryset(self):
+        return MemberModelService.login_link_takers()
 
     def post(self, request, pk):
         member = self.object = self.get_object()
