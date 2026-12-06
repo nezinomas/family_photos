@@ -29,6 +29,19 @@ class SignupForm(UniqueEmailMixin, UserCreationForm):
 
 
 class ProfileForm(UniqueEmailMixin, forms.ModelForm):
+    # a browser left logged in must not be able to point password resets elsewhere
+    password = forms.CharField(
+        label=_("Current password"),
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
     class Meta:
         model = User
         fields = ["email"]
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.instance.check_password(password):
+            raise forms.ValidationError(_("The password is wrong."))
+        return password

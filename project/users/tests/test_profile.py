@@ -55,7 +55,7 @@ def test_a_member_changes_their_email_on_profile(member_client, member):
     page = member_client.get(reverse("users:profile")).content.decode()
 
     response = member_client.post(
-        reverse("users:profile"), {"email": "ona@example.com"}
+        reverse("users:profile"), {"email": "ona@example.com", "password": "123"}
     )
 
     member.refresh_from_db()
@@ -68,7 +68,9 @@ def test_profile_keeps_ones_own_email(member_client, member):
     member.email = "ona@example.com"
     member.save()
 
-    member_client.post(reverse("users:profile"), {"email": "ONA@example.com"})
+    member_client.post(
+        reverse("users:profile"), {"email": "ONA@example.com", "password": "123"}
+    )
 
     member.refresh_from_db()
     assert member.email == "ONA@example.com"
@@ -78,7 +80,7 @@ def test_profile_clears_the_email_to_none(member_client, member):
     member.email = "ona@example.com"
     member.save()
 
-    member_client.post(reverse("users:profile"), {"email": ""})
+    member_client.post(reverse("users:profile"), {"email": "", "password": "123"})
 
     member.refresh_from_db()
     assert member.email is None
@@ -92,3 +94,22 @@ def test_mariadb_keeps_many_members_without_email_and_one_per_address():
 
     with pytest.raises(IntegrityError), transaction.atomic():
         UserFactory(username="d", email="ONA@example.com")
+
+
+@pytest.mark.parametrize("password", ["", "wrong"])
+def test_changing_the_email_needs_the_current_password(member_client, member, password):
+    response = member_client.post(
+        reverse("users:profile"), {"email": "kitas@example.com", "password": password}
+    )
+
+    member.refresh_from_db()
+    assert member.email is None
+    assert "Dabartinis slaptažodis" in response.content.decode()
+
+
+def test_a_wrong_password_says_so(member_client):
+    response = member_client.post(
+        reverse("users:profile"), {"email": "kitas@example.com", "password": "wrong"}
+    )
+
+    assert "Neteisingas slaptažodis." in response.content.decode()

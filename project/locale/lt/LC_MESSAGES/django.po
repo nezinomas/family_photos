@@ -695,3 +695,9 @@ msgstr "Įjungti paskyrą"
 
 msgid "Choose a new password for the archive."
 msgstr "Susigalvokite naują archyvo slaptažodį."
+
+msgid "Current password"
+msgstr "Dabartinis slaptažodis"
+
+msgid "The password is wrong."
+msgstr "Neteisingas slaptažodis."
