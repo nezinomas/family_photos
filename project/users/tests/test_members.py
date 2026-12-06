@@ -26,7 +26,7 @@ def test_staff_sees_every_member(staff_client):
 
 
 @pytest.mark.parametrize(
-    "client_name, status", [("member_client", 403), ("client", 302)]
+    ("client_name", "status"), [("member_client", 403), ("client", 302)]
 )
 def test_only_staff_opens_members(request, client_name, status):
     response = request.getfixturevalue(client_name).get(reverse("users:members"))

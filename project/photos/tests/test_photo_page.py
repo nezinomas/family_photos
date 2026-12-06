@@ -94,7 +94,7 @@ def test_the_description_shows_on_the_photo_page(member_client):
 
 
 @pytest.mark.parametrize(
-    "year, precision, label",
+    ("year", "precision", "label"),
     [
         (1956, "exact", "1956"),
         (1956, "about", "apie 1956"),

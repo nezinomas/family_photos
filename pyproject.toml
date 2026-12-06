@@ -40,6 +40,13 @@ select = [
     "I",
     "F",
     "PLC0415",
+    "ANN",
+    "PT",
+]
+# *args and **kwargs are handed on to Django unchanged
+ignore = [
+    "ANN002",
+    "ANN003",
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -48,9 +55,15 @@ select = [
 ]
 "**/migrations/*" = [
     "E501",
+    "ANN",
 ]
+# a test's arguments are fixtures, named by pytest
 "**/tests/*" = [
     "E501",
+    "ANN",
+]
+"project/conftest.py" = [
+    "ANN",
 ]
 "project/config/settings/*.py" = [
     "F403",

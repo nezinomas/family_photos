@@ -76,7 +76,7 @@ def test_a_member_uploads_a_jpeg_and_gets_the_first_upload_number(member_client)
     assert photo.source == Photo.Source.UPLOAD
     assert photo.status == Photo.Status.FRONT_ONLY
     assert photo.front.name == "photos/9001/front.jpg"
-    assert photo.front_web and photo.front_thumb and photo.front_hash
+    assert all([photo.front_web, photo.front_thumb, photo.front_hash])
     assert (photo.web_width, photo.web_height) == (800, 600)
 
 
@@ -84,7 +84,11 @@ def test_uploads_are_shown_at_once_in_the_members_batch(member_client):
     upload(member_client, jpeg())
 
     photo = Photo.objects.get()
-    assert photo.published and photo.hidden_at is None and photo.shown_at
+    assert (photo.published, photo.hidden_at, bool(photo.shown_at)) == (
+        True,
+        None,
+        True,
+    )
     assert photo.batch == Batch.objects.get(number=UPLOADS_BATCH)
     assert member_client.get(reverse("photos:photo", args=[9001])).status_code == 200
 
@@ -424,7 +428,7 @@ def test_exif_too_big_without_an_orientation_keeps_nothing():
 
 
 @pytest.mark.parametrize(
-    "data, error",
+    ("data", "error"),
     [
         (b"GIF89a", "no JPEG start"),
         (b"\xff\xd8\x00\x00", "no marker"),

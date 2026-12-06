@@ -54,23 +54,23 @@ def media_root(settings, tmp_path):
     return root
 
 
-@pytest.fixture()
+@pytest.fixture
 def member(db):
     return UserFactory(username="ona")
 
 
-@pytest.fixture()
+@pytest.fixture
 def staff(db):
     return UserFactory(username="admin", is_staff=True)
 
 
-@pytest.fixture()
+@pytest.fixture
 def member_client(client, member):
     client.force_login(member)
     return client
 
 
-@pytest.fixture()
+@pytest.fixture
 def staff_client(client, staff):
     client.force_login(staff)
     return client

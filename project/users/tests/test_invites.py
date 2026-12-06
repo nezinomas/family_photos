@@ -42,7 +42,7 @@ def test_an_invite_link_starts_with_the_sites_own_address(staff_client, settings
 
 
 @pytest.mark.parametrize(
-    "client_name, status", [("member_client", 403), ("client", 302)]
+    ("client_name", "status"), [("member_client", 403), ("client", 302)]
 )
 def test_only_staff_opens_invites(request, client_name, status):
     response = request.getfixturevalue(client_name).get(reverse("users:invites"))

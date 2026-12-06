@@ -9,7 +9,7 @@ from ..models import Invite, User
 class InviteClosedError(Exception):
     """The invite was revoked or used, or grew too old; `invite` is as it is now."""
 
-    def __init__(self, invite: Invite):
+    def __init__(self, invite: Invite) -> None:
         super().__init__()
         self.invite = invite
 

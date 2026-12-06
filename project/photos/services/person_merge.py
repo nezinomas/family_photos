@@ -25,7 +25,7 @@ class PersonMerge:
             other.delete()
         return moved
 
-    def _move_tags(self):
+    def _move_tags(self) -> None:
         kept_tags = Tag.objects.filter(person=self.kept)
         both = Tag.objects.filter(
             person=self.other, photo__in=kept_tags.values("photo")
@@ -42,7 +42,7 @@ class PersonMerge:
         both.delete()
         Tag.objects.filter(person=self.other).update(person=self.kept)
 
-    def _rename_in_revisions(self):
+    def _rename_in_revisions(self) -> None:
         """Snapshots name `kept` where they named `other`, so a restore does not
         bring the merged-away name back."""
         # a snapshot is stored as json.dumps writes it, non-ASCII letters escaped

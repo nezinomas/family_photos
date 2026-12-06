@@ -2,6 +2,7 @@ import re
 
 from django import forms
 from django.conf import settings
+from django.core.files.uploadedfile import UploadedFile
 from django.utils.translation import gettext_lazy as _
 
 from .models import (
@@ -36,13 +37,13 @@ class TagRowForm(forms.Form):
         widget=forms.TextInput(attrs={"placeholder": _("e.g. third from the left")}),
     )
 
-    def clean_name(self):
+    def clean_name(self) -> str:
         return tidy_name(self.cleaned_data["name"])
 
-    def clean_position_note(self):
+    def clean_position_note(self) -> str:
         return tidy_name(self.cleaned_data["position_note"])
 
-    def clean(self):
+    def clean(self) -> dict:
         data = super().clean()
         if data.get("position_note") and not data.get("name"):
             self.add_error("name", _("Write who is there too."))
@@ -67,7 +68,7 @@ class CollectionRowForm(forms.Form):
         ),
     )
 
-    def clean_name(self):
+    def clean_name(self) -> str:
         return tidy_name(self.cleaned_data["name"])
 
 
@@ -92,7 +93,7 @@ class PhotoForm(forms.ModelForm):
 
     field_order = ["year", "year_precision", "place_name", "description"]
 
-    def __init__(self, *args, this_year: int, stored: PhotoDetails, **kwargs):
+    def __init__(self, *args, this_year: int, stored: PhotoDetails, **kwargs) -> None:
         """`stored`: the photo's details as saved, read by the view."""
         super().__init__(*args, **kwargs)
         # the clock is read by the view, where the request starts
@@ -122,14 +123,14 @@ class PhotoForm(forms.ModelForm):
             else [{"name": name} for name in stored.collections],
         )
 
-    def is_valid(self):
+    def is_valid(self) -> bool:
         # every part checked, so each shows its own errors
         parts = [super().is_valid(), self.tags.is_valid()]
         if self.collection_rows.is_bound:
             parts.append(self.collection_rows.is_valid())
         return all(parts)
 
-    def clean_year(self):
+    def clean_year(self) -> int | None:
         year = self.cleaned_data["year"]
         last = self.this_year
         if year is not None and not FIRST_PHOTO_YEAR <= year <= last:
@@ -139,7 +140,7 @@ class PhotoForm(forms.ModelForm):
             )
         return year
 
-    def clean(self):
+    def clean(self) -> dict:
         data = super().clean()
         year = data.get("year")
         precision = data.get("year_precision") or Photo.YearPrecision.EXACT
@@ -155,7 +156,7 @@ class PhotoForm(forms.ModelForm):
         data["year_precision"] = precision
         return data
 
-    def clean_place_name(self):
+    def clean_place_name(self) -> str:
         return tidy_name(self.cleaned_data["place_name"])
 
     def details(self) -> PhotoDetails:
@@ -202,7 +203,7 @@ class PersonMergeForm(forms.Form):
         help_text=_("Their tags move here and the name is removed."),
     )
 
-    def __init__(self, *args, person, **kwargs):
+    def __init__(self, *args, person: Person, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.fields["other"].queryset = Person.objects.exclude(pk=person.pk)
 
@@ -222,7 +223,7 @@ class PhotoMergeForm(forms.Form):
         },
     )
 
-    def __init__(self, *args, photo, **kwargs):
+    def __init__(self, *args, photo: Photo, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.fields["kept"].queryset = Photo.objects.kept_for(photo)
 
@@ -239,7 +240,7 @@ class GalleryFilterForm(forms.Form):
     paieska = forms.CharField(required=False)
     uzrasas = forms.BooleanField(required=False)
 
-    def clean_decade(self):
+    def clean_decade(self) -> str:
         decade = self.cleaned_data["decade"]
         if decade == UNDATED or re.fullmatch(r"\d{3}0", decade):
             return decade
@@ -253,11 +254,13 @@ class MultipleFileInput(forms.FileInput):
 class MultipleFileField(forms.FileField):
     """Every file chosen or dropped at once, as a list (Django's own recipe)."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
         kwargs.setdefault("widget", MultipleFileInput())
         super().__init__(*args, **kwargs)
 
-    def clean(self, data, initial=None):
+    def clean(
+        self, data: UploadedFile | list[UploadedFile] | None, initial: None = None
+    ) -> list[UploadedFile]:
         # each file is checked in UploadForm._read, so every wrong one is named
         if isinstance(data, list | tuple):
             return [file for file in data if file]
@@ -303,7 +306,7 @@ class UploadForm(forms.Form):
             "max_total": settings.UPLOAD_MAX_TOTAL_BYTES,
         }
 
-    def clean_files(self):
+    def clean_files(self) -> list[dict[str, Derived]]:
         files = self.cleaned_data["files"]
         limits = self.limits()
         if len(files) > limits["max_files"]:
@@ -352,7 +355,7 @@ class UploadForm(forms.Form):
         upload = self.cleaned_data[side]
         return {side: self._read(upload)} if upload else {}
 
-    def clean(self):
+    def clean(self) -> dict:
         data = super().clean()
         if self.errors:
             return data
@@ -368,7 +371,7 @@ class UploadForm(forms.Form):
         return data
 
     @classmethod
-    def _read(cls, upload):
+    def _read(cls, upload: UploadedFile) -> Derived:
         # the size before anything is read, so a big file costs nothing more
         limits = cls.limits()
         if upload.size > limits["max_bytes"]:

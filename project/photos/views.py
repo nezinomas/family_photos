@@ -2,11 +2,20 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
-from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.db.models import QuerySet
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpRequest,
+    HttpResponse,
+    JsonResponse,
+    QueryDict,
+)
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
+from django.utils.datastructures import MultiValueDict
 from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from vanilla import DeleteView, GenericModelView, GenericView, UpdateView
@@ -61,7 +70,7 @@ class Gallery(GenericView):
     template_name = "photos/gallery.html"
     fragment_name = "photos/_tiles.html"
 
-    def get(self, request):
+    def get(self, request: HttpRequest) -> HttpResponse:
         fragment = "HX-Request" in request.headers
         try:
             page = GalleryPage.load(request.user, request.GET, request.path, fragment)
@@ -81,7 +90,7 @@ class ViewerList(GenericView):
     """Every photo of the gallery's current filter, in its order, for the
     full-screen viewer."""
 
-    def get(self, request):
+    def get(self, request: HttpRequest) -> HttpResponse:
         photos = ViewerPhotos.load(request.user, request.GET)
         response = JsonResponse({"photos": photos.entries})
         response["Cache-Control"] = "private, no-store"
@@ -92,12 +101,12 @@ class Upload(GenericView):
     template_name = "photos/upload.html"
     form_class = UploadForm
 
-    def get(self, request):
+    def get(self, request: HttpRequest) -> HttpResponse:
         return self.render_to_response(
             self.get_context_data(form=self.get_form(), uploaded=self._uploaded())
         )
 
-    def get_context_data(self, **kwargs):
+    def get_context_data(self, **kwargs) -> dict:
         # the drop zone checks the same as the form before sending (upload_drop.js)
         return super().get_context_data(
             **UploadForm.limits(),
@@ -107,7 +116,7 @@ class Upload(GenericView):
             **kwargs,
         )
 
-    def post(self, request):
+    def post(self, request: HttpRequest) -> HttpResponse:
         form = self.get_form(data=request.POST, files=request.FILES)
         if not form.is_valid():
             return self.render_to_response(self.get_context_data(form=form))
@@ -136,16 +145,16 @@ class PhotoPage(GenericModelView):
     lookup_field = "number"
     context_object_name = "photo"
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         return PhotoModelService(self.request.user).for_page()
 
-    def get(self, request, number):
+    def get(self, request: HttpRequest, number: int) -> HttpResponse:
         self.object = self.get_object()
         return self.render_to_response(
             self.get_context_data(comment_form=CommentForm())
         )
 
-    def get_context_data(self, **kwargs):
+    def get_context_data(self, **kwargs) -> dict:
         newest = self.request.GET.get(ORDER) == NEWEST
         photos = PhotoModelService(self.request.user)
         previous, following = photos.neighbours(self.object, newest)
@@ -165,7 +174,7 @@ class PhotoPage(GenericModelView):
 class CommentCreate(PhotoPage):
     http_method_names = ["post"]
 
-    def post(self, request, number):
+    def post(self, request: HttpRequest, number: int) -> HttpResponse:
         self.object = self.get_object()
         form = CommentForm(request.POST)
         if not form.is_valid():
@@ -184,10 +193,10 @@ class CommentCreate(PhotoPage):
 class CommentChange:
     """A comment on a photo the member may see; another's answers 403."""
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         return CommentModelService(self.request.user).objects
 
-    def get_object(self):
+    def get_object(self) -> Comment:
         comment = super().get_object()
         if not self.may_change(comment):
             raise PermissionDenied
@@ -196,14 +205,14 @@ class CommentChange:
     def may_change(self, comment: Comment) -> bool:
         return comment.author_id == self.request.user.pk
 
-    def get_success_url(self):
+    def get_success_url(self) -> str:
         return (
             reverse("photos:photo", args=[self.object.photo.number])
             + keep(self.request)
             + "#komentarai"
         )
 
-    def get_context_data(self, **kwargs):
+    def get_context_data(self, **kwargs) -> dict:
         return super().get_context_data(
             back=self.get_success_url(), photo=self.object.photo, **kwargs
         )
@@ -214,7 +223,7 @@ class CommentUpdate(CommentChange, UpdateView):
     form_class = CommentForm
     context_object_name = "comment"
 
-    def form_valid(self, form):
+    def form_valid(self, form: CommentForm) -> HttpResponse:
         if form.has_changed():
             form.instance.edited_at = timezone.now()
         return super().form_valid(form)
@@ -236,24 +245,29 @@ class PhotoEdit(UpdateView):
     lookup_field = "number"
     context_object_name = "photo"
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         return PhotoModelService(self.request.user).objects
 
-    def get_form(self, data=None, files=None, **kwargs):
+    def get_form(
+        self,
+        data: QueryDict | None = None,
+        files: MultiValueDict | None = None,
+        **kwargs,
+    ) -> PhotoForm:
         year = timezone.localdate().year
         stored = PhotoDetails.of(self.object)
         return super().get_form(data, files, this_year=year, stored=stored, **kwargs)
 
-    def get_success_url(self):
+    def get_success_url(self) -> str:
         return reverse("photos:photo", args=[self.object.number]) + keep(self.request)
 
-    def form_valid(self, form):
+    def form_valid(self, form: PhotoForm) -> HttpResponse:
         PhotoDetailsEdit.run(
             self.object, form.details(), form.seen(), self.request.user
         )
         return redirect(self.get_success_url())
 
-    def get_context_data(self, **kwargs):
+    def get_context_data(self, **kwargs) -> dict:
         return super().get_context_data(
             **PhotoModelService(self.request.user).names(),
             back=reverse("photos:photo", args=[self.object.number])
@@ -273,7 +287,7 @@ class History(StaffOnlyMixin, GenericModelView):
     lookup_field = "number"
     context_object_name = "photo"
 
-    def get(self, request, number):
+    def get(self, request: HttpRequest, number: int) -> HttpResponse:
         self.object = self.get_object()
         revisions = RevisionModelService.of(self.object)
         return self.render_to_response(self.get_context_data(revisions=revisions))
@@ -282,10 +296,10 @@ class History(StaffOnlyMixin, GenericModelView):
 class Restore(StaffOnlyMixin, GenericModelView):
     lookup_field = "pk"
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         return RevisionModelService.of_number(self.kwargs["number"])
 
-    def post(self, request, number, pk):
+    def post(self, request: HttpRequest, number: int, pk: int) -> HttpResponse:
         RevisionRestore.run(self.get_object(), request.user)
         return redirect("photos:photo", number=number)
 
@@ -298,7 +312,7 @@ class PhotoMergeView(StaffOnlyMixin, GenericModelView):
     lookup_field = "number"
     context_object_name = "photo"
 
-    def get(self, request, number):
+    def get(self, request: HttpRequest, number: int) -> HttpResponse:
         self.object = self.get_object()
         like = lookalikes(self.object)
         # the closest lookalike offered first
@@ -306,7 +320,7 @@ class PhotoMergeView(StaffOnlyMixin, GenericModelView):
         form = PhotoMergeForm(photo=self.object, initial=offered)
         return self._render(form, like)
 
-    def post(self, request, number):
+    def post(self, request: HttpRequest, number: int) -> HttpResponse:
         self.object = self.get_object()
         form = PhotoMergeForm(request.POST, photo=self.object)
         if not form.is_valid():
@@ -319,7 +333,7 @@ class PhotoMergeView(StaffOnlyMixin, GenericModelView):
             return redirect("photos:photo_merge", number=number)
         return redirect("photos:photo", number=kept.number)
 
-    def _render(self, form, like: list[int]):
+    def _render(self, form: PhotoMergeForm, like: list[int]) -> HttpResponse:
         photos = PhotoModelService(self.request.user).thumbs(like)
         return self.render_to_response(
             self.get_context_data(form=form, lookalikes=photos)
@@ -330,10 +344,10 @@ class PersonPage(GenericModelView):
     template_name = "photos/person.html"
     context_object_name = "person"
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         return PersonModelService(self.request.user).known
 
-    def get(self, request, pk):
+    def get(self, request: HttpRequest, pk: int) -> HttpResponse:
         self.object = self.get_object()
         context = self.get_context_data(
             photos=PhotoModelService(request.user).of_person(self.object),
@@ -349,10 +363,10 @@ class PersonPage(GenericModelView):
 class PersonClaimView(GenericModelView):
     """ "This is me": a member links themselves to a person, or undoes it."""
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         return PersonModelService(self.request.user).objects
 
-    def post(self, request, pk):
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
         person = self.get_object()
         try:
             PersonClaim.run(request.user, person, undo="undo" in request.POST)
@@ -364,7 +378,7 @@ class PersonClaimView(GenericModelView):
 class PersonMergeView(StaffOnlyMixin, GenericModelView):
     queryset = Person.objects.all()
 
-    def post(self, request, pk):
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
         person = self.get_object()
         form = PersonMergeForm(request.POST, person=person)
         if not form.is_valid():
@@ -388,10 +402,10 @@ class TagRemove(GenericModelView):
     lookup_field = "pk"
     context_object_name = "tag"
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         return TagModelService(self.request.user).objects
 
-    def get_object(self):
+    def get_object(self) -> Tag:
         tag = super().get_object()
         person = self.request.user.person_id
         if person is None or tag.person_id != person:
@@ -401,20 +415,20 @@ class TagRemove(GenericModelView):
     def back(self, tag: Tag) -> str:
         return reverse("photos:photo", args=[tag.photo.number]) + keep(self.request)
 
-    def get(self, request, pk):
+    def get(self, request: HttpRequest, pk: int) -> HttpResponse:
         self.object = self.get_object()
         return self.render_to_response(
             self.get_context_data(back=self.back(self.object), photo=self.object.photo)
         )
 
-    def post(self, request, pk):
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
         tag = self.get_object()
         TagRemoval.run(tag, request.user)
         return redirect(self.back(tag))
 
 
 class Media(GenericView):
-    def get(self, request, path):
+    def get(self, request: HttpRequest, path: str) -> HttpResponse:
         allowed = MediaAccess.allows(request.user, path)
         if not allowed or not default_storage.exists(path):
             raise Http404
@@ -440,10 +454,10 @@ class Review(StaffOnlyMixin, GenericView):
     template_name = "photos/review.html"
     form_class = ArchiveUploadForm
 
-    def get(self, request):
+    def get(self, request: HttpRequest) -> HttpResponse:
         return self._render(self.get_form())
 
-    def post(self, request):
+    def post(self, request: HttpRequest) -> HttpResponse:
         form = self.get_form(data=request.POST, files=request.FILES)
         if not form.is_valid():
             return self._render(form)
@@ -461,7 +475,7 @@ class Review(StaffOnlyMixin, GenericView):
             messages.warning(request, error)
         return redirect("photos:review")
 
-    def _render(self, form):
+    def _render(self, form: ArchiveUploadForm) -> HttpResponse:
         batches = BatchModelService.with_counts()
         return self.render_to_response(
             self.get_context_data(form=form, batches=batches)
@@ -474,7 +488,7 @@ class BatchReview(StaffOnlyMixin, GenericModelView):
     lookup_field = "number"
     context_object_name = "batch"
 
-    def get(self, request, number):
+    def get(self, request: HttpRequest, number: int) -> HttpResponse:
         self.object = self.get_object()
         context = self.get_context_data(photos=self.object.photos.all())
         return self.render_to_response(context)
@@ -484,7 +498,7 @@ class BatchPublish(StaffOnlyMixin, GenericModelView):
     queryset = Batch.objects.all()
     lookup_field = "number"
 
-    def post(self, request, number):
+    def post(self, request: HttpRequest, number: int) -> HttpResponse:
         BatchPublication.run(self.get_object(), timezone.now())
         return redirect("photos:batch", number=number)
 
@@ -493,7 +507,7 @@ class PhotoToggle(StaffOnlyMixin, GenericModelView):
     queryset = Photo.objects.select_related("batch")
     lookup_field = "number"
 
-    def post(self, request, number):
+    def post(self, request: HttpRequest, number: int) -> HttpResponse:
         item = self.get_object()
         PhotoVisibility.run(item, timezone.now())
         return redirect("photos:batch", number=item.batch.number)

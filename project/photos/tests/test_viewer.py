@@ -60,8 +60,7 @@ def test_the_list_follows_the_filter_and_search_and_ignores_the_page(
 
     numbers = listed(response)
     assert len(numbers) == 4
-    assert 1 in numbers and 4 in numbers
-    assert 2 not in numbers and 3 not in numbers
+    assert [n in numbers for n in (1, 2, 3, 4)] == [True, False, False, True]
 
 
 @pytest.mark.parametrize(
@@ -133,7 +132,8 @@ def test_a_tile_has_its_link_and_a_separate_viewer_button(member_client):
 
     assert 'class="tile__link" href="/nuotrauka/3/' in content
     button = re.search(r'<button[^>]*data-viewer-open="3"[^>]*>.*?</button>', content)
-    assert button and "Žiūrėti per visą ekraną" in button.group()
+    assert button
+    assert "Žiūrėti per visą ekraną" in button.group()
     assert "Peržiūrėti visas" in content
     assert 'data-position="%(n)s iš %(total)s"' in content
     assert 'src="/static/js/viewer.js"' in content
@@ -145,7 +145,8 @@ def test_the_photo_page_has_a_viewer_button(member_client):
     content = member_client.get(reverse("photos:photo", args=[3])).text
 
     button = re.search(r'<button[^>]*data-viewer-open="3"[^>]*>.*?</button>', content)
-    assert button and "Žiūrėti per visą ekraną" in button.group()
+    assert button
+    assert "Žiūrėti per visą ekraną" in button.group()
     assert 'src="/static/js/viewer.js"' in content
 
 

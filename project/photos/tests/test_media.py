@@ -8,7 +8,7 @@ from .factories import BatchFactory, PhotoFactory
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture()
+@pytest.fixture
 def stored(media_root):
     def write(name: str) -> str:
         path = media_root / name
@@ -87,7 +87,7 @@ def test_anonymous_gets_the_login_page(client, stored):
 
 
 @pytest.mark.parametrize(
-    "who, path, status",
+    ("who", "path", "status"),
     [
         ("client", "photos/0001/front_web.jpg", 302),
         ("member_client", "photos/0002/front_web.jpg", 404),
@@ -116,7 +116,9 @@ def test_production_hands_the_file_to_nginx(member_client, stored, settings):
     assert response.content == b""
 
 
-@pytest.mark.parametrize("who, status", [("member_client", 404), ("staff_client", 200)])
+@pytest.mark.parametrize(
+    ("who", "status"), [("member_client", 404), ("staff_client", 200)]
+)
 def test_a_previous_file_is_for_administrators_only(request, stored, who, status):
     PhotoFactory(number=1, front=stored("photos/0001/front.jpg"))
     stored("photos/0001/previous/20261206T093000-front.jpg")

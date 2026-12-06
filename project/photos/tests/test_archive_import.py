@@ -124,7 +124,7 @@ def test_a_second_run_imports_only_new_rows(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "overrides, error",
+    ("overrides", "error"),
     [
         ({"status": "lost"}, "0005: nežinoma būsena lost"),
         ({"id": "abc"}, "abc: netinkamas numeris"),
@@ -157,7 +157,7 @@ def test_a_file_that_is_not_an_image_is_reported(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "content, message",
+    ("content", "message"),
     [
         (None, "Nerastas manifest.csv"),
         ("id;batch\n1;1\n", "manifest.csv trūksta stulpelių: back, batch, batch_type"),
@@ -186,7 +186,7 @@ def test_the_manifest_year_and_notes_come_in(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("", (None, "exact", "")),
         ("1955", (1955, "exact", "")),

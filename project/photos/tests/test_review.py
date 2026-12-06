@@ -85,7 +85,7 @@ def test_a_bad_upload_says_why(staff_client):
 
 
 @pytest.mark.parametrize(
-    "extra, message",
+    ("extra", "message"),
     [
         ([("../evil.txt", "x")], "Netinkamas kelias zip faile: ../evil.txt"),
         ([("/abs.txt", "x")], "Netinkamas kelias zip faile: /abs.txt"),
@@ -140,7 +140,7 @@ def test_publishing_a_batch_shows_all_its_photos(staff_client):
 SHOWN_AT = datetime(2026, 12, 1, tzinfo=timezone.utc)
 
 
-@pytest.mark.parametrize("hidden_at, hidden", [(None, True), (SHOWN_AT, False)])
+@pytest.mark.parametrize(("hidden_at", "hidden"), [(None, True), (SHOWN_AT, False)])
 def test_one_photo_can_be_hidden_or_shown_again(staff_client, hidden_at, hidden):
     photo = PhotoFactory(number=1, hidden_at=hidden_at)
 

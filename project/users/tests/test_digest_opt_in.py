@@ -9,7 +9,7 @@ pytestmark = pytest.mark.django_db
 LONG_AGO = datetime(2020, 1, 1, tzinfo=timezone.utc)
 
 
-@pytest.fixture()
+@pytest.fixture
 def member(member):
     member.email = "ona@example.com"
     member.digest_sent_at = LONG_AGO

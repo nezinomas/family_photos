@@ -62,7 +62,7 @@ class RevisionRecord:
             yield
             record._write()
 
-    def _write_baselines(self):
+    def _write_baselines(self) -> None:
         # written before the change, so a change that rewrites revisions (a person
         # merge) rewrites these too; dropped again for photos it leaves as they were
         recorded = set(
@@ -76,7 +76,7 @@ class RevisionRecord:
             if pk not in recorded
         )
 
-    def _write(self):
+    def _write(self) -> None:
         after = snapshots(Photo.objects.filter(pk__in=self.before))
         changed = {
             pk
@@ -107,12 +107,12 @@ class RevisionRestore:
     revision: Revision
 
     @classmethod
-    def run(cls, revision: Revision, author: User):
+    def run(cls, revision: Revision, author: User) -> None:
         photos = Photo.objects.filter(pk=revision.photo_id)
         with RevisionRecord.around(photos, author):
             cls(revision)._apply(photos.get())
 
-    def _apply(self, photo: Photo):
+    def _apply(self, photo: Photo) -> None:
         snapshot = self.revision.snapshot
         # every tag and collection goes back as kept
         seen = Seen.all_on(photo)

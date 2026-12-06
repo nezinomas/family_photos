@@ -39,7 +39,7 @@ def test_staff_see_unpublished_photos_too(staff_client):
 
 
 @pytest.mark.parametrize(
-    "query, expected",
+    ("query", "expected"),
     [
         ({}, [1, 2, 3, 4]),
         ({"decade": "1950"}, [1, 2]),
@@ -168,7 +168,7 @@ def test_the_undated_group_counts_all_its_photos(member_client, settings):
 
 
 @pytest.mark.parametrize(
-    "year, precision, place, caption",
+    ("year", "precision", "place", "caption"),
     [
         (1965, "about", "Kaunas", "apie 1965 · Kaunas"),
         (1960, "decade", None, "1960-ieji"),
@@ -256,7 +256,7 @@ def test_the_filters_offer_search_writing_and_order(member_client):
     assert "Naujausios pirma" in content
 
 
-@pytest.fixture()
+@pytest.fixture
 def two_a_page(settings):
     settings.GALLERY_PAGE_SIZE = 2
 

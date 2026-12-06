@@ -93,7 +93,8 @@ def test_administrators_find_their_buttons_together(staff_client, member):
     admin = re.search(
         r'<section class="photo__admin"[^>]*>(.*?)</section>', staff, re.S
     )
-    assert admin and "Administratoriams" in admin.group(1)
+    assert admin
+    assert "Administratoriams" in admin.group(1)
     assert reverse("photos:history", args=[12]) in admin.group(1)
     assert reverse("photos:photo_merge", args=[12]) in admin.group(1)
     assert "photo__admin" not in member

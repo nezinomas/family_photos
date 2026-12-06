@@ -72,7 +72,7 @@ def test_names_come_back_in_order_one_row_for_a_name_in_any_case():
     rows = Person.objects.named(["Jonas", "ONA", "jonas", "Ona"])
 
     assert [row.name for row in rows] == ["Jonas", "Ona", "Jonas", "Ona"]
-    assert rows[1] == ona and rows[0] == rows[2]
+    assert (rows[1], rows[2]) == (ona, rows[0])
     assert Person.objects.count() == 2
 
 

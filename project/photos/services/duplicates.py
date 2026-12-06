@@ -37,7 +37,7 @@ class FrontIndex:
     bits agree exactly on at least one of t + 1 slices of them (pigeonhole), so
     only the fronts sharing a slice are compared."""
 
-    def __init__(self, fronts: Iterable[tuple[int, str]] = ()):
+    def __init__(self, fronts: Iterable[tuple[int, str]] = ()) -> None:
         self.most = settings.DUPLICATE_THRESHOLD
         self.slices = [(0, 0)]
         if self.most < HASH_BITS:

@@ -43,7 +43,7 @@ class RowError(Exception):
 class UnreadValueError(ValueError):
     """An optional value the import cannot read: it is named in the report."""
 
-    def __init__(self, column: str, text: str):
+    def __init__(self, column: str, text: str) -> None:
         super().__init__(
             _("could not read %(column)s: %(text)s") % {"column": column, "text": text}
         )

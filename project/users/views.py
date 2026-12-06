@@ -1,10 +1,13 @@
 import time
 
+from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import SetPasswordForm
+from django.db.models import QuerySet
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import reverse, reverse_lazy
@@ -61,7 +64,7 @@ class PasswordReset(auth_views.PasswordResetView):
     success_url = reverse_lazy("users:password_reset_done")
 
     @property
-    def extra_email_context(self):
+    def extra_email_context(self) -> dict:
         # the request's Host header must not choose where a reset link points
         return {"site_url": site_url()}
 
@@ -80,14 +83,14 @@ class PasswordSet(auth_views.PasswordChangeView):
     template_name = "users/password_set.html"
     success_url = reverse_lazy("users:profile")
 
-    def get_form_class(self):
+    def get_form_class(self) -> type[forms.Form]:
         since = self.request.session.get(SETS_PASSWORD, 0)
         fresh = time.time() - since < settings.SET_PASSWORD_SECONDS
         if fresh or not self.request.user.has_usable_password():
             return SetPasswordForm
         return super().get_form_class()
 
-    def form_valid(self, form):
+    def form_valid(self, form: forms.Form) -> HttpResponse:
         response = super().form_valid(form)
         self.request.session.pop(SETS_PASSWORD, None)
         messages.success(self.request, _("The password is saved."))
@@ -98,10 +101,10 @@ class Profile(GenericView):
     template_name = "users/profile.html"
     form_class = ProfileForm
 
-    def get(self, request):
+    def get(self, request: HttpRequest) -> HttpResponse:
         return self._render(self.get_form(instance=request.user))
 
-    def post(self, request):
+    def post(self, request: HttpRequest) -> HttpResponse:
         form = self.get_form(data=request.POST, instance=request.user)
         if not form.is_valid():
             return self._render(form)
@@ -111,14 +114,14 @@ class Profile(GenericView):
         messages.success(request, _("Saved."))
         return redirect("users:profile")
 
-    def _render(self, form):
+    def _render(self, form: ProfileForm) -> HttpResponse:
         digest = DigestForm(instance=self.request.user)
         return self.render_to_response(self.get_context_data(form=form, digest=digest))
 
 
 class DigestOptIn(GenericView):
     # no password: the news goes only to the address the profile already holds
-    def post(self, request):
+    def post(self, request: HttpRequest) -> HttpResponse:
         if not request.user.email:
             # nowhere to send it; the page offers no checkbox without an address
             return redirect("users:profile")
@@ -134,7 +137,7 @@ class DigestOptIn(GenericView):
 class LoginLinkUse(GenericView):
     template_name = "users/login_link.html"
 
-    def get(self, request, token):
+    def get(self, request: HttpRequest, token: str) -> HttpResponse:
         try:
             member = LoginLinkCheck.run(token, timezone.now())
         except LinkExpiredError:
@@ -142,7 +145,7 @@ class LoginLinkUse(GenericView):
 
         return self.render_to_response(self.get_context_data(member=member))
 
-    def post(self, request, token):
+    def post(self, request: HttpRequest, token: str) -> HttpResponse:
         try:
             member = LoginLinkSpend.run(token, timezone.now())
         except LinkExpiredError:
@@ -152,7 +155,7 @@ class LoginLinkUse(GenericView):
         request.session[SETS_PASSWORD] = time.time()
         return redirect("users:password_set")
 
-    def _expired(self):
+    def _expired(self) -> HttpResponse:
         return TemplateResponse(
             self.request, "users/login_link_expired.html", status=410
         )
@@ -162,10 +165,10 @@ class Invites(StaffOnlyMixin, GenericView):
     template_name = "users/invites.html"
     form_class = InviteForm
 
-    def get(self, request):
+    def get(self, request: HttpRequest) -> HttpResponse:
         return self._render(self.get_form())
 
-    def post(self, request):
+    def post(self, request: HttpRequest) -> HttpResponse:
         form = self.get_form(data=request.POST)
         if not form.is_valid():
             return self._render(form)
@@ -174,7 +177,7 @@ class Invites(StaffOnlyMixin, GenericView):
         form.save()
         return redirect("users:invites")
 
-    def _render(self, form):
+    def _render(self, form: InviteForm) -> HttpResponse:
         rows = InviteModelService.rows(timezone.now())
         return self.render_to_response(self.get_context_data(form=form, rows=rows))
 
@@ -185,14 +188,14 @@ class InviteSignup(GenericModelView):
     queryset = Invite.objects.all()
     lookup_field = "token"
 
-    def get(self, request, token):
+    def get(self, request: HttpRequest, token: str) -> HttpResponse:
         invite = self.object = self.get_object()
         if not invite.is_open(timezone.now()):
             return self._closed()
 
         return self.render_to_response(self.get_context_data(form=self.get_form()))
 
-    def post(self, request, token):
+    def post(self, request: HttpRequest, token: str) -> HttpResponse:
         now = timezone.now()
         invite = self.object = self.get_object()
         if not invite.is_open(now):
@@ -211,7 +214,7 @@ class InviteSignup(GenericModelView):
         login(request, user, backend=PASSWORD_BACKEND)
         return redirect("photos:gallery")
 
-    def _closed(self):
+    def _closed(self) -> HttpResponse:
         invite = self.object
         return TemplateResponse(
             self.request,
@@ -224,7 +227,7 @@ class InviteSignup(GenericModelView):
 class InviteRevoke(StaffOnlyMixin, GenericModelView):
     queryset = Invite.objects.all()
 
-    def post(self, request, pk):
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
         InviteRevocation.run(self.get_object(), timezone.now())
         return redirect("users:invites")
 
@@ -232,7 +235,7 @@ class InviteRevoke(StaffOnlyMixin, GenericModelView):
 class Members(StaffOnlyMixin, GenericView):
     template_name = "users/members.html"
 
-    def get(self, request):
+    def get(self, request: HttpRequest) -> HttpResponse:
         members = MemberModelService.listed()
         return self.render_to_response(self.get_context_data(members=members))
 
@@ -240,13 +243,13 @@ class Members(StaffOnlyMixin, GenericView):
 class MemberAction(StaffOnlyMixin, GenericModelView):
     """One change to an active member; a refused one is named on the page."""
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         return MemberModelService.active()
 
     def change(self, member: User) -> None:
         raise NotImplementedError
 
-    def post(self, request, pk):
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
         try:
             self.change(self.get_object())
         except MemberChangeRefusedError as e:
@@ -270,7 +273,7 @@ class MemberDeactivate(MemberAction):
 
 
 class MemberReactivate(MemberAction):
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         return MemberModelService.deactivated()
 
     def change(self, member: User) -> None:
@@ -280,10 +283,10 @@ class MemberReactivate(MemberAction):
 class MemberLoginLink(StaffOnlyMixin, GenericModelView):
     template_name = "users/login_link_made.html"
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         return MemberModelService.login_link_takers()
 
-    def post(self, request, pk):
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
         member = self.object = self.get_object()
         path = reverse("users:login_link", args=[LoginLinkIssue.run(member)])
         link = site_url(path)

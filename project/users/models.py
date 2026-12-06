@@ -24,7 +24,7 @@ class User(AbstractUser):
     # the digest lists what was shown after this; opting in moves it to that moment
     digest_sent_at = models.DateTimeField(default=timezone.now)
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
         # AbstractUser.clean turns a missing email into "", which the unique column
         # would allow only once
@@ -60,7 +60,7 @@ class Invite(models.Model):
     class Meta:
         ordering = ["-created_at"]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
     def expires_at(self) -> datetime:

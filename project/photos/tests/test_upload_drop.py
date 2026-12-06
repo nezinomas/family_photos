@@ -114,7 +114,7 @@ def test_a_bad_file_is_named_and_nothing_is_saved(member_client, media_root):
 
     assert not Photo.objects.exists()
     text = response.content.decode()
-    assert "laiskas.pdf" in text and "Tai ne nuotraukos failas." in text
+    assert "laiskas.pdf: Tai ne nuotraukos failas." in text
 
 
 def test_too_many_files_at_once_are_refused(member_client, settings):
@@ -164,7 +164,7 @@ def test_the_page_lists_the_photos_just_uploaded(member_client):
 def test_the_page_explains_how_to_name_a_back(member_client):
     text = member_client.get(reverse("photos:upload")).content.decode()
 
-    assert "vardas_front.jpg" in text and "vardas_back.jpg" in text
+    assert ("vardas_front.jpg" in text, "vardas_back.jpg" in text) == (True, True)
     assert "Pasirinkti failus" in text
 
 
@@ -196,7 +196,7 @@ def test_every_bad_file_is_named_even_an_empty_one(member_client):
     )
 
     text = response.content.decode()
-    assert "tuscias.jpg" in text and "laiskas.pdf" in text
+    assert ("tuscias.jpg" in text, "laiskas.pdf" in text) == (True, True)
     assert not Photo.objects.exists()
 
 

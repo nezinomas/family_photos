@@ -1,4 +1,4 @@
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.urls import reverse
 
 from ....config.site import site_url
@@ -15,10 +15,10 @@ class Command(BaseCommand):
         "run again for them until they set one. Refuses once anyone else exists."
     )
 
-    def add_arguments(self, parser):
+    def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("username")
 
-    def handle(self, *args, **options):
+    def handle(self, *args, **options) -> None:
         try:
             user = FirstAdministrator.run(options["username"])
         except AdministratorRefusedError as e:

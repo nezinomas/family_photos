@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
+from ..users.models import User
 from .numbers import label
 
 
@@ -45,7 +46,7 @@ class NameQuerySet(models.QuerySet):
             rows |= self._found(list(missing.values()))
         return [rows.get(_key(name)) or self.get(_same(name)) for name in names]
 
-    def one(self, name: str):
+    def one(self, name: str) -> models.Model:
         """The row for this name, made when missing."""
         if not name:
             raise ValueError("a name is needed")
@@ -82,7 +83,7 @@ class Person(models.Model):
         verbose_name = _("Person")
         verbose_name_plural = _("Persons")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -96,7 +97,7 @@ class Place(models.Model):
         verbose_name = _("Place")
         verbose_name_plural = _("Places")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -112,7 +113,7 @@ class Collection(models.Model):
         verbose_name = _("Collection")
         verbose_name_plural = _("Collections")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -138,7 +139,7 @@ class Batch(models.Model):
         verbose_name = _("Scan batch")
         verbose_name_plural = _("Scan batches")
 
-    def __str__(self):
+    def __str__(self) -> str:
         if self.is_uploads:
             return gettext("Members' uploads")
         return self.label
@@ -164,22 +165,22 @@ def year_label(year: int | None, precision: str) -> str:
 
 
 class PhotoQuerySet(models.QuerySet):
-    def not_hidden(self):
+    def not_hidden(self) -> "PhotoQuerySet":
         """Photos no administrator has withdrawn, published or not."""
         return self.filter(hidden_at__isnull=True)
 
-    def shown(self):
+    def shown(self) -> "PhotoQuerySet":
         """Photos members see: published and not hidden."""
         return self.not_hidden().filter(published=True)
 
-    def kept_for(self, merged: "Photo"):
+    def kept_for(self, merged: "Photo") -> "PhotoQuerySet":
         """The photos `merged` may be merged into: another one not hidden, and for
         a published photo a published one, so members' tags and comments stay in
         their sight."""
         others = self.shown() if merged.published else self.not_hidden()
         return others.exclude(pk=merged.pk)
 
-    def visible_to(self, user):
+    def visible_to(self, user: User) -> "PhotoQuerySet":
         if user.is_staff:
             return self
         return self.shown()
@@ -260,7 +261,7 @@ class Photo(models.Model):
         verbose_name = _("Photo")
         verbose_name_plural = _("Photos")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.label
 
     @property
@@ -302,11 +303,11 @@ class Photo(models.Model):
         raise ValueError(side)
 
     @property
-    def cover_thumb(self):
+    def cover_thumb(self) -> FieldFile:
         return self.front_thumb or self.back_thumb
 
     @property
-    def cover_web(self):
+    def cover_web(self) -> FieldFile:
         return self.front_web or self.back_web
 
     @property
@@ -341,7 +342,7 @@ class Photo(models.Model):
         ]
         return " · ".join(part for part in parts if part) or self.label
 
-    def tag(self, notes: dict["Person", str]):
+    def tag(self, notes: dict["Person", str]) -> None:
         """Tag these people, each with its position note; other tags stay."""
         # a fixed number of queries however many people come
         tagged = {tag.person_id: tag for tag in self.tags.filter(person__in=notes)}
@@ -380,7 +381,7 @@ class Tag(models.Model):
             models.UniqueConstraint(fields=["photo", "person"], name="tag_unique")
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.photo} · {self.person}"
 
     @staticmethod
@@ -405,7 +406,7 @@ class Comment(models.Model):
         verbose_name = _("Comment")
         verbose_name_plural = _("Comments")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.photo} · {self.author}"
 
 
@@ -432,7 +433,7 @@ class Revision(models.Model):
         verbose_name = _("Revision")
         verbose_name_plural = _("Revisions")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.photo} · {self.created_at:%Y-%m-%d %H:%M}"
 
     @property

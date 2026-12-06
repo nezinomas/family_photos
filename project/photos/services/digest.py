@@ -73,7 +73,9 @@ class Digest:
         return sent
 
     @classmethod
-    def _for(cls, member, photos, comments):
+    def _for(
+        cls, member: User, photos: list[Photo], comments: list[Comment]
+    ) -> "Digest":
         since = member.digest_sent_at
         return cls(
             member=member,
