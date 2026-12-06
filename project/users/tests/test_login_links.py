@@ -138,6 +138,17 @@ def test_no_login_link_for_an_administrator(staff_client, staff, target):
     assert not LoginLink.objects.exists()
 
 
+def test_promoting_a_member_drops_their_unused_login_link(staff_client, member):
+    # the administrator who made it could log in as the new administrator
+    url = link_url(member)
+    visitor = Client()
+
+    staff_client.post(reverse("users:member_promote", args=[member.pk]))
+
+    assert visitor.post(url).status_code == 410
+    assert logged_in_as(visitor) is None
+
+
 def test_a_new_login_link_drops_the_older_one(client, member):
     old = link_url(member)
     link_url(member)

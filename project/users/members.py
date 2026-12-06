@@ -40,6 +40,10 @@ class MemberChange:
             for field, value in CHANGES[self.action].items():
                 setattr(self.member, field, value)
             self.member.save(update_fields=list(CHANGES[self.action]))
+            if self.action == "promote":
+                # a link made while they were a member must not log anyone in as
+                # an administrator (none is made for one)
+                drop_login_links(self.member)
             if self.action == "deactivate":
                 # a deactivated account's links must not let anyone else in
                 Invite.objects.filter(
