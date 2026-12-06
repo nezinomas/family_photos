@@ -1,9 +1,10 @@
+import os
 import tomllib
 from pathlib import Path
 
 from django.utils.translation import gettext_lazy as _
 
-from ..options import as_settings, read_options
+from ..options import DAY, DEFAULT_OPTIONS, HOUR, MB, MINUTE, read_options
 
 PROJECT_APPS = [
     "users",
@@ -27,8 +28,11 @@ with open(PROJECT_ROOT / ".conf", "rb") as f:
     DB = conf["database"]
     EMAIL = conf.get("email", {})
     SITE = conf.get("site", {})
-    # what an administrator may change, each with a default (config/options.py)
-    OPTIONS = read_options(conf.get("options", {}))
+    # what an administrator may change, each with a default (config/options.py);
+    # the suite tests the defaults, whatever the developer's .conf says (testing.py)
+    OPTIONS = read_options(
+        {} if os.environ.get(DEFAULT_OPTIONS) else conf.get("options", {})
+    )
 
 
 LOGOUT_REDIRECT_URL = "users:login"
@@ -118,8 +122,33 @@ MIDDLEWARE = [
 
 
 SESSION_SERIALIZER = "django.contrib.sessions.serializers.JSONSerializer"
-# SESSION_COOKIE_AGE and what an administrator may change: config/options.py
-globals().update(as_settings(OPTIONS))
+SESSION_COOKIE_AGE = OPTIONS["session_days"] * DAY
+
+
+# What an administrator may change (config/options.py), in the units the code
+# reads; a size as MB for messages and as bytes for checks.
+INVITE_VALID_DAYS = OPTIONS["invite_valid_days"]
+LOGIN_LINK_VALID_DAYS = OPTIONS["login_link_valid_days"]
+SET_PASSWORD_SECONDS = OPTIONS["set_password_minutes"] * MINUTE
+ARCHIVE_UPLOAD_MAX_BYTES = OPTIONS["archive_max_mb"] * MB
+PHOTO_MAX_MB = OPTIONS["photo_max_mb"]
+PHOTO_MAX_BYTES = PHOTO_MAX_MB * MB
+PHOTO_MAX_PIXELS = OPTIONS["photo_max_megapixels"] * 1_000_000
+UPLOAD_MAX_FILES = OPTIONS["upload_max_files"]
+UPLOAD_MAX_TOTAL_MB = OPTIONS["upload_max_total_mb"]
+UPLOAD_MAX_TOTAL_BYTES = UPLOAD_MAX_TOTAL_MB * MB
+WEB_SIZE = OPTIONS["web_size_px"]
+THUMB_SIZE = OPTIONS["thumb_size_px"]
+WEB_QUALITY = OPTIONS["web_quality"]
+THUMB_QUALITY = OPTIONS["thumb_quality"]
+HEIC_QUALITY = OPTIONS["heic_quality"]
+DUPLICATE_THRESHOLD = OPTIONS["duplicate_threshold"]
+DIGEST_SETTLE_MINUTES = OPTIONS["digest_settle_minutes"]
+GALLERY_PAGE_SIZE = OPTIONS["gallery_page_size"]
+GALLERY_EAGER_TILES = OPTIONS["gallery_eager_tiles"]
+GALLERY_TOP_PEOPLE = OPTIONS["gallery_top_people"]
+GALLERY_MAX_PAGES = OPTIONS["gallery_max_pages"]
+MEDIA_MAX_AGE = OPTIONS["media_cache_hours"] * HOUR
 
 
 INSTALLED_APPS = [

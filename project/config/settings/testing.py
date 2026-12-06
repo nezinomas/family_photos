@@ -1,10 +1,11 @@
 import os
 
-from ..options import as_settings, read_options
-from .base import *
+from ..options import DEFAULT_OPTIONS
 
 # the suite tests the defaults, whatever the developer's .conf [options] says
-globals().update(as_settings(read_options({})))
+os.environ[DEFAULT_OPTIONS] = "1"
+
+from .base import *  # noqa: E402
 
 DEBUG = False
 
