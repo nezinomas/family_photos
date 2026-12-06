@@ -6,7 +6,6 @@ from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import UserPassesTestMixin
-from django.db import transaction
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import reverse, reverse_lazy
@@ -16,6 +15,11 @@ from vanilla import GenericModelView, GenericView
 
 from .forms import DigestForm, InviteForm, ProfileForm, SignupForm
 from .models import Invite, LoginLink, User
+from .services.invites import (
+    InviteAcceptance,
+    InviteClosedError,
+    InviteRevocation,
+)
 from .services.login_links import LinkExpiredError, LoginLinkCheck, LoginLinkSpend
 from .services.members import MemberChange, MemberChangeRefusedError
 
@@ -204,14 +208,11 @@ class InviteSignup(GenericModelView):
         if not form.is_valid():
             return self.render_to_response(self.get_context_data(form=form))
 
-        with transaction.atomic():
-            # a revoke or a second signup on the same token may have landed meanwhile
-            invite = self.object = Invite.objects.select_for_update().get(pk=invite.pk)
-            if not invite.is_open(timezone.now()):
-                return self._closed()
-            user = form.save()
-            invite.accepted_by = user
-            invite.save(update_fields=["accepted_by"])
+        try:
+            user = InviteAcceptance.run(invite, form)
+        except InviteClosedError as e:
+            self.object = e.invite
+            return self._closed()
 
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return redirect("photos:gallery")
@@ -230,13 +231,7 @@ class InviteRevoke(StaffOnlyMixin, GenericModelView):
     queryset = Invite.objects.all()
 
     def post(self, request, pk):
-        with transaction.atomic():
-            invite = (
-                self.get_queryset().select_for_update().get(pk=self.get_object().pk)
-            )
-            if invite.is_open(timezone.now()):
-                invite.revoked_at = timezone.now()
-                invite.save(update_fields=["revoked_at"])
+        InviteRevocation.run(self.get_object())
         return redirect("users:invites")
 
 
