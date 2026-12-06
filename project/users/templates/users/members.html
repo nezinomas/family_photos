@@ -36,7 +36,7 @@
         {% endif %}
         <form method="post" action="{% url 'users:member_deactivate' member.pk %}">
           {% csrf_token %}
-          <button class="button button--quiet button--small" type="submit">{% translate "Deactivate account" %}</button>
+          <button class="button button--quiet button--small button--danger" type="submit">{% translate "Deactivate account" %}</button>
         </form>
       </div>
       {% elif not member.is_active %}

@@ -5,9 +5,7 @@
 {% block body_class %}page-person{% endblock body_class %}
 
 {% block content %}
-<nav class="photo-nav" aria-label="{% translate 'Other photos' %}">
-  <a class="photo-nav__back" href="{% url 'photos:gallery' %}"><span aria-hidden="true">←</span> {% translate "All photos" %}</a>
-</nav>
+<p class="page-back"><a class="button button--quiet back" href="{% url 'photos:gallery' %}"><span aria-hidden="true">←</span> {% translate "All photos" %}</a></p>
 
 <header class="person">
   <div>

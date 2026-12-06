@@ -5,9 +5,7 @@
 {% block body_class %}page-history{% endblock body_class %}
 
 {% block content %}
-<nav class="photo-nav" aria-label="{% translate 'Other photos' %}">
-  <a class="photo-nav__back" href="{% url 'photos:photo' photo.number %}"><span aria-hidden="true">←</span> {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}</a>
-</nav>
+<p class="page-back"><a class="button button--quiet back" href="{% url 'photos:photo' photo.number %}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
 
 <div class="history">
   <img class="history__preview" src="{{ photo.cover_thumb.url }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">

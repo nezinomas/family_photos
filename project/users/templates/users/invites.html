@@ -17,7 +17,7 @@
 </section>
 
 <div class="table-scroll">
-<table class="table">
+<table class="table table--stack">
   <thead>
     <tr><th>{% translate "For" %}</th><th>{% translate "Link" %}</th><th>{% translate "State" %}</th><th></th></tr>
   </thead>
@@ -32,7 +32,7 @@
         {% elif not is_open %}{% translate "Expired" %}
         {% else %}{% blocktranslate with date=invite.expires_at|date:"Y-m-d" %}Valid until {{ date }}{% endblocktranslate %}{% endif %}
       </td>
-      <td>{% if is_open %}<form method="post" action="{% url 'users:invite_revoke' invite.pk %}">{% csrf_token %}<button class="button button--quiet button--small" type="submit">{% translate "Revoke" %}</button></form>{% endif %}</td>
+      <td>{% if is_open %}<form method="post" action="{% url 'users:invite_revoke' invite.pk %}">{% csrf_token %}<button class="button button--quiet button--small button--danger" type="submit">{% translate "Revoke" %}</button></form>{% endif %}</td>
     </tr>
     {% empty %}
     <tr><td colspan="4">{% translate "No invites yet." %}</td></tr>

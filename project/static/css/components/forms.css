@@ -45,6 +45,11 @@
   min-height: 2.25rem;
   padding: 0 0.85rem;
   font-size: 0.875rem;
+
+  /* a finger needs the full height */
+  @media (pointer: coarse) {
+    min-height: var(--control);
+  }
 }
 
 .button--wide {
@@ -137,6 +142,10 @@
   gap: 0.5rem;
   align-items: center;
   min-width: 18rem;
+
+  @media (max-width: 47.5rem) {
+    min-width: 0;
+  }
 }
 
 .copy-link__field {

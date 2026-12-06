@@ -25,13 +25,15 @@
         {% endblock upload_link %}
         <nav class="site-nav">
           {% if user.is_staff %}
-          <a class="site-nav__link" href="{% url 'photos:review' %}">{% translate "Review" %}</a>
-          <a class="site-nav__link" href="{% url 'users:invites' %}">{% translate "Invites" %}</a>
-          <a class="site-nav__link" href="{% url 'users:members' %}">{% translate "Members" %}</a>
+          {% with here=request.resolver_match.view_name %}
+          <a class="site-nav__link" href="{% url 'photos:review' %}"{% if here == "photos:review" or here == "photos:batch" %} aria-current="page"{% endif %}>{% translate "Review" %}</a>
+          <a class="site-nav__link" href="{% url 'users:invites' %}"{% if here == "users:invites" %} aria-current="page"{% endif %}>{% translate "Invites" %}</a>
+          <a class="site-nav__link" href="{% url 'users:members' %}"{% if here == "users:members" %} aria-current="page"{% endif %}>{% translate "Members" %}</a>
+          {% endwith %}
           {% endif %}
           <form class="site-nav__logout" method="post" action="{% url 'users:logout' %}">
             {% csrf_token %}
-            <a class="site-nav__user" href="{% url 'users:profile' %}" title="{% translate "Profile" %}">{{ user.display_name }}</a>
+            <a class="site-nav__user" href="{% url 'users:profile' %}"{% if request.resolver_match.view_name == "users:profile" %} aria-current="page"{% endif %} title="{% translate "Profile" %}">{{ user.display_name }}</a>
             <button class="button button--quiet button--small" type="submit">{% translate "Log out" %}</button>
           </form>
         </nav>
