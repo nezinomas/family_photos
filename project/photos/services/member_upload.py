@@ -5,8 +5,8 @@ from django.utils.translation import gettext as _
 
 from ...users.models import User
 from ..models import Photo
-from .archive_import import Derived
 from .duplicates import closest
+from .images import Derived
 from .model_services import PhotoModelService
 from .photo_upload import PhotoUpload
 

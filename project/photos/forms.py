@@ -8,8 +8,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
-from .models import Collection, Comment, Person, Photo, Place, Tag
-from .services.archive_import import FIRST_PHOTO_YEAR
+from .models import FIRST_PHOTO_YEAR, Collection, Comment, Person, Photo, Place, Tag
 from .services.photo_upload import NotAPhotoError, read
 from .services.upload_pairing import FilePairing
 

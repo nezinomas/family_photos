@@ -20,8 +20,8 @@ from django.utils import timezone
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 
-from ..models import UPLOADS_BATCH, Batch, Photo
-from .archive_import import FIRST_UPLOAD_NUMBER, Derived, attach, derive
+from ..models import FIRST_UPLOAD_NUMBER, UPLOADS_BATCH, Batch, Photo
+from .images import Derived, attach, derive
 
 register_heif_opener()
 

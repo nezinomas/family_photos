@@ -75,6 +75,10 @@ class Collection(models.Model):
 # Members' uploads share one batch of this number (Before Wave 1 9); a scanner
 # batch never reaches it.
 UPLOADS_BATCH = 9000
+# ...and numbered from here; an import never replaces one.
+FIRST_UPLOAD_NUMBER = 9001
+# the first photograph; no year before it is a photo's
+FIRST_PHOTO_YEAR = 1839
 
 
 class Batch(models.Model):
