@@ -39,11 +39,12 @@
   --ok: #1f7a4d;
   --warn: #8a5a00;
 
-  /* Print paper: the border round a front, and the card stock of a back. */
-  --paper: #f6f1e6;
-  --paper-back: #efe7d6;
-  --print-light: #d6c3a0;
-  --print-dark: #a88b66;
+  /* Print paper: a cool white border round a front, the grey stock of a back, and a
+     slate fill for the empty prints on the login page. */
+  --paper: #fcfdff;
+  --paper-back: #e4e9f1;
+  --print-light: #cfd8e6;
+  --print-dark: #8794ab;
 
   --face: "Manrope", system-ui, sans-serif;
 
