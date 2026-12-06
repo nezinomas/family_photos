@@ -20,6 +20,12 @@ a {
   }
 }
 
+/* code takes the page face, not the browser default (plan P14). */
+code {
+  font: inherit;
+  font-weight: 600;
+}
+
 img {
   max-width: 100%;
   height: auto;
