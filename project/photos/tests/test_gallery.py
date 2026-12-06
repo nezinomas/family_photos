@@ -14,7 +14,9 @@ pytestmark = pytest.mark.django_db
 def shown(response) -> list[int]:
     return [
         int(n)
-        for n in re.findall(r'href="/nuotrauka/(\d+)/"', response.content.decode())
+        for n in re.findall(
+            r'class="tile__link" href="/nuotrauka/(\d+)/', response.content.decode()
+        )
     ]
 
 

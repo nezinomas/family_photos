@@ -796,3 +796,6 @@ msgstr "Dabar"
 
 msgid "Nobody has changed this photo's details yet."
 msgstr "Šios nuotraukos duomenų dar niekas nekeitė."
+
+msgid "Close"
+msgstr "Uždaryti"

@@ -56,6 +56,8 @@
   flex: 1 1 9.5rem;
   min-width: 0;
   max-width: 11rem;
+  /* back from a photo, the tile lands below the sticky decade heading */
+  scroll-margin-top: 8rem;
 }
 
 .tile--landscape {

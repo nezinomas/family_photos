@@ -147,3 +147,23 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* ✕: leave this page for the one it was opened from. */
+.close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.1rem;
+  line-height: 1;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}

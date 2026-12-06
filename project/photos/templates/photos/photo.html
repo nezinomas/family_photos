@@ -8,8 +8,9 @@
 <nav class="photo-nav" aria-label="{% translate 'Other photos' %}">
   <a class="photo-nav__back" href="{% url 'photos:gallery' %}"><span aria-hidden="true">←</span> {% translate "All photos" %}</a>
   <span class="photo-nav__steps">
-    {% if previous %}<a class="button button--quiet button--small" rel="prev" href="{% url 'photos:photo' previous.number %}">{% translate "Previous photo" %}</a>{% endif %}
-    {% if next %}<a class="button button--quiet button--small" rel="next" href="{% url 'photos:photo' next.number %}">{% translate "Next photo" %}</a>{% endif %}
+    {% if previous %}<a class="button button--quiet button--small" rel="prev" href="{% url 'photos:photo' previous.number %}{{ keep_previous }}">{% translate "Previous photo" %}</a>{% endif %}
+    {% if next %}<a class="button button--quiet button--small" rel="next" href="{% url 'photos:photo' next.number %}{{ keep_next }}">{% translate "Next photo" %}</a>{% endif %}
+    <a class="close" href="{{ close }}" aria-label="{% translate 'Close' %}" title="{% translate 'Close' %}"><span aria-hidden="true">✕</span></a>
   </span>
 </nav>
 
@@ -46,7 +47,7 @@
     {% if photo.notes %}<p class="photo__notes">{{ photo.notes|linebreaksbr }}</p>{% endif %}
 
     <p class="photo__actions">
-      <a class="button" href="{% url 'photos:photo_edit' photo.number %}">{% translate "Add what you know" %}</a>
+      <a class="button" href="{% url 'photos:photo_edit' photo.number %}{{ keep }}">{% translate "Add what you know" %}</a>
       {% if user.is_staff %}<a class="button button--quiet" href="{% url 'photos:history' photo.number %}">{% translate "Change history" %}</a>{% endif %}
       {% if photo.front %}<a class="button button--quiet" href="{{ photo.front.url }}" download>{% translate "Original" %}</a>{% endif %}
       {% if photo.back %}<a class="button button--quiet" href="{{ photo.back.url }}" download>{% translate "Original of the back" %}</a>{% endif %}
@@ -62,7 +63,7 @@
       {% empty %}
       <p class="comments__empty">{% translate "No comments yet. Do you know who is in the photo?" %}</p>
       {% endfor %}
-      <form method="post" action="{% url 'photos:comment' photo.number %}">
+      <form method="post" action="{% url 'photos:comment' photo.number %}{{ keep }}">
         {% csrf_token %}
         {% include "includes/form_fields.html" with form=comment_form %}
         <button class="button" type="submit">{% translate "Comment" context "verb" %}</button>

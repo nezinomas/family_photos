@@ -21,7 +21,10 @@ def person_url(person, action=""):
 
 def shown(response) -> list[int]:
     content = response.content.decode()
-    return [int(n) for n in re.findall(r'href="/nuotrauka/(\d+)/"', content)]
+    return [
+        int(n)
+        for n in re.findall(r'class="tile__link" href="/nuotrauka/(\d+)/', content)
+    ]
 
 
 # person page

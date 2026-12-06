@@ -11,6 +11,7 @@
 .photo-nav__steps {
   display: flex;
   gap: 0.5rem;
+  align-items: center;
 }
 
 /* The print on its light table, its details beside it; stacked on a phone. */

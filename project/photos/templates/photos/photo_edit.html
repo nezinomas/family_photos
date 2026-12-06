@@ -8,7 +8,10 @@
 <div class="edit">
   <img class="edit__preview" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
   <section class="panel">
-    <h1 class="panel__title">{% translate "What do you know about this photo?" %}</h1>
+    <header class="panel__head">
+      <h1 class="panel__title">{% translate "What do you know about this photo?" %}</h1>
+      <a class="close" href="{{ back }}" aria-label="{% translate 'Close' %}" title="{% translate 'Close' %}"><span aria-hidden="true">✕</span></a>
+    </header>
     <form method="post">
       {% csrf_token %}
       {% include "includes/form_fields.html" %}
@@ -24,7 +27,7 @@
         <button class="button button--quiet button--small tag-rows__add" type="button" data-tag-add hidden>{% translate "Add a person" %}</button>
       </fieldset>
       <button class="button" type="submit">{% translate "Save" %}</button>
-      <a class="button button--quiet" href="{% url 'photos:photo' photo.number %}">{% translate "Cancel" %}</a>
+      <a class="button button--quiet" href="{{ back }}">{% translate "Cancel" %}</a>
     </form>
   </section>
 </div>

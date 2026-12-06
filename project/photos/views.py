@@ -13,6 +13,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import gettext as _
 from vanilla import GenericModelView, GenericView, UpdateView
 
@@ -77,8 +78,34 @@ class Gallery(GenericView):
             people=Person.objects.filter(photos__in=visible).distinct(),
             places=Place.objects.filter(photos__in=visible).distinct(),
             query=query.urlencode(),
+            return_to=request.get_full_path(),
         )
         return self.render_to_response(context)
+
+
+def _return_to(request) -> str:
+    """The page a photo was opened from, passed as ?next=; only a page of this site."""
+    target = request.GET.get("next", "")
+    if target.startswith("/") and url_has_allowed_host_and_scheme(
+        target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return target
+    return ""
+
+
+def _keep(request) -> str:
+    """The query that carries the return on to the next photo page."""
+    target = _return_to(request)
+    return "?" + urlencode({"next": target}) if target else ""
+
+
+def _keep_toward(request, photo: Photo | None) -> str:
+    """The return for a neighbour: the same page, landing on the neighbour's tile."""
+    target = _return_to(request)
+    if not target or photo is None:
+        return ""
+    page = target.partition("#")[0]
+    return "?" + urlencode({"next": f"{page}#nuotrauka-{photo.number}"})
 
 
 def _decades(photos) -> list[int]:
@@ -109,12 +136,20 @@ class PhotoPage(GenericModelView):
     def get_context_data(self, **kwargs):
         visible = Photo.objects.visible_to(self.request.user)
         before, after = _sides(self.object)
+        previous = (
+            visible.filter(before)
+            .order_by(F("year").desc(nulls_first=True), "-number")
+            .first()
+        )
+        following = visible.filter(after).order_by(*GALLERY_ORDER).first()
         return super().get_context_data(
             comments=self.object.comments.select_related("author"),
-            previous=visible.filter(before)
-            .order_by(F("year").desc(nulls_first=True), "-number")
-            .first(),
-            next=visible.filter(after).order_by(*GALLERY_ORDER).first(),
+            previous=previous,
+            next=following,
+            keep_previous=_keep_toward(self.request, previous),
+            keep_next=_keep_toward(self.request, following),
+            close=_return_to(self.request) or reverse("photos:gallery"),
+            keep=_keep(self.request),
             **kwargs,
         )
 
@@ -150,7 +185,9 @@ class CommentCreate(PhotoPage):
         form.instance.photo = self.object
         form.instance.author = request.user
         form.save()
-        return redirect(reverse("photos:photo", args=[number]) + "#komentarai")
+        return redirect(
+            reverse("photos:photo", args=[number]) + _keep(request) + "#komentarai"
+        )
 
 
 class PhotoEdit(UpdateView):
@@ -163,7 +200,7 @@ class PhotoEdit(UpdateView):
         return Photo.objects.visible_to(self.request.user)
 
     def get_success_url(self):
-        return reverse("photos:photo", args=[self.object.number])
+        return reverse("photos:photo", args=[self.object.number]) + _keep(self.request)
 
     def form_valid(self, form):
         photos = Photo.objects.filter(pk=self.object.pk)
@@ -181,6 +218,8 @@ class PhotoEdit(UpdateView):
             places=Place.objects.filter(photos__in=visible)
             .distinct()
             .values_list("name", flat=True),
+            back=reverse("photos:photo", args=[self.object.number])
+            + _keep(self.request),
             **kwargs,
         )
 
@@ -233,6 +272,7 @@ class PersonPage(GenericModelView):
         context = self.get_context_data(
             photos=photos,
             eager_tiles=EAGER_TILES,
+            return_to=request.get_full_path(),
             claimed_by=User.objects.filter(person=self.object).first(),
             merge_form=PersonMergeForm(person=self.object)
             if request.user.is_staff
