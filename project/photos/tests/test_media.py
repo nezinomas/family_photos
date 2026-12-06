@@ -95,3 +95,29 @@ def test_production_hands_the_file_to_nginx(member_client, stored, settings):
         "image/jpeg",
     )
     assert response.content == b""
+
+
+@pytest.mark.parametrize("who, status", [("member_client", 404), ("staff_client", 200)])
+def test_a_previous_file_is_for_administrators_only(request, stored, who, status):
+    PhotoFactory(number=1, front=stored("photos/0001/front.jpg"))
+    stored("photos/0001/previous/20261206T093000-front.jpg")
+
+    client = request.getfixturevalue(who)
+
+    assert get(
+        client, "photos/0001/previous/20261206T093000-front.jpg"
+    ).status_code == (status)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "photos/0001/PREVIOUS/20261206T093000-front.jpg",
+        "photos/0001/previous\20261206T093000-front.jpg",
+    ],
+)
+def test_a_previous_file_cannot_be_reached_another_way(member_client, stored, path):
+    PhotoFactory(number=1, front=stored("photos/0001/front.jpg"))
+    stored("photos/0001/previous/20261206T093000-front.jpg")
+
+    assert get(member_client, path).status_code == 404

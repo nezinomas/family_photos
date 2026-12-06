@@ -9,9 +9,11 @@
 <section class="panel">
   <h2 class="panel__title">{% translate "Upload a scan archive" %}</h2>
   <p class="panel__lead">{% blocktranslate trimmed %}
-    Zip the <code>OldPhotosArchive</code> folder and upload it. Photos already
-    imported are skipped, so <code>manifest.csv</code> and the new photos are
-    enough. New photos are hidden from relatives until you publish them.
+    Zip the <code>OldPhotosArchive</code> folder and upload it; the site keeps
+    <code>manifest.csv</code> and the touched-up copies in <code>enhanced</code>.
+    A photo already imported gets the new image when its touched-up copy has
+    changed, and keeps its details. New photos are hidden from relatives until
+    you publish them.
   {% endblocktranslate %}</p>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}

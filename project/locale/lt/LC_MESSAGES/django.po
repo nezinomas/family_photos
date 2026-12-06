@@ -144,6 +144,22 @@ msgstr "Komentarai"
 msgid "Imported: %(created)s, skipped: %(skipped)s, errors: %(errors)s"
 msgstr "Įkelta: %(created)s, praleista: %(skipped)s, klaidų: %(errors)s"
 
+#, python-format
+msgid "Updated: %(numbers)s"
+msgstr "Atnaujinta: %(numbers)s"
+
+#, python-format
+msgid "Skipped, no enhanced copy: %(numbers)s"
+msgstr "Praleista, nėra patobulintos kopijos: %(numbers)s"
+
+#, python-format
+msgid "Imported without the back, no enhanced copy: %(numbers)s"
+msgstr "Įkelta be nugarėlės, nėra patobulintos kopijos: %(numbers)s"
+
+#, python-format
+msgid "Not replaced, number belongs to an upload: %(numbers)s"
+msgstr "Nepakeista, numeris priklauso įkeltai nuotraukai: %(numbers)s"
+
 #: .\photos\services\archive_import.py:79
 #, python-format
 msgid "Year from scanning: %(text)s"
@@ -424,14 +440,17 @@ msgstr "Įkelti skenavimo archyvą"
 
 #: .\photos\templates\photos\review.html:11
 msgid ""
-"Zip the <code>OldPhotosArchive</code> folder and upload it. Photos already "
-"imported are skipped, so <code>manifest.csv</code> and the new photos are "
-"enough. New photos are hidden from relatives until you publish them."
+"Zip the <code>OldPhotosArchive</code> folder and upload it; the site keeps "
+"<code>manifest.csv</code> and the touched-up copies in <code>enhanced</code>. "
+"A photo already imported gets the new image when its touched-up copy has "
+"changed, and keeps its details. New photos are hidden from relatives until "
+"you publish them."
 msgstr ""
-"Suarchyvuokite aplanką <code>OldPhotosArchive</code> į zip ir įkelkite. Jau "
-"įkeltos nuotraukos praleidžiamos, todėl užtenka <code>manifest.csv</code> ir"
-" naujų nuotraukų. Naujos nuotraukos giminaičiams nerodomos, kol jų "
-"nepaskelbsite."
+"Suarchyvuokite aplanką <code>OldPhotosArchive</code> į zip ir įkelkite; "
+"svetainė pasiima <code>manifest.csv</code> ir patobulintas kopijas iš "
+"<code>enhanced</code>. Jau įkeltai nuotraukai, kurios patobulinta kopija "
+"pasikeitė, paveikslėlis pakeičiamas, o jos duomenys lieka. Naujos nuotraukos "
+"giminaičiams nerodomos, kol jų nepaskelbsite."
 
 #: .\photos\templates\photos\review.html:19
 msgid "Upload"

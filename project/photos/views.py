@@ -24,7 +24,7 @@ from .forms import (
 )
 from .models import Batch, Person, Photo, Place
 from .services.archive_import import ArchiveError, ArchiveImport
-from .services.archive_upload import UploadError, extract_archive
+from .services.archive_upload import ArchiveUnpack, UploadError
 
 PAGE_SIZE = 60
 # tiles above the fold load at once; the rest wait until scrolled near
@@ -179,11 +179,13 @@ class Media(GenericView):
 
 def _may_see(user, path: str) -> bool:
     parts = PurePosixPath(path).parts
-    if len(parts) < 3 or ".." in parts:
+    if len(parts) < 3 or ".." in parts or "\\" in path:
         return False
     if parts[0] == "batches":
         return user.is_staff
     if parts[0] != "photos" or not parts[1].isdigit():
+        return False
+    if parts[2].casefold() == "previous" and not user.is_staff:
         return False
     return Photo.objects.visible_to(user).filter(number=int(parts[1])).exists()
 
@@ -202,13 +204,15 @@ class Review(StaffOnlyMixin, GenericView):
 
         with tempfile.TemporaryDirectory() as folder:
             try:
-                root = extract_archive(form.cleaned_data["archive"], Path(folder))
+                root = ArchiveUnpack.run(form.cleaned_data["archive"], Path(folder))
                 report = ArchiveImport.run(root)
             except (UploadError, ArchiveError) as e:
                 messages.error(request, str(e))
                 return redirect("photos:review")
 
         messages.success(request, report.summary())
+        for notice in report.notices():
+            messages.warning(request, notice)
         for error in report.errors:
             messages.warning(request, error)
         return redirect("photos:review")

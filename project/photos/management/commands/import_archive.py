@@ -20,3 +20,5 @@ class Command(BaseCommand):
         for error in report.errors:
             self.stderr.write(error)
         self.stdout.write(report.summary())
+        for notice in report.notices():
+            self.stdout.write(notice)

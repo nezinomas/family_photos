@@ -12,7 +12,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from ..models import Photo
-from ..services.archive_upload import UploadError, extract_archive
+from ..services.archive_upload import ArchiveUnpack, UploadError
 from . import archive
 from .factories import BatchFactory, PhotoFactory
 
@@ -63,6 +63,17 @@ def test_a_zip_upload_imports_the_archive(staff_client, tmp_path):
     assert "Įkelta: 2, praleista: 0, klaidų: 0" in response.content.decode()
 
 
+def test_a_zip_upload_reports_what_it_skipped(staff_client, tmp_path):
+    folder = archive.build(tmp_path / "a", [archive.row(1), archive.row(3)])
+    (folder / "enhanced" / "0003_front.jpg").unlink()
+
+    response = staff_client.post(
+        reverse("photos:review"), {"archive": zipped(folder)}, follow=True
+    )
+
+    assert "Praleista, nėra patobulintos kopijos: 0003" in response.content.decode()
+
+
 def test_a_bad_upload_says_why(staff_client):
     upload = SimpleUploadedFile("archive.zip", b"not a zip")
 
@@ -85,19 +96,19 @@ def test_extract_refuses_unsafe_or_unclear_zips(tmp_path, extra, message):
     folder = archive.build(tmp_path / "a", [archive.row(1)])
 
     with pytest.raises(UploadError, match=re.escape(message)):
-        extract_archive(zipped(folder, extra=extra), tmp_path / "out")
+        ArchiveUnpack.run(zipped(folder, extra=extra), tmp_path / "out")
 
 
-def test_extract_skips_the_full_scans(tmp_path):
+def test_extract_keeps_enhanced_and_skips_the_untouched_and_full_scans(tmp_path):
     folder = archive.build(tmp_path / "a", [archive.row(1)])
     archive.image(folder / "raw" / "batch_0001" / "front.png")
 
-    root = extract_archive(zipped(folder), tmp_path / "out")
+    root = ArchiveUnpack.run(zipped(folder), tmp_path / "out")
 
     assert sorted(p.relative_to(root).as_posix() for p in root.rglob("*.*")) == [
+        "enhanced/0001_back.jpg",
+        "enhanced/0001_front.jpg",
         "manifest.csv",
-        "photos/0001_back.jpg",
-        "photos/0001_front.jpg",
         "raw/batch_0001/front_preview.jpg",
     ]
 
@@ -107,7 +118,7 @@ def test_extract_refuses_a_zip_too_big_unpacked(tmp_path, settings):
     folder = archive.build(tmp_path / "a", [archive.row(1)])
 
     with pytest.raises(UploadError, match="Zip failas per didelis"):
-        extract_archive(zipped(folder), tmp_path / "out")
+        ArchiveUnpack.run(zipped(folder), tmp_path / "out")
 
 
 def test_publishing_a_batch_shows_all_its_photos(staff_client):

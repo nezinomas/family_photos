@@ -1,15 +1,18 @@
-"""Reads a scanner archive folder (manifest.csv, photos/, raw/) into Photos.
+"""Reads a scanner archive folder (manifest.csv, enhanced/, raw/) into Photos.
 
-Rows whose number is already imported are skipped, so the same growing archive
-can be imported again after every scanning session.
+The site keeps only the touched-up copies in enhanced/; the manifest gives the
+batch, status, year and notes. The same growing archive is imported again after
+every scanning session: new rows come in, and a photo whose enhanced file has
+changed gets the new image while its details stay.
 """
 
 import csv
+import hashlib
 import io
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -33,6 +36,9 @@ IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
 WEB_SIZE = 1600
 THUMB_SIZE = 480
 FIRST_PHOTO_YEAR = 1839
+# Members' uploads are numbered from here (Before Wave 1 9); an import never
+# replaces one.
+FIRST_UPLOAD_NUMBER = 9001
 
 EXACT_YEAR = re.compile(r"^\d{4}$")
 ABOUT_YEAR = re.compile(r"^(?:apie|~|c\.?|ca\.?)\s*(\d{4})$", re.IGNORECASE)
@@ -52,6 +58,10 @@ class RowError(Exception):
 class ImportReport:
     created: list[int] = field(default_factory=list)
     skipped: list[int] = field(default_factory=list)
+    updated: list[int] = field(default_factory=list)
+    no_enhanced: list[int] = field(default_factory=list)
+    no_enhanced_back: list[int] = field(default_factory=list)
+    not_replaced: list[int] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
     def summary(self) -> str:
@@ -60,6 +70,26 @@ class ImportReport:
             "skipped": len(self.skipped),
             "errors": len(self.errors),
         }
+
+    def notices(self) -> list[str]:
+        """One line for each kind of photo the administrator should know about."""
+        kinds = [
+            (self.updated, _("Updated: %(numbers)s")),
+            (self.no_enhanced, _("Skipped, no enhanced copy: %(numbers)s")),
+            (
+                self.no_enhanced_back,
+                _("Imported without the back, no enhanced copy: %(numbers)s"),
+            ),
+            (
+                self.not_replaced,
+                _("Not replaced, number belongs to an upload: %(numbers)s"),
+            ),
+        ]
+        return [
+            text % {"numbers": ", ".join(f"{n:04d}" for n in numbers)}
+            for numbers, text in kinds
+            if numbers
+        ]
 
 
 def parse_year(text: str) -> tuple[int | None, bool, str]:
@@ -105,7 +135,7 @@ class ArchiveImport:
 
     def _run(self) -> None:
         rows = self._read_manifest()
-        existing = set(Photo.objects.values_list("number", flat=True))
+        existing = Photo.objects.in_bulk(field_name="number")
 
         for row in rows:
             self._import_row(row, existing)
@@ -125,20 +155,51 @@ class ArchiveImport:
                 )
             return list(reader)
 
-    def _import_row(self, row: dict, existing: set[int]) -> None:
+    def _import_row(self, row: dict, existing: dict[int, Photo]) -> None:
         label = row["id"].strip()
         try:
             number = self._number(label)
-            if number in existing:
-                self.report.skipped.append(number)
+            if number >= FIRST_UPLOAD_NUMBER:
+                self.report.not_replaced.append(number)
                 return
-            self._create(number, label, row)
+            paths = self._enhanced_paths(row)
+            if paths is None:
+                self.report.no_enhanced.append(number)
+                return
+            if row["back"].strip() and "back" not in paths:
+                self.report.no_enhanced_back.append(number)
+            if number in existing:
+                self._update(existing[number], paths)
+                return
+            existing[number] = self._create(number, row, paths)
         except RowError as e:
             self.report.errors.append(f"{label}: {e}")
             return
+        except OSError as e:
+            self.report.errors.append(f"{label}: {e.strerror or e}")
+            return
 
-        existing.add(number)
         self.report.created.append(number)
+
+    def _enhanced_paths(self, row: dict) -> dict[str, str] | None:
+        """enhanced/ paths of the sides the scanner made a touched-up copy of,
+        or None when the front (or a back-only row's back) has none yet: the
+        photo waits for it. Only the file name is taken, so no path in the
+        manifest reaches outside enhanced/."""
+        named = {
+            side: PurePosixPath(row[side].strip().replace("\\", "/")).name
+            for side in ("front", "back")
+            if row[side].strip()
+        }
+        paths = {
+            side: f"enhanced/{name}"
+            for side, name in named.items()
+            if (self.root / "enhanced" / name).is_file()
+        }
+        cover = "front" if "front" in named else "back"
+        if named and cover not in paths:
+            return None
+        return paths
 
     @staticmethod
     def _number(label: str) -> int:
@@ -146,13 +207,12 @@ class ArchiveImport:
             raise RowError(_("bad number"))
         return int(label)
 
-    def _create(self, number: int, label: str, row: dict) -> None:
+    def _create(self, number: int, row: dict, paths: dict[str, str]) -> Photo:
         status = row["status"].strip()
         if status not in Photo.Status.values:
             raise RowError(_("unknown status %(status)s") % {"status": status})
 
-        paths = {"front": row["front"].strip(), "back": row["back"].strip()}
-        sides = {side: self._derive(path) for side, path in paths.items() if path}
+        sides = {side: self._derive(path) for side, path in paths.items()}
         if not sides:
             raise RowError(_("neither front nor back"))
 
@@ -174,12 +234,77 @@ class ArchiveImport:
                 notes=notes,
             )
             for side, derived in sides.items():
-                self._attach(photo, side, derived, label)
+                self._attach(photo, side, derived)
             photo.save()
+        return photo
 
-    def _derive(self, relative: str) -> Derived:
+    def _update(self, photo: Photo, paths: dict[str, str]) -> None:
+        """Swap in each side whose enhanced file differs from the stored one,
+        keeping a copy of the old original in previous/ first. Details, tags
+        and comments stay."""
+        changed = {}
+        for side, relative in paths.items():
+            data = self._inside(relative).read_bytes()
+            if not self._same(getattr(photo, side).name, data):
+                changed[side] = self._derive(relative, data)
+        if not changed:
+            self.report.skipped.append(photo.number)
+            return
+
+        stamp = timezone.now().strftime("%Y%m%dT%H%M%S")
+        for side in changed:
+            self._keep_previous(photo, side, stamp)
+        old = {side: getattr(photo, side).name for side in changed}
+        for side, derived in changed.items():
+            self._attach(photo, side, derived)
+        cover = changed.get("front") or (None if photo.front else changed["back"])
+        if cover:
+            photo.web_width, photo.web_height = cover.web_size
+        photo.save(
+            update_fields=[
+                *[
+                    f"{side}{part}"
+                    for side in changed
+                    for part in ("", "_web", "_thumb")
+                ],
+                "web_width",
+                "web_height",
+            ]
+        )
+        # An original whose suffix changed is left under its old name until
+        # the row points at the new one.
+        for side, name in old.items():
+            if name and name != getattr(photo, side).name:
+                default_storage.delete(name)
+        self.report.updated.append(photo.number)
+
+    @staticmethod
+    def _same(name: str, data: bytes) -> bool:
+        """Whether the stored file holds data: sizes first, so an unchanged
+        archive reads a stored original only when the sizes match."""
+        if not name or not default_storage.exists(name):
+            return False
+        if default_storage.size(name) != len(data):
+            return False
+        with default_storage.open(name, "rb") as f:
+            stored = f.read()
+        return hashlib.sha256(stored).digest() == hashlib.sha256(data).digest()
+
+    @staticmethod
+    def _keep_previous(photo: Photo, side: str, stamp: str) -> None:
+        """Copy the old original to previous/; it stays in place until replaced."""
+        old = getattr(photo, side).name
+        if not old or not default_storage.exists(old):
+            return
+        name = (
+            f"photos/{photo.label}/previous/{stamp}-{side}{PurePosixPath(old).suffix}"
+        )
+        with default_storage.open(old, "rb") as f:
+            default_storage.save(name, f)
+
+    def _derive(self, relative: str, data: bytes | None = None) -> Derived:
         path = self._inside(relative)
-        data = path.read_bytes()
+        data = path.read_bytes() if data is None else data
         try:
             with Image.open(io.BytesIO(data)) as img:
                 img.load()
@@ -221,14 +346,18 @@ class ArchiveImport:
         except ValueError:
             return 0.0
 
-    def _attach(self, photo: Photo, side: str, derived: Derived, label: str):
-        folder = f"photos/{label}"
+    @staticmethod
+    def _attach(photo: Photo, side: str, derived: Derived) -> None:
+        """Save a side's files under their plain names, replacing what is there,
+        so a re-import keeps the names the photo already points to."""
+        folder = f"photos/{photo.label}"
         files = {
             side: (f"{side}{derived.suffix}", derived.original),
             f"{side}_web": (f"{side}_web.jpg", derived.web),
             f"{side}_thumb": (f"{side}_thumb.jpg", derived.thumb),
         }
         for attr, (name, data) in files.items():
+            default_storage.delete(f"{folder}/{name}")
             saved = default_storage.save(f"{folder}/{name}", ContentFile(data))
             setattr(photo, attr, saved)
 

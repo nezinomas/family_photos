@@ -1,4 +1,8 @@
-"""Builds a small scanner archive (manifest.csv, photos/, raw/) in a folder."""
+"""Builds a small scanner archive (manifest.csv, photos/, enhanced/, raw/) in a folder.
+
+The enhanced/ copies differ in colour from photos/, so a test can tell which one
+the import took.
+"""
 
 import csv
 from pathlib import Path
@@ -26,6 +30,13 @@ FIELDS = [
 def image(path: Path, size=(2400, 1600), colour="gray") -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.new("RGB", size, colour).save(path)
+
+
+def enhanced(root: Path, relative: str, colour="white") -> Path:
+    """Write the enhanced copy of the manifest's photos/<name> file."""
+    path = root / "enhanced" / Path(relative).name
+    image(path, colour=colour)
+    return path
 
 
 def row(number: int, batch: int = 1, **overrides) -> dict:
@@ -61,6 +72,7 @@ def build(root: Path, rows: list[dict], images: bool = True) -> Path:
             for side in ("front", "back"):
                 if r[side]:
                     image(root / r[side])
+                    enhanced(root, r[side])
         for batch in {r["batch"] for r in rows}:
             image(root / "raw" / f"batch_{int(batch):04d}" / "front_preview.jpg")
 
