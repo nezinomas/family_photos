@@ -3,6 +3,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from django.db import connection
 
 from .users.tests.factories import UserFactory
 
@@ -19,6 +20,15 @@ def pytest_configure(config):
     basetemp = tempfile.mkdtemp(dir=root)
     config.option.basetemp = basetemp
     config.add_cleanup(lambda: shutil.rmtree(basetemp, ignore_errors=True))
+
+
+def pytest_collection_modifyitems(config, items):
+    if connection.vendor == "mysql":
+        return
+    skip = pytest.mark.skip(reason="shows only on MariaDB (set DB_HOST)")
+    for item in items:
+        if "mariadb" in item.keywords:
+            item.add_marker(skip)
 
 
 @pytest.fixture(autouse=True)

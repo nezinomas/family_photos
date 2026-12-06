@@ -1,0 +1,53 @@
+name: tests
+
+on: [push, pull_request]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        # the minor the PC runs (plan photos-v1 P5)
+        image: mariadb:12.2.2
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the family-data step reads every commit
+      # last alarm for P16: no family data anywhere in the history
+      - run: git -c core.quotePath=false log --numstat --format= --no-renames --diff-filter=d HEAD | sh .githooks/family-data.sh
+      # mysqlclient builds from source on Linux
+      - run: sudo apt-get update && sudo apt-get install -y libmariadb-dev pkg-config
+      - uses: astral-sh/setup-uv@v10
+      # uv takes Python from .python-version
+      - run: uv sync --locked --extra dev
+      # settings read .conf; the tests take the database from DB_HOST
+      - run: |
+          cat > .conf <<'EOF'
+          [django]
+          SECRET_KEY = "ci-only"
+          DJANGO_SETTINGS_MODULE = "project.config.settings.testing"
+          ALLOWED_HOSTS = []
+          MEDIA_ROOT = '/tmp/media'
+          LOG_FILE = '/tmp/family_photos.log'
+
+          [database]
+          ENGINE = "django.db.backends.sqlite3"
+          NAME = ":memory:"
+          EOF
+      - run: uv run ruff check project .claude
+      - run: uv run ruff format --check project .claude
+      - run: uv run pytest -n auto
+      - run: uv run pytest .claude/hooks -q -p no:django -o addopts=""
