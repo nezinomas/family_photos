@@ -39,13 +39,16 @@
     return url.pathname + url.search + url.hash;
   };
 
-  // the list, fetched once: a second tap while it loads waits for the same request
+  // the list, fetched once: a second tap while it loads waits for the same request,
+  // and a tap after a failed one asks again
   let listing = null;
   const load = () => {
-    listing ??= fetchList().catch(() => {
-      listing = null;
-      return null;
-    });
+    listing ??= fetchList()
+      .catch(() => null)
+      .then((list) => {
+        if (!list) listing = null;
+        return list;
+      });
     return listing;
   };
 
