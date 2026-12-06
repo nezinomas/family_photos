@@ -22,4 +22,29 @@ htmlcov/
 # family data never enters this public repo
 OldPhotosArchive/
 /manifest.csv
+.conf.*
+/.plans/
 *.zip
+
+# images are family data, except the site's own (plan photos-v1 P16)
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[hH][eE][iI][cC]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[wW][eE][bB][pP]
+*.[gG][iI][fF]
+*.[tT][gG][zZ]
+*.[bB][mM][pP]
+*.[hH][eE][iI][fF]
+*.[aA][vV][iI][fF]
+*.[dD][nN][gG]
+*.[pP][sS][dD]
+*.[pP][dD][fF]
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[gG][zZ]
+*.7[zZ]
+*.[rR][aA][rR]
+!project/static/**

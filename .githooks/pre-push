@@ -1,0 +1,15 @@
+#!/bin/sh
+# Before a push: no family data in any pushed commit, also one made without the
+# pre-commit hook (--no-verify, a clone without core.hooksPath). Plan photos-v1 P16.
+hooks=$(dirname "$0")
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  case $local_sha in *[!0]*) ;; *) continue ;; esac   # a branch delete
+  case $remote_sha in
+    *[!0]*) range="$remote_sha..$local_sha" ;;
+    *) range="$local_sha --not --remotes" ;;          # a new branch
+  esac
+  # shellcheck disable=SC2086  # range is two or three words on purpose
+  git -c core.quotePath=false log --numstat --format= --no-renames --diff-filter=d $range |
+    sh "$hooks/family-data.sh" || exit 1
+done
+exit 0

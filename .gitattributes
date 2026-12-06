@@ -1,2 +1,6 @@
 # sass writes LF; keep checkouts the same so a rebuild does not dirty the tree
 project/static/css/*.min.css text eol=lf
+
+# shell scripts run on Linux CI and in Git for Windows: keep LF
+*.sh text eol=lf
+.githooks/* text eol=lf

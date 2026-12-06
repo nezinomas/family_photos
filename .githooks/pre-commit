@@ -1,0 +1,8 @@
+#!/bin/sh
+# Before a commit: no family data (plan photos-v1 P16), then ruff on staged Python.
+hooks=$(dirname "$0")
+git -c core.quotePath=false diff --cached --numstat --no-renames --diff-filter=d |
+  sh "$hooks/family-data.sh" || exit 1
+staged_py() { git diff --cached --name-only -z --diff-filter=d -- '*.py'; }
+staged_py | xargs -0 -r uv run ruff check &&
+  staged_py | xargs -0 -r uv run ruff format --check
