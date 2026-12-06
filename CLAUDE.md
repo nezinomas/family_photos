@@ -9,9 +9,8 @@ HTML in Python, query count does not grow with the data.
 ## Commands
 
 ```
+bash .claude/scripts/check.sh      # ruff, suite, hook tests, family-data check
 uv run pytest -n auto
-uv run ruff check project
-uv run ruff format project
 cd sass && npm run css
 ```
 

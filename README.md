@@ -25,18 +25,15 @@ git clone https://github.com/nezinomas/family_photos.git
 cd family_photos
 cp .conf___TEMPLATE .conf          # fill in [django] and [database]
 uv sync --all-extras
+git config core.hooksPath .githooks   # commit and push refuse family data; ruff on commit
 uv run python manage.py migrate
 uv run python manage.py createsuperuser
 cd sass && npm run css             # builds project/static/css/main.min.css
 ```
 
-Tests and lint:
-
-```
-uv run pytest -n auto
-uv run ruff check project
-uv run ruff format project
-```
+Tests and lint: `bash .claude/scripts/check.sh` (ruff, the suite, the hook tests and
+the family-data check). The suite runs on sqlite; set `DB_HOST` (and `DB_USER`,
+`DB_PASSWORD`) to run it on MariaDB, as GitHub Actions does on every push.
 
 ## Importing scans
 
