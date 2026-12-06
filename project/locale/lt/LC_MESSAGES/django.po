@@ -1081,3 +1081,21 @@ msgstr "Nauji komentarai:"
 
 msgid "You get this letter because you asked for the weekly news. To stop it, untick it on your profile:"
 msgstr "Šį laišką gaunate, nes užsisakėte savaitės naujienas. Atsisakyti galite savo profilyje:"
+
+msgid "Page not found"
+msgstr "Puslapis nerastas"
+
+msgid "There is no such page, or it is not shown yet."
+msgstr "Tokio puslapio nėra arba jis dar nerodomas."
+
+msgid "Not allowed here"
+msgstr "Čia jums neleidžiama"
+
+msgid "This page is for administrators, or the action is not yours to take."
+msgstr "Šis puslapis skirtas administratoriams arba šis veiksmas ne jums."
+
+msgid "Something went wrong"
+msgstr "Kažkas nepavyko"
+
+msgid "Try again in a moment."
+msgstr "Pabandykite po akimirkos."

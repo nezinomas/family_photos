@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+<section class="panel">
+  <h1 class="panel__title">{% block heading %}{% endblock heading %}</h1>
+  <p>{% block text %}{% endblock text %}</p>
+  <p><a class="button" href="{% url 'photos:gallery' %}">{% translate "All photos" %}</a></p>
+</section>
+{% endblock content %}
