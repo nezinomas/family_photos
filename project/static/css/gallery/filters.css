@@ -29,9 +29,8 @@
   min-height: var(--control);
 }
 
-/* "Filtrai": only on a phone with JS. The form starts folded there unless a filter
-   other than the period is in use, decided here before the first paint, so nothing
-   jumps; the button then opens and closes it. Without JS the form stays open. */
+/* "Filtrai", on a phone with JS only: the form starts folded unless a filter besides
+   the period is in use, before the first paint, so nothing jumps. */
 .filters-toggle {
   display: none;
   width: 100%;

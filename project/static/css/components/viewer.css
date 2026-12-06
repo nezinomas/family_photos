@@ -12,10 +12,8 @@ html.js .viewer-open {
   flex: none;
 }
 
-/* On a tile and on the photo page's print: a small icon in the corner, its words for
-   screen readers. A computer shows it only while the pointer is on the photo or the
-   keyboard is in it; a phone, which has no hover, shows it faint. The button is a 44 px
-   target either way. */
+/* A corner icon on a tile and the photo's print: shown on hover or focus, faint on a
+   phone (no hover); a 44 px target, its words for screen readers. */
 html.js .viewer-corner {
   position: absolute;
   top: 0;

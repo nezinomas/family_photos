@@ -51,9 +51,8 @@
   margin: 0 0 0 auto;
 }
 
-/* Upload photos: an accent link beside the site's name; on a phone a labelled pill
-   floating at the bottom right, above the photos, within reach of the thumb. The
-   page's bottom padding keeps it off the last row of prints. */
+/* Upload: a link beside the site's name; on a phone a pill floating at the bottom
+   right, in reach of the thumb (the page's bottom padding keeps it off the prints). */
 .site-upload {
   display: inline-flex;
   gap: 0.35rem;

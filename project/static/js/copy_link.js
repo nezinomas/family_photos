@@ -1,6 +1,5 @@
-// Copies an invite or login link with one press and says so on the button for a
-// moment. Where the clipboard is refused, the link is selected and the button asks
-// for Ctrl+C instead.
+// Copies a link with one press and says so on the button; where the clipboard is
+// refused, the link is selected and the button asks for Ctrl+C.
 document.querySelectorAll("[data-copy]").forEach((box) => {
   const field = box.querySelector("input");
   const button = box.querySelector("[data-copy-button]");

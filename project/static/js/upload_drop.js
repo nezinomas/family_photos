@@ -1,12 +1,5 @@
-// The upload page's drop zone: files dropped anywhere on the page or chosen with
-// "Choose files" gather in one list, paired by name as the server pairs them
-// (services/upload_pairing.py): name_front.jpg and name_back.jpg are one photo, a
-// file with neither word a front alone. Each photo shows its sides as thumbnails,
-// and what the server would refuse by name, size or count says so before anything
-// is sent; whether a file is a photo at all only the server tells, from its
-// content. The list is put back into the file input, so the form sends exactly
-// what is shown. Without this script, or in a browser that cannot set a file
-// input's files, the input stays a plain multiple chooser and the server pairs.
+// Drop zone: files gather in one list, paired by name as services/upload_pairing.py
+// pairs them, checked before sending, and put back into the input (else a plain chooser).
 document.querySelectorAll("[data-drop]").forEach((drop) => {
   const form = drop.closest("form");
   const input = drop.querySelector("[data-drop-input]");

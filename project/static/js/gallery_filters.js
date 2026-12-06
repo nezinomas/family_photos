@@ -1,7 +1,5 @@
-// On a phone the filters fold behind one "Filtrai" button, so the photos come
-// first (filters.css folds them before the first paint); this opens and closes
-// them. It also brings the chosen decade's chip into view in the strip, which
-// scrolls sideways on a phone.
+// Opens and closes the phone's folded filters (filters.css folds them before paint)
+// and scrolls the chosen decade's chip into view in the sideways strip.
 (() => {
   const toggle = document.querySelector(".filters-toggle");
   const form = document.getElementById("filters");

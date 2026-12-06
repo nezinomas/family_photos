@@ -1,7 +1,6 @@
 #!/bin/sh
-# Reads `git diff --numstat` lines (added, deleted, path; "-" counts mean a binary file)
-# and prints the paths that are family data (plan photos-v1 P16); fails when any.
-# The repository is public, and a pushed file stays in its history.
+# Reads `git diff --numstat` lines ("-" counts: binary) and prints the family-data
+# paths (plan P16), failing when any: the repository is public.
 rows=$(cat)
 site='^project/static/'
 built='\.mo$'   # compiled translations, made from the .po beside them

@@ -1,6 +1,5 @@
-/* The contact sheet: prints in their own proportions with a paper border, in one
-   list that grows as it scrolls. A decade's heading is an item of that list on a
-   row of its own, and stays at the top until the next heading covers it. */
+/* The contact sheet: prints in their own proportions in one growing list; a decade's
+   heading is a row of its own that sticks until the next one covers it. */
 .gallery-bar {
   display: flex;
   flex-wrap: wrap;
@@ -23,9 +22,8 @@
   font-weight: 500;
 }
 
-/* The decades, each a link that shows only it: at 1500 a column at the right of the
-   prints that stays in view; on a phone a strip across the top that scrolls sideways
-   and stays above the prints. */
+/* The decade links: a column right of the prints on a wide screen; on a phone a
+   sideways strip that stays above them. */
 .gallery-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -348,9 +348,8 @@
   font-style: italic;
 }
 
-/* Text on the left; edit and delete as small icons on the right, centred on the
-   comment. Quiet on purpose, so they are not pressed by accident, but each keeps a
-   40 px target and a gap so one is not pressed for the other. */
+/* Text left; edit and delete as quiet icons right, so not pressed by accident, each
+   a 40 px target with a gap between. */
 .comment:has(.comment__actions) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

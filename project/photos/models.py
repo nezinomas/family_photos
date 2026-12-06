@@ -26,10 +26,8 @@ class NameQuerySet(models.QuerySet):
             return self.get(same)
 
 
-# A name is unique in the column. The database's collation,
-# utf8mb4_uca1400_lithuanian_as_ci, makes "ona" and "Ona" one name and keeps
-# "Vytas" and "Vitas" two (utf8mb4_lithuanian_ci would merge them). MariaDB cannot
-# build a Lower(name) constraint.
+# Unique under utf8mb4_uca1400_lithuanian_as_ci: "ona" and "Ona" are one name,
+# "Vytas" and "Vitas" two (MariaDB cannot build a Lower(name) constraint).
 class Person(models.Model):
     name = models.CharField(_("Name"), max_length=120, unique=True)
 

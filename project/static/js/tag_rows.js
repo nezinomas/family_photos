@@ -1,6 +1,5 @@
-// The person rows on the photo form: "Add a person" copies the blank row, "Remove"
-// drops a row. The rows are numbered from 0 again each time and TOTAL_FORMS follows,
-// so the formset reads them as typed; a row gone from the form is a tag gone.
+// Adds and removes the photo form's rows, renumbering them from 0 with TOTAL_FORMS,
+// so the formset reads them as typed; a row gone is a tag gone.
 document.querySelectorAll("[data-tag-rows]").forEach((fieldset) => {
   const list = fieldset.querySelector("[data-tag-list]");
   const blank = fieldset.querySelector("[data-tag-blank]");

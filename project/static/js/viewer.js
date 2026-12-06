@@ -1,7 +1,5 @@
-// The full-screen viewer: every photo of the gallery's current filter, one after
-// another. The list comes once from photos:viewer; only the shown photo and its two
-// neighbours are loaded. Opening adds one history entry (?rodyti=NNNN), so the
-// phone's Back closes it; popstate is the one place a pushed viewer closes.
+// Full-screen viewer over the gallery's filter: loads the shown photo and two neighbours;
+// opening pushes ?rodyti=NNNN, so Back closes it (popstate is the one place it closes).
 (() => {
   const dialog = document.querySelector("[data-viewer]");
   if (!dialog) return;
