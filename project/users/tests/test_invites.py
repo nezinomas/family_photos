@@ -1,7 +1,10 @@
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -169,3 +172,17 @@ def test_an_open_invite_link_has_a_copy_button(staff_client):
     assert "Kopijuoti" in page
     assert "Nukopijuota" in page
     assert "js/copy_link.js" in page
+
+
+def test_invites_queries_do_not_grow_with_invites(staff_client):
+    def count(invites: int) -> int:
+        for _ in range(invites):
+            creator = UserFactory(username=f"admin {uuid4()}", is_staff=True)
+            joined = UserFactory(username=f"narys {uuid4()}")
+            InviteFactory(created_by=creator, accepted_by=joined)
+            InviteFactory(created_by=creator)
+        with CaptureQueriesContext(connection) as queries:
+            staff_client.get(reverse("users:invites"))
+        return len(queries)
+
+    assert count(2) == count(4)

@@ -1,12 +1,16 @@
 import re
 from datetime import datetime, timezone
+from uuid import uuid4
 
 import pytest
+from django.db import connection
 from django.http import QueryDict
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from ...users.tests.factories import UserFactory
 from ..forms import PhotoForm
-from ..models import Comment, Person, Photo, Place, Tag
+from ..models import Collection, Comment, Person, Photo, Place, Tag
 from .factories import (
     CommentFactory,
     PersonFactory,
@@ -481,3 +485,20 @@ def test_a_changed_comment_returns_to_where_the_photo_was_opened(member_client, 
     response = member_client.post(url, {"text": "Čia senelis"})
 
     assert response.url == "/nuotrauka/12/?next=%2Fasmuo%2F3%2F#komentarai"
+
+
+def test_photo_page_queries_do_not_grow_with_tags_comments_collections(
+    member_client,
+):
+    photo = PhotoFactory(number=12)
+
+    def count(each: int) -> int:
+        for _ in range(each):
+            TagFactory(photo=photo, person__name=f"P {uuid4()}")
+            CommentFactory(photo=photo, author=UserFactory(username=f"n{uuid4()}"))
+            photo.collections.add(*Collection.objects.named([f"R {uuid4()}"]))
+        with CaptureQueriesContext(connection) as queries:
+            member_client.get(reverse("photos:photo", args=[12]))
+        return len(queries)
+
+    assert count(2) == count(4)

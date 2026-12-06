@@ -256,3 +256,14 @@ def test_batch_page_queries_do_not_grow_with_photos(staff_client):
         return len(queries)
 
     assert count(2) == count(4)
+
+
+def test_review_queries_do_not_grow_with_batches(staff_client):
+    def count(batches: int) -> int:
+        for _ in range(batches):
+            PhotoFactory.create_batch(2, batch=BatchFactory())
+        with CaptureQueriesContext(connection) as queries:
+            staff_client.get(reverse("photos:review"))
+        return len(queries)
+
+    assert count(2) == count(4)
