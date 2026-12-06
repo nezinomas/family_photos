@@ -15,12 +15,12 @@ PROJECT_APPS = [
 AUTH_USER_MODEL = "users.User"
 
 
-BASE_DIR = Path(__file__).absolute()
-PROJECT_ROOT = BASE_DIR.parent.parent.parent.parent
-SITE_ROOT = BASE_DIR.parent.parent.parent
+# the repository, and the project/ folder in it
+PROJECT_ROOT = Path(__file__).absolute().parents[3]
+SITE_ROOT = PROJECT_ROOT / "project"
 
 
-# Take environment variables from .conf file
+# the machine's own settings and secrets, outside git
 with open(PROJECT_ROOT / ".conf", "rb") as f:
     conf = tomllib.load(f)
 

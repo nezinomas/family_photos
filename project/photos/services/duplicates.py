@@ -10,21 +10,25 @@ flag alone.
 import itertools
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 from django.conf import settings
 from PIL import Image
 
 from ..models import Photo
 
+# the grey grid a front shrinks to: one more column than compared pairs in a row
+COLUMNS, ROWS = 9, 8
+
 
 def difference_hash(img: Image.Image) -> str:
-    grey = img.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+    grey = img.convert("L").resize((COLUMNS, ROWS), Image.Resampling.LANCZOS)
     pixels = grey.tobytes()
     bits = 0
-    for row in range(8):
-        for col in range(8):
-            left = pixels[row * 9 + col]
-            bits = bits << 1 | (left > pixels[row * 9 + col + 1])
+    for row in range(ROWS):
+        for col in range(COLUMNS - 1):
+            left = pixels[row * COLUMNS + col]
+            bits = bits << 1 | (left > pixels[row * COLUMNS + col + 1])
     return f"{bits:016x}"
 
 
@@ -95,12 +99,17 @@ def closest(front_hash: str, others: Iterable[tuple[int, str]]) -> list[int]:
     return FrontIndex(others).like(front_hash)
 
 
-def lookalikes(photo: Photo) -> list[int]:
-    """Shown photos that look like this one, in one query."""
-    others = (
-        Photo.objects.not_hidden()
-        .exclude(pk=photo.pk)
-        .exclude(front_hash="")
-        .values_list("number", "front_hash")
-    )
-    return closest(photo.front_hash, others) if photo.front_hash else []
+@dataclass
+class Lookalikes:
+    """Numbers of the photos not hidden that look like this one, closest first,
+    in one query."""
+
+    @classmethod
+    def run(cls, photo: Photo) -> list[int]:
+        others = (
+            Photo.objects.not_hidden()
+            .exclude(pk=photo.pk)
+            .exclude(front_hash="")
+            .values_list("number", "front_hash")
+        )
+        return closest(photo.front_hash, others)

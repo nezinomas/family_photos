@@ -11,10 +11,10 @@ import io
 import struct
 
 from django.conf import settings
-from PIL import Image, ImageOps
+from PIL import Image
 from pillow_heif import register_heif_opener
 
-from .images import Derived, derive
+from .images import Derived, derive, upright_rgb
 
 register_heif_opener()
 
@@ -42,6 +42,10 @@ MAX_EXIF = 0xFFFF - 2
 START = b"\xff\xd8"
 END = b"\xff\xd9"
 SCAN = 0xDA
+APP1 = 0xE1
+# markers with no length after them: the restarts inside a scan, and TEM
+RESTARTS = range(0xD0, 0xD8)
+TEM = 0x01
 # APPn segments kept: JFIF, the colour profile and Adobe's colour transform. XMP,
 # IPTC, a phone's multi-picture index and maker blocks can carry a location.
 KEPT_APPS = ((0xE0, b"JFIF\0"), (0xE2, b"ICC_PROFILE\0"), (0xEE, b"Adobe"))
@@ -101,7 +105,7 @@ def jpeg_without_location(data: bytes) -> bytes:
         if marker == END[1]:
             out.append(END)
             return b"".join(out)
-        if 0xD0 <= marker <= 0xD7 or marker == 0x01:
+        if marker in RESTARTS or marker == TEM:
             out.append(data[at : at + 2])
             at += 2
             continue
@@ -114,7 +118,7 @@ def jpeg_without_location(data: bytes) -> bytes:
             stop = _scan_end(data, at)
             out.append(segment + data[at:stop])
             at = stop
-        elif marker == 0xE1 and segment[4:10] == b"Exif\0\0":
+        elif marker == APP1 and segment[4:10] == b"Exif\0\0":
             out.append(_exif_without_gps(segment[10:]))
         elif marker in IMAGE_MARKERS or any(
             marker == m and segment[4:].startswith(p) for m, p in KEPT_APPS
@@ -128,7 +132,7 @@ def _scan_end(data: bytes, at: int) -> int:
     while True:
         at = data.index(b"\xff", at)
         following = data[at + 1]
-        if following == 0x00 or 0xD0 <= following <= 0xD7:
+        if following == 0x00 or following in RESTARTS:
             at += 2
         else:
             return at
@@ -144,7 +148,7 @@ def _exif_without_gps(tiff: bytes) -> bytes:
         payload = exif_without_names(exif)
     except Exception:  # a maker's odd EXIF is not worth a refusal
         return b""
-    return b"\xff\xe1" + (len(payload) + 2).to_bytes(2, "big") + payload
+    return bytes([0xFF, APP1]) + (len(payload) + 2).to_bytes(2, "big") + payload
 
 
 def exif_without_names(exif: Image.Exif) -> bytes:
@@ -172,10 +176,10 @@ def _heic_as_jpeg(data: bytes) -> bytes:
     with Image.open(io.BytesIO(data)) as img:
         img.load()
         icc = img.info.get("icc_profile")
-        upright = ImageOps.exif_transpose(img)
+        upright = upright_rgb(img)
         exif = exif_without_names(upright.getexif())
         out = io.BytesIO()
-        upright.convert("RGB").save(
+        upright.save(
             out,
             "JPEG",
             quality=settings.HEIC_QUALITY,

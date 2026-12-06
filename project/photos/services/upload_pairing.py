@@ -57,7 +57,7 @@ class FilePairing:
 
 def _side(name: str) -> tuple[str, str]:
     """The name shared by a photo's sides, and which side this file is."""
-    stem = name.rsplit(".", 1)[0] if "." in name else name
+    stem = name.rsplit(".", 1)[0]
     stem = unicodedata.normalize("NFC", stem).casefold()
     if match := SIDE.match(stem):
         return match[1] or "", match[2]

@@ -114,8 +114,8 @@ class PhotoModelService:
         photos = self.objects.filter(number__in=numbers).only(
             "number", "front_thumb", "back_thumb"
         )
-        place = {number: i for i, number in enumerate(numbers)}
-        return sorted(photos, key=lambda photo: place[photo.number])
+        position = {number: i for i, number in enumerate(numbers)}
+        return sorted(photos, key=lambda photo: position[photo.number])
 
     def of_person(self, person: Person) -> QuerySet:
         """The photos this person is tagged on, as tiles in the gallery's order."""

@@ -10,7 +10,7 @@ from ..models import Photo, Revision, Tag
 from .photo_details import PhotoDetails, PhotoDetailsSave, Seen
 
 
-def snapshots(photos: QuerySet) -> dict[int, dict]:
+def _snapshots(photos: QuerySet) -> dict[int, dict]:
     """Each photo's details as a revision keeps them, in a fixed number of queries."""
     rows = photos.select_related("place").prefetch_related(
         Prefetch("tags", queryset=Tag.objects.select_related("person")),
@@ -56,7 +56,7 @@ class RevisionRecord:
         with transaction.atomic():
             # locked, so two first edits at once do not both write a baseline
             ids = list(photos.select_for_update().values_list("pk", flat=True))
-            before = snapshots(Photo.objects.filter(pk__in=ids))
+            before = _snapshots(Photo.objects.filter(pk__in=ids))
             record = cls(author, before, [], always)
             record._write_baselines()
             yield
@@ -77,7 +77,7 @@ class RevisionRecord:
         )
 
     def _write(self) -> None:
-        after = snapshots(Photo.objects.filter(pk__in=self.before))
+        after = _snapshots(Photo.objects.filter(pk__in=self.before))
         changed = {
             pk
             for pk, details in self.before.items()

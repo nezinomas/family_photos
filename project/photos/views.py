@@ -36,7 +36,7 @@ from .query import NEWEST, ORDER, UPLOADED
 from .services.archive_unpack import UploadError
 from .services.archive_upload import ArchiveUpload
 from .services.details_edit import PhotoDetailsEdit
-from .services.duplicates import lookalikes
+from .services.duplicates import Lookalikes
 from .services.gallery import (
     GalleryPage,
     NothingToAppendError,
@@ -158,13 +158,15 @@ class PhotoPage(GenericModelView):
         newest = self.request.GET.get(ORDER) == NEWEST
         photos = PhotoModelService(self.request.user)
         previous, following = photos.neighbours(self.object, newest)
+        staff = self.request.user.is_staff
         return super().get_context_data(
             comments=CommentModelService.on(self.object),
             previous=previous,
             next=following,
             keep_previous=keep_toward(self.request, previous, newest),
             keep_next=keep_toward(self.request, following, newest),
-            lookalikes=lookalikes(self.object) if self.request.user.is_staff else [],
+            # read only for administrators, the only ones shown them
+            lookalikes=Lookalikes.run(self.object) if staff else [],
             my_tag=TagModelService(self.request.user).own_on(self.object),
             close=return_to(self.request) or reverse("photos:gallery"),
             keep=keep(self.request),
@@ -315,7 +317,7 @@ class PhotoMergeView(StaffOnlyMixin, GenericModelView):
 
     def get(self, request: HttpRequest, number: int) -> HttpResponse:
         self.object = self.get_object()
-        like = lookalikes(self.object)
+        like = Lookalikes.run(self.object)
         # the closest lookalike offered first
         offered = {"kept": like[0]} if like else {}
         form = PhotoMergeForm(photo=self.object, initial=offered)
@@ -325,7 +327,7 @@ class PhotoMergeView(StaffOnlyMixin, GenericModelView):
         self.object = self.get_object()
         form = PhotoMergeForm(request.POST, photo=self.object)
         if not form.is_valid():
-            response = self._render(form, lookalikes(self.object))
+            response = self._render(form, Lookalikes.run(self.object))
             response.status_code = 400
             return response
         kept = form.cleaned_data["kept"]

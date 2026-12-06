@@ -7,7 +7,7 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from ..models import Invite, User
-from .login_links import drop_login_links
+from .login_links import LoginLinkDrop
 
 
 class MemberChangeRefusedError(Exception):
@@ -25,7 +25,7 @@ class MemberPromotion:
             member.save(update_fields=["is_staff"])
             # a link made while they were a member must not log anyone in as an
             # administrator (none is made for one)
-            drop_login_links(member)
+            LoginLinkDrop.run(member)
 
 
 @dataclass
@@ -58,7 +58,7 @@ class MemberDeactivation:
             Invite.objects.filter(
                 created_by=member, accepted_by=None, revoked_at=None
             ).update(revoked_at=now)
-            drop_login_links(member)
+            LoginLinkDrop.run(member)
 
 
 @dataclass
