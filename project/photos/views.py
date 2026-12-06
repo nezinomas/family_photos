@@ -36,6 +36,7 @@ from .services.gallery import (
     ViewerPhotos,
 )
 from .services.media_access import MediaAccess
+from .services.member_upload import MemberUpload
 from .services.model_services import (
     BatchModelService,
     CommentModelService,
@@ -44,14 +45,13 @@ from .services.model_services import (
     RevisionModelService,
     TagModelService,
 )
-from .services.person_link import LinkRefusedError, PersonLink
+from .services.person_claim import ClaimRefusedError, PersonClaim
 from .services.person_merge import PersonMerge
 from .services.photo_upload import MAX_BYTES
 from .services.publishing import BatchPublication, PhotoVisibility
 from .services.revisions import RevisionRecord, RevisionRestore
 from .services.tag_removal import TagRemoval
 from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE
-from .services.upload_set import UploadSet
 
 MEDIA_MAX_AGE = 24 * 60 * 60
 # the full-size sides are only linked to download; the copies show in the page
@@ -121,7 +121,7 @@ class Upload(GenericView):
             return self.render_to_response(self.get_context_data(form=form))
 
         data = form.cleaned_data
-        uploaded = UploadSet.run(data["photos"], data["phone"], request.user)
+        uploaded = MemberUpload.run(data["photos"], data["phone"], request.user)
         for text in uploaded.warnings:
             messages.warning(request, text)
         photos = uploaded.photos
@@ -351,7 +351,7 @@ class PersonPage(GenericModelView):
         return self.render_to_response(context)
 
 
-class PersonClaim(GenericModelView):
+class PersonClaimView(GenericModelView):
     """ "This is me": a member links themselves to a person, or undoes it."""
 
     def get_queryset(self):
@@ -360,8 +360,8 @@ class PersonClaim(GenericModelView):
     def post(self, request, pk):
         person = self.get_object()
         try:
-            PersonLink.run(request.user, person, undo="undo" in request.POST)
-        except LinkRefusedError:
+            PersonClaim.run(request.user, person, undo="undo" in request.POST)
+        except ClaimRefusedError:
             raise PermissionDenied from None
         return redirect("photos:person", pk=person.pk)
 

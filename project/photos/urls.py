@@ -40,7 +40,7 @@ urlpatterns = [
     ),
     path("zyma/<int:pk>/salinti/", views.TagRemove.as_view(), name="tag_remove"),
     path("asmuo/<int:pk>/", views.PersonPage.as_view(), name="person"),
-    path("asmuo/<int:pk>/tai-as/", views.PersonClaim.as_view(), name="person_me"),
+    path("asmuo/<int:pk>/tai-as/", views.PersonClaimView.as_view(), name="person_me"),
     path(
         "asmuo/<int:pk>/sujungti/",
         views.PersonMergeView.as_view(),

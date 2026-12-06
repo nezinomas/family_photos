@@ -12,7 +12,7 @@ from .photo_upload import PhotoUpload
 
 
 @dataclass
-class UploadSet:
+class MemberUpload:
     """The photos a member uploads at once, all or none, and a warning for each
     that looks like a photo the member may already see."""
 
@@ -25,7 +25,7 @@ class UploadSet:
         pairs: list[tuple[Derived, Derived | None]],
         phone: bool,
         user: User,
-    ) -> "UploadSet":
+    ) -> "MemberUpload":
         # all or none: a failure on the third photo leaves no first two to upload again
         with transaction.atomic():
             photos = [PhotoUpload.run(front, back, phone) for front, back in pairs]
