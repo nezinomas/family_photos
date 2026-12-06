@@ -198,6 +198,8 @@ def test_the_manifest_year_and_notes_come_in(tmp_path):
         ("1950–1955", (1950, "about", "")),
         ("1950-ieji", (1950, "decade", "")),
         ("1830", (None, "exact", "Metai iš skenavimo: 1830")),
+        # a year after this one
+        (str(THIS_YEAR + 1), (None, "exact", f"Metai iš skenavimo: {THIS_YEAR + 1}")),
         ("prieš karą", (None, "exact", "Metai iš skenavimo: prieš karą")),
     ],
 )
@@ -562,10 +564,6 @@ def test_an_import_reads_the_batches_the_same_times_for_2_rows_as_for_6(tmp_path
         )
 
     assert batch_queries([1, 2]) == batch_queries(list(range(3, 9)))
-
-
-def test_a_year_after_this_one_is_kept_as_a_note():
-    assert parse_year("2027", 2026) == (None, "exact", "Metai iš skenavimo: 2027")
 
 
 def test_a_lone_photo_that_fails_leaves_no_batch(tmp_path, monkeypatch):

@@ -5,12 +5,13 @@ from django.core.exceptions import ImproperlyConfigured
 from ..options import OPTIONS, read_options
 
 
-def test_a_key_left_out_takes_its_default():
-    assert read_options({})["photo_max_mb"] == 7
-
-
-def test_a_given_key_wins():
-    assert read_options({"photo_max_mb": 12})["photo_max_mb"] == 12
+@pytest.mark.parametrize(
+    ("given", "read"),
+    [({}, 7), ({"photo_max_mb": 12}, 12)],
+    ids=["left out takes its default", "given wins"],
+)
+def test_a_key(given, read):
+    assert read_options(given)["photo_max_mb"] == read
 
 
 def test_every_option_comes_back():

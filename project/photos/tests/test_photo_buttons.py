@@ -21,14 +21,25 @@ def photo_page(client, number=12) -> str:
     return get(client, reverse("photos:photo", args=[number]))
 
 
-def test_the_photo_page_has_one_way_back_and_no_close_icon(member_client):
+@pytest.mark.parametrize(
+    "view", ["photo", "photo_edit", "comment_edit", "comment_delete"]
+)
+def test_each_photo_page_has_one_way_back_and_no_close_icon(
+    member_client, member, view
+):
+    comment = CommentFactory(photo=PhotoFactory(number=12), author=member)
+    arg = comment.pk if view.startswith("comment") else 12
+
+    content = get(member_client, reverse(f"photos:{view}", args=[arg]))
+
+    back = content.count('class="button button--quiet back"')
+    assert ('class="close"' in content, back) == (False, 1)
+
+
+def test_the_photo_page_leads_back_not_to_all_photos(member_client):
     PhotoFactory(number=12)
 
-    content = photo_page(member_client)
-
-    assert 'class="close"' not in content
-    assert "Visos nuotraukos" not in content
-    assert content.count('class="button button--quiet back"') == 1
+    assert "Visos nuotraukos" not in photo_page(member_client)
 
 
 def test_the_steps_sit_under_the_photo_at_full_size(member_client):
@@ -150,25 +161,13 @@ def test_the_confirmation_of_anothers_tag_answers_403(member_client, member):
     assert response.status_code == 403
 
 
-def test_the_edit_page_has_one_way_back_and_an_actions_row(member_client):
+def test_the_edit_page_has_an_actions_row(member_client):
     PhotoFactory(number=12)
 
     content = get(member_client, reverse("photos:photo_edit", args=[12]))
 
-    assert 'class="close"' not in content
-    assert content.count('class="button button--quiet back"') == 1
     assert re.search(
         r'<p class="form-actions">\s*<button class="button" type="submit">Išsaugoti'
         r'</button>\s*<a class="button button--quiet" href="/nuotrauka/12/">Atšaukti',
         content,
     )
-
-
-@pytest.mark.parametrize("view", ["comment_edit", "comment_delete"])
-def test_the_comment_pages_have_the_same_way_back(member_client, member, view):
-    comment = CommentFactory(photo=PhotoFactory(number=12), author=member)
-
-    content = get(member_client, reverse(f"photos:{view}", args=[comment.pk]))
-
-    assert 'class="close"' not in content
-    assert content.count('class="button button--quiet back"') == 1

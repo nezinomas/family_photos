@@ -41,20 +41,37 @@ def test_createadmin_prints_a_login_link_from_the_site_url(settings):
     assert client.session["_auth_user_id"] == str(User.objects.get().pk)
 
 
-def test_createadmin_refuses_when_a_user_exists():
+def nobody():
+    pass
+
+
+def a_member():
     UserFactory(username="jonas")
 
-    with pytest.raises(CommandError, match="A user already exists"):
-        run("ona")
 
-    assert list(User.objects.values_list("username", flat=True)) == ["jonas"]
+def an_administrator_with_a_password():
+    run("ona")
+    user = User.objects.get()
+    user.set_password("Senas-Albumas-1955")
+    user.save()
 
 
-def test_createadmin_refuses_an_invalid_username():
-    with pytest.raises(CommandError, match="Įveskite korektišką vartotojo vardą"):
-        run("ona jonaitė!")
+@pytest.mark.parametrize(
+    ("before", "username", "refusal"),
+    [
+        (a_member, "ona", "A user already exists"),
+        (an_administrator_with_a_password, "ona", "A user already exists"),
+        (nobody, "ona jonaitė!", "Įveskite korektišką vartotojo vardą"),
+    ],
+)
+def test_createadmin_refuses_and_changes_no_one(before, username, refusal):
+    before()
+    users = list(User.objects.values_list("username", "password"))
 
-    assert not User.objects.exists()
+    with pytest.raises(CommandError, match=refusal):
+        run(username)
+
+    assert list(User.objects.values_list("username", "password")) == users
 
 
 def test_createadmin_prints_a_new_link_until_the_password_is_set():
@@ -64,13 +81,3 @@ def test_createadmin_prints_a_new_link_until_the_password_is_set():
 
     assert first != second
     assert User.objects.count() == 1
-
-
-def test_createadmin_refuses_once_the_administrator_has_a_password():
-    run("ona")
-    user = User.objects.get()
-    user.set_password("Senas-Albumas-1955")
-    user.save()
-
-    with pytest.raises(CommandError, match="A user already exists"):
-        run("ona")
