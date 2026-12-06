@@ -23,11 +23,22 @@ with open(PROJECT_ROOT / ".conf", "rb") as f:
 
     ENV = toml["django"]
     DB = toml["database"]
+    EMAIL = toml.get("email", {})
+    SITE = toml.get("site", {})
 
 
 LOGOUT_REDIRECT_URL = "users:login"
 LOGIN_REDIRECT_URL = "photos:gallery"
 LOGIN_URL = "users:login"
+
+
+# Where no request exists (createadmin, send_digest) links start here.
+SITE_URL = SITE.get("url", "http://localhost:8000")
+
+
+# Development prints mail to the console; production sends it over SMTP from [email].
+MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
+DEFAULT_FROM_EMAIL = EMAIL.get("from", "webmaster@localhost")
 
 
 # Media is never served by the web server directly: every file goes through
@@ -138,6 +149,9 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # An invite link works this many days after it is made.
 INVITE_VALID_DAYS = 7
+
+# A login link made on the Members page works once, this many days after it is made.
+LOGIN_LINK_VALID_DAYS = 7
 
 # The largest archive zip the review page takes (bigger ones: import_archive).
 ARCHIVE_UPLOAD_MAX_BYTES = 2 * 1024 * 1024 * 1024

@@ -4,6 +4,9 @@ from .base import *
 
 DEBUG = False
 
+MAILERS = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}
+SITE_URL = "http://testserver"
+
 TEMPLATES[0]["OPTIONS"]["debug"] = False
 
 DATABASES = {
