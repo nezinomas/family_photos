@@ -1,13 +1,21 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
 from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from hypothesis import example, given
+from hypothesis import strategies as st
 from PIL import Image
 
-from ..models import Batch, Comment, Photo
-from ..services.archive_import import ArchiveError, ArchiveImport, parse_year
+from ..models import Batch, Comment, Photo, year_label
+from ..services.archive_import import (
+    FIRST_PHOTO_YEAR,
+    ArchiveError,
+    ArchiveImport,
+    parse_year,
+)
 from . import archive
 from .factories import CommentFactory, PersonFactory, PhotoFactory
 
@@ -151,9 +159,9 @@ def test_the_manifest_year_and_notes_come_in(tmp_path):
     ArchiveImport.run(root)
 
     photo = Photo.objects.get()
-    assert (photo.year, photo.year_approximate, photo.notes) == (
+    assert (photo.year, photo.year_precision, photo.notes) == (
         1955,
-        True,
+        "about",
         "Vestuvės Kaune",
     )
 
@@ -161,21 +169,63 @@ def test_the_manifest_year_and_notes_come_in(tmp_path):
 @pytest.mark.parametrize(
     "text, expected",
     [
-        ("", (None, False, "")),
-        ("1955", (1955, False, "")),
-        (" 1955 ", (1955, False, "")),
-        ("apie 1955", (1955, True, "")),
-        ("~1955", (1955, True, "")),
-        ("c. 1955", (1955, True, "")),
-        ("1950-1955", (1950, True, "")),
-        ("1950–1955", (1950, True, "")),
-        ("1950-ieji", (1950, True, "")),
-        ("1830", (None, False, "Metai iš skenavimo: 1830")),
-        ("prieš karą", (None, False, "Metai iš skenavimo: prieš karą")),
+        ("", (None, "exact", "")),
+        ("1955", (1955, "exact", "")),
+        (" 1955 ", (1955, "exact", "")),
+        ("apie 1955", (1955, "about", "")),
+        ("~1955", (1955, "about", "")),
+        ("c. 1955", (1955, "about", "")),
+        ("1950-1955", (1950, "about", "")),
+        ("1950–1955", (1950, "about", "")),
+        ("1950-ieji", (1950, "decade", "")),
+        ("1830", (None, "exact", "Metai iš skenavimo: 1830")),
+        ("prieš karą", (None, "exact", "Metai iš skenavimo: prieš karą")),
     ],
 )
 def test_parse_year(text, expected):
     assert parse_year(text) == expected
+
+
+@st.composite
+def dated(draw) -> tuple[int, str]:
+    precision = draw(st.sampled_from(Photo.YearPrecision.values))
+    year = draw(st.integers(FIRST_PHOTO_YEAR, date.today().year))
+    if precision == Photo.YearPrecision.DECADE:
+        year = max(year // 10 * 10, 1840)
+    return year, precision
+
+
+@given(dated())
+@example((FIRST_PHOTO_YEAR, "about"))
+@example((1840, "decade"))
+def test_every_year_reads_back_from_its_label(year_and_precision):
+    year, precision = year_and_precision
+
+    assert parse_year(year_label(year, precision)) == (year, precision, "")
+
+
+@given(dated().map(lambda dated: year_label(*dated)))
+@example("1955")
+@example(" 1955 ")
+@example("apie 1955")
+@example("~1955")
+@example("c. 1955")
+@example("1950-1955")
+@example("1950–1955")
+@example("1950-ieji")
+def test_a_year_as_typed_reads_the_same_from_its_label(text):
+    year, precision, _ = parse_year(text)
+
+    assert parse_year(year_label(year, precision)) == (year, precision, "")
+
+
+def test_a_year_in_the_notes_is_not_the_photos_year(tmp_path):
+    rows = [archive.row(1, year="", notes="Užrašas: Kaunas, 1955 m.")]
+    root = archive.build(tmp_path / "a", rows)
+
+    ArchiveImport.run(root)
+
+    assert Photo.objects.get().year is None
 
 
 def test_the_command_prints_what_it_did(tmp_path, capsys):

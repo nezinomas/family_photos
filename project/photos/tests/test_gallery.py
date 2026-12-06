@@ -5,6 +5,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from .. import views
 from .factories import PersonFactory, PhotoFactory, PlaceFactory
 
 pytestmark = pytest.mark.django_db
@@ -134,16 +135,53 @@ def test_photos_are_grouped_by_decade_undated_last(member_client):
     PhotoFactory(number=3, year=1955)
 
     content = member_client.get(reverse("photos:gallery")).content.decode()
-    headings = re.findall(r'<h2 class="decade__title">([^<]+)</h2>', content)
+    headings = re.findall(r'<h2 class="decade__title">([^<]+)<', content)
 
     assert shown(member_client.get(reverse("photos:gallery"))) == [3, 2, 1]
-    assert headings == ["1950", "1960", "Be datos"]
+    assert [heading.strip() for heading in headings] == ["1950", "1960", "Be metų"]
+
+
+def test_the_undated_group_counts_all_its_photos(member_client, monkeypatch):
+    monkeypatch.setattr(views, "PAGE_SIZE", 2)
+    for number in (1, 2, 3):
+        PhotoFactory(number=number, year=None)
+    PhotoFactory(number=4, year=1955)
+
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+
+    assert re.search(
+        r'<h2 class="decade__title">Be metų <span class="decade__count">3</span></h2>',
+        content,
+    )
+    assert content.count("decade__count") == 1
+
+
+@pytest.mark.parametrize(
+    "year, precision, place, caption",
+    [
+        (1965, "about", "Kaunas", "apie 1965 · Kaunas"),
+        (1960, "decade", None, "1960-ieji"),
+        (None, "exact", "Kaunas", "Kaunas"),
+        (None, "exact", None, "0004"),
+    ],
+)
+def test_a_caption_is_year_and_place(member_client, year, precision, place, caption):
+    PhotoFactory(
+        number=4,
+        year=year,
+        year_precision=precision,
+        place=PlaceFactory(name=place) if place else None,
+    )
+
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+
+    assert re.search(rf'<span class="tile__caption">{caption}</span>', content)
 
 
 def test_decade_groups_do_not_add_queries(member_client):
     def count(years: list) -> int:
         for year in years:
-            PhotoFactory(year=year)
+            PhotoFactory(year=year, place=PlaceFactory(name=f"Vieta {year}"))
         with CaptureQueriesContext(connection) as queries:
             member_client.get(reverse("photos:gallery"))
         return len(queries)

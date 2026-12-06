@@ -47,7 +47,8 @@ TILE_FIELDS = (
     "web_width",
     "web_height",
     "year",
-    "year_approximate",
+    "year_precision",
+    "place__name",
 )
 
 
@@ -57,7 +58,10 @@ class Gallery(GenericView):
     def get(self, request):
         visible = Photo.objects.visible_to(request.user)
         filters = GalleryFilterForm(request.GET)
-        photos = filters.filter(visible).only(*TILE_FIELDS).order_by(*GALLERY_ORDER)
+        filtered = filters.filter(visible)
+        photos = (
+            filtered.select_related("place").only(*TILE_FIELDS).order_by(*GALLERY_ORDER)
+        )
         page = Paginator(photos, PAGE_SIZE).get_page(request.GET.get("page"))
         query = request.GET.copy()
         query.pop("page", None)
@@ -67,6 +71,7 @@ class Gallery(GenericView):
             filters=filters,
             decades=_decades(visible),
             undated=UNDATED,
+            undated_count=filtered.filter(year__isnull=True).count(),
             eager_tiles=EAGER_TILES,
             people=Person.objects.filter(photos__in=visible).distinct(),
             places=Place.objects.filter(photos__in=visible).distinct(),
@@ -184,6 +189,7 @@ class PersonPage(GenericModelView):
         photos = (
             Photo.objects.visible_to(request.user)
             .filter(tags__person=self.object)
+            .select_related("place")
             .only(*TILE_FIELDS)
             .order_by(*GALLERY_ORDER)
         )

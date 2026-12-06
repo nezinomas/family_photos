@@ -3,6 +3,6 @@
         <span class="tile__print">
           <img class="tile__image" src="{{ photo.cover_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async"{% if forloop.first %} fetchpriority="high"{% elif forloop.counter > eager_tiles %} loading="lazy"{% endif %} alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
         </span>
-        <span class="tile__caption">{{ photo.label }} · {{ photo.year_label }}</span>
+        <span class="tile__caption">{{ photo.caption }}</span>
       </a>
     </li>

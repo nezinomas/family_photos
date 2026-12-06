@@ -25,6 +25,16 @@
   letter-spacing: -0.04em;
 }
 
+/* How many undated photos, beside "Be metų": small, beside the big heading. */
+.decade__count {
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  vertical-align: baseline;
+}
+
 .sheet {
   display: flex;
   flex-wrap: wrap;
@@ -105,6 +115,8 @@
   color: var(--muted);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
+  /* a long place name wraps inside the print's width */
+  overflow-wrap: anywhere;
 }
 
 /* Writing on the back: a folded corner on the print and an accent rule on the caption. */

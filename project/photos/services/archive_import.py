@@ -23,6 +23,8 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from ..models import Batch, Photo
 
+Precision = Photo.YearPrecision
+
 REQUIRED_COLUMNS = {
     "id",
     "batch",
@@ -40,7 +42,7 @@ FIRST_PHOTO_YEAR = 1839
 # replaces one.
 FIRST_UPLOAD_NUMBER = 9001
 
-EXACT_YEAR = re.compile(r"^\d{4}$")
+EXACT_YEAR = re.compile(r"^(\d{4})$")
 ABOUT_YEAR = re.compile(r"^(?:apie|~|c\.?|ca\.?)\s*(\d{4})$", re.IGNORECASE)
 YEAR_SPAN = re.compile(r"^(\d{4})\s*[-–]\s*\d{4}$")
 DECADE = re.compile(r"^(\d{3}0)\s*-?\s*(?:ieji|tieji|ais)$", re.IGNORECASE)
@@ -92,23 +94,30 @@ class ImportReport:
         ]
 
 
-def parse_year(text: str) -> tuple[int | None, bool, str]:
-    """(year, approximate, note) from the manifest's free-text year column.
+def parse_year(text: str) -> tuple[int | None, str, str]:
+    """(year, precision, note) from the manifest's free-text year column.
 
     The year stays None when the text is empty or not understood; text not
     understood is kept as a note so nothing typed at the scanner is lost.
     """
     text = text.strip()
     if not text:
-        return None, False, ""
+        return None, Precision.EXACT, ""
 
-    exact = EXACT_YEAR.match(text)
-    approximate = ABOUT_YEAR.match(text) or YEAR_SPAN.match(text) or DECADE.match(text)
-    year = int(text) if exact else int(approximate.group(1)) if approximate else 0
-    if not FIRST_PHOTO_YEAR <= year <= date.today().year:
-        return None, False, _("Year from scanning: %(text)s") % {"text": text}
+    # a span has no precision of its own (Before Wave 1 4): its first year, about
+    forms = [
+        (EXACT_YEAR, Precision.EXACT),
+        (ABOUT_YEAR, Precision.ABOUT),
+        (YEAR_SPAN, Precision.ABOUT),
+        (DECADE, Precision.DECADE),
+    ]
+    for pattern, precision in forms:
+        if (match := pattern.match(text)) and (
+            FIRST_PHOTO_YEAR <= int(match.group(1)) <= date.today().year
+        ):
+            return int(match.group(1)), precision, ""
 
-    return year, not exact, ""
+    return None, Precision.EXACT, _("Year from scanning: %(text)s") % {"text": text}
 
 
 @dataclass
@@ -216,7 +225,7 @@ class ArchiveImport:
         if not sides:
             raise RowError(_("neither front nor back"))
 
-        year, approximate, year_note = parse_year(row.get("year", ""))
+        year, precision, year_note = parse_year(row.get("year", ""))
         notes = "\n".join(t for t in [row.get("notes", "").strip(), year_note] if t)
         cover = sides.get("front") or sides["back"]
 
@@ -230,7 +239,7 @@ class ArchiveImport:
                 width_cm=self._float(row.get("width_cm", "")),
                 height_cm=self._float(row.get("height_cm", "")),
                 year=year,
-                year_approximate=approximate,
+                year_precision=precision,
                 notes=notes,
             )
             for side, derived in sides.items():

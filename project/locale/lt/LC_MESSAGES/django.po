@@ -94,8 +94,20 @@ msgid "Year"
 msgstr "Metai"
 
 #: .\photos\models.py:97
-msgid "Approximate"
-msgstr "Apytiksliai"
+msgid "How sure"
+msgstr "Kiek tikslu"
+
+msgid "Exact year"
+msgstr "Tiksliai tais metais"
+
+msgid "About that year"
+msgstr "Apie tuos metus"
+
+msgid "That decade"
+msgstr "Tą dešimtmetį"
+
+msgid "The first photos were taken after 1839."
+msgstr "Pirmosios nuotraukos padarytos po 1839 m."
 
 #: .\photos\models.py:108
 msgid "Notes from scanning"
@@ -111,7 +123,7 @@ msgstr "Nuotrauka"
 
 #: .\photos\models.py:140 .\photos\templates\photos\gallery.html:15
 msgid "Undated"
-msgstr "Be datos"
+msgstr "Be metų"
 
 #: .\photos\models.py:142
 #, python-format

@@ -43,7 +43,7 @@
 {% ifchanged photo.decade_label %}
 {% if not forloop.first %}</ul></section>{% endif %}
 <section class="decade">
-  <h2 class="decade__title">{{ photo.decade_label }}</h2>
+  <h2 class="decade__title">{{ photo.decade_label }}{% if photo.year is None %} <span class="decade__count">{{ undated_count }}</span>{% endif %}</h2>
   <ul class="sheet">
 {% endifchanged %}
     {% include "photos/_tile.html" %}

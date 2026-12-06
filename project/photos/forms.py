@@ -57,13 +57,15 @@ class PhotoForm(forms.ModelForm):
 
     class Meta:
         model = Photo
-        fields = ["year", "year_approximate", "description"]
+        fields = ["year", "year_precision", "description"]
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
-    field_order = ["year", "year_approximate", "place_name", "description"]
+    field_order = ["year", "year_precision", "place_name", "description"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # an older form or a cleared year sends none: an exact year
+        self.fields["year_precision"].required = False
         photo = self.instance
         if photo.place_id:
             self.initial["place_name"] = photo.place.name
@@ -88,6 +90,22 @@ class PhotoForm(forms.ModelForm):
                 params={"first": FIRST_PHOTO_YEAR, "last": last},
             )
         return year
+
+    def clean(self):
+        data = super().clean()
+        year = data.get("year")
+        precision = data.get("year_precision") or Photo.YearPrecision.EXACT
+        if year is None:
+            precision = Photo.YearPrecision.EXACT
+        elif precision == Photo.YearPrecision.DECADE:
+            # a decade is stored as its first year: 1965 → the 1960s
+            data["year"] = year // 10 * 10
+            if data["year"] < FIRST_PHOTO_YEAR:
+                self.add_error(
+                    "year_precision", _("The first photos were taken after 1839.")
+                )
+        data["year_precision"] = precision
+        return data
 
     def clean_place_name(self):
         return clean_name(self.cleaned_data["place_name"])

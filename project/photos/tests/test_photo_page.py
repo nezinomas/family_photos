@@ -78,11 +78,16 @@ def test_the_description_shows_on_the_photo_page(member_client):
 
 
 @pytest.mark.parametrize(
-    "year, approximate, label",
-    [(1956, False, "1956"), (1956, True, "apie 1956"), (None, False, "Be datos")],
+    "year, precision, label",
+    [
+        (1956, "exact", "1956"),
+        (1956, "about", "apie 1956"),
+        (1960, "decade", "1960-ieji"),
+        (None, "exact", "Be metų"),
+    ],
 )
-def test_the_year_reads_as_written(member_client, year, approximate, label):
-    PhotoFactory(number=12, year=year, year_approximate=approximate)
+def test_the_year_reads_as_written(member_client, year, precision, label):
+    PhotoFactory(number=12, year=year, year_precision=precision)
 
     assert re.search(rf'class="facts__year">{label}<', page(member_client, 12))
 
@@ -126,7 +131,7 @@ def test_an_edit_saves_year_place_people_and_description(member_client):
         member_client,
         12,
         year="1956",
-        year_approximate="on",
+        year_precision="about",
         place_name="  Kaunas ",
         description="Vestuvės sode",
         tags=[
@@ -139,9 +144,9 @@ def test_an_edit_saves_year_place_people_and_description(member_client):
 
     photo.refresh_from_db()
     assert response.url == reverse("photos:photo", args=[12])
-    assert (photo.year, photo.year_approximate, photo.place.name) == (
+    assert (photo.year, photo.year_precision, photo.place.name) == (
         1956,
-        True,
+        "about",
         "Kaunas",
     )
     assert photo.description == "Vestuvės sode"
@@ -167,6 +172,27 @@ def test_an_edit_can_clear_year_and_place(member_client):
 
     photo.refresh_from_db()
     assert (photo.year, photo.place, tags_of(photo)) == (None, None, [])
+
+
+def test_a_decade_is_kept_as_its_first_year(member_client):
+    photo = PhotoFactory(number=12)
+
+    edit(member_client, 12, year="1965", year_precision="decade", description="")
+
+    photo.refresh_from_db()
+    assert (photo.year, photo.year_label) == (1960, "1960-ieji")
+
+
+def test_a_decade_before_the_first_photos_is_refused(member_client):
+    photo = PhotoFactory(number=12, year=1950)
+
+    response = edit(
+        member_client, 12, year="1839", year_precision="decade", description=""
+    )
+
+    photo.refresh_from_db()
+    assert photo.year == 1950
+    assert "Pirmosios nuotraukos padarytos po 1839 m." in response.content.decode()
 
 
 def test_the_edit_form_has_no_transcription(member_client):

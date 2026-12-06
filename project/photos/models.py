@@ -75,6 +75,17 @@ class Batch(models.Model):
         return f"{self.number:04d}"
 
 
+def year_label(year: int | None, precision: str) -> str:
+    """A year as members read it; in Lithuanian the archive import reads it back."""
+    if year is None:
+        return gettext("Undated")
+    if precision == Photo.YearPrecision.ABOUT:
+        return gettext("about %(year)s") % {"year": year}
+    if precision == Photo.YearPrecision.DECADE:
+        return gettext("%(decade)ss") % {"decade": year // 10 * 10}
+    return str(year)
+
+
 class PhotoQuerySet(models.QuerySet):
     def visible_to(self, user):
         if user.is_staff:
@@ -83,6 +94,11 @@ class PhotoQuerySet(models.QuerySet):
 
 
 class Photo(models.Model):
+    class YearPrecision(models.TextChoices):
+        EXACT = "exact", _("Exact year")
+        ABOUT = "about", _("About that year")
+        DECADE = "decade", _("That decade")
+
     class Status(models.TextChoices):
         OK = "ok", _("OK")
         FRONT_ONLY = "front only", _("Front only")
@@ -104,7 +120,12 @@ class Photo(models.Model):
     height_cm = models.FloatField(default=0.0)
     # NULL is an undated photo, a real state the gallery filters on
     year = models.PositiveSmallIntegerField(_("Year"), null=True, blank=True)
-    year_approximate = models.BooleanField(_("Approximate"), default=False)
+    year_precision = models.CharField(
+        _("How sure"),
+        max_length=10,
+        choices=YearPrecision.choices,
+        default=YearPrecision.EXACT,
+    )
     # NULL is an unknown place
     place = models.ForeignKey(
         Place,
@@ -163,11 +184,16 @@ class Photo(models.Model):
 
     @property
     def year_label(self) -> str:
-        if self.year is None:
-            return gettext("Undated")
-        if self.year_approximate:
-            return gettext("about %(year)s") % {"year": self.year}
-        return str(self.year)
+        return year_label(self.year, self.year_precision)
+
+    @property
+    def caption(self) -> str:
+        """Year · place, either left out when unknown; the number when both are."""
+        parts = [
+            self.year_label if self.year is not None else "",
+            self.place.name if self.place else "",
+        ]
+        return " · ".join(part for part in parts if part) or self.label
 
 
 class Tag(models.Model):
