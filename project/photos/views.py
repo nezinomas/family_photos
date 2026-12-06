@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -25,6 +25,8 @@ from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import UploadError, extract_archive
 
 PAGE_SIZE = 60
+# tiles above the fold load at once; the rest wait until scrolled near
+EAGER_TILES = 12
 MEDIA_MAX_AGE = 24 * 60 * 60
 
 
@@ -34,14 +36,18 @@ class Gallery(GenericView):
     def get(self, request):
         visible = Photo.objects.visible_to(request.user)
         filters = GalleryFilterForm(request.GET)
-        photos = filters.filter(visible).only(
-            "number",
-            "front_thumb",
-            "back_thumb",
-            "web_width",
-            "web_height",
-            "year",
-            "year_approximate",
+        photos = (
+            filters.filter(visible)
+            .only(
+                "number",
+                "front_thumb",
+                "back_thumb",
+                "web_width",
+                "web_height",
+                "year",
+                "year_approximate",
+            )
+            .order_by(F("year").asc(nulls_last=True), "number")
         )
         page = Paginator(photos, PAGE_SIZE).get_page(request.GET.get("page"))
         query = request.GET.copy()
@@ -52,6 +58,7 @@ class Gallery(GenericView):
             filters=filters,
             decades=_decades(visible),
             undated=UNDATED,
+            eager_tiles=EAGER_TILES,
             people=Person.objects.filter(photos__in=visible).distinct(),
             places=Place.objects.filter(photos__in=visible).distinct(),
             query=query.urlencode(),

@@ -39,18 +39,25 @@
 
 <p class="gallery-count">{% blocktranslate with count=page.paginator.count %}Photos: {{ count }}{% endblocktranslate %}</p>
 
-<ul class="gallery">
-  {% for photo in page %}
-  <li class="gallery__item">
-    <a class="gallery__link" href="{% url 'photos:photo' photo.number %}">
-      <img class="gallery__image" src="{{ photo.cover_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" loading="lazy" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
-      <span class="gallery__caption">{{ photo.year_label }}</span>
-    </a>
-  </li>
-  {% empty %}
-  <li class="gallery__empty">{% translate "No photos found." %}</li>
-  {% endfor %}
-</ul>
+{% for photo in page %}
+{% ifchanged photo.decade_label %}
+{% if not forloop.first %}</ul></section>{% endif %}
+<section class="decade">
+  <h2 class="decade__title">{{ photo.decade_label }}</h2>
+  <ul class="sheet">
+{% endifchanged %}
+    <li class="tile{% if photo.web_width > photo.web_height %} tile--landscape{% elif photo.web_width < photo.web_height %} tile--portrait{% endif %}{% if photo.has_writing %} tile--writing{% endif %}">
+      <a class="tile__link" href="{% url 'photos:photo' photo.number %}">
+        <span class="tile__print">
+          <img class="tile__image" src="{{ photo.cover_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async"{% if forloop.first %} fetchpriority="high"{% elif forloop.counter > eager_tiles %} loading="lazy"{% endif %} alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
+        </span>
+        <span class="tile__caption">{{ photo.label }} · {{ photo.year_label }}</span>
+      </a>
+    </li>
+{% if forloop.last %}</ul></section>{% endif %}
+{% empty %}
+<p class="empty">{% translate "No photos found." %}</p>
+{% endfor %}
 
 {% if page.has_other_pages %}
 <nav class="pager" aria-label="{% translate 'Pages' %}">

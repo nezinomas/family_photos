@@ -95,3 +95,46 @@ def test_gallery_queries_do_not_grow_with_photos(member_client):
         return len(queries)
 
     assert count(2) == count(2)
+
+
+def test_a_thumbnail_is_the_thumb_copy_with_its_size(member_client):
+    PhotoFactory(number=1, web_width=1600, web_height=1200)
+
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+    tile = re.search(r"<img[^>]*>", content).group()
+
+    assert 'src="/media/photos/0001/front_thumb.jpg"' in tile
+    assert 'width="1600" height="1200"' in tile
+    assert 'decoding="async"' in tile
+
+
+def test_only_tiles_after_the_first_twelve_load_lazily(member_client):
+    for number in range(1, 15):
+        PhotoFactory(number=number)
+
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+    lazy = ['loading="lazy"' in tile for tile in re.findall(r"<img[^>]*>", content)]
+
+    assert lazy == [False] * 12 + [True] * 2
+    assert content.count('fetchpriority="high"') == 1
+
+
+def test_a_photo_with_a_back_carries_the_writing_marker(member_client):
+    PhotoFactory(number=1)
+    PhotoFactory(number=2, back="", back_web="", back_thumb="")
+
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+
+    assert content.count("tile--writing") == 1
+
+
+def test_photos_are_grouped_by_decade_undated_last(member_client):
+    PhotoFactory(number=1, year=None)
+    PhotoFactory(number=2, year=1962)
+    PhotoFactory(number=3, year=1955)
+
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+    headings = re.findall(r'<h2 class="decade__title">([^<]+)</h2>', content)
+
+    assert shown(member_client.get(reverse("photos:gallery"))) == [3, 2, 1]
+    assert headings == ["1950", "1960", "Be datos"]

@@ -1,59 +1,156 @@
-/* A plain placeholder grid: the chosen gallery direction (archive catalogue,
-   light table, timeline, magazine or mystery game) replaces this file. */
+/* The contact sheet: prints in their own proportions with a paper border, grouped
+   by decade under a heading that stays at the top while its decade scrolls by. */
 .gallery-count {
-  margin: 0 0 var(--gap);
+  margin: 0 0 calc(var(--gap) * 2);
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
-.gallery {
+.decade {
+  margin-bottom: calc(var(--gap) * 3);
+}
+
+.decade__title {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   margin: 0;
+  padding: 0.6rem 0 0.4rem;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--accent);
+  font-size: clamp(3.5rem, 8vw, 6rem);
+  font-weight: 200;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+}
+
+.sheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.1rem 0.75rem;
+  align-items: flex-end;
+  margin: var(--gap) 0 0;
   padding: 0;
   list-style: none;
-  columns: 14rem;
-  column-gap: var(--gap);
 
-  @media (max-width: 30rem) {
-    columns: 2;
+  /* keeps the last row's prints at their size instead of stretching them */
+  &::after {
+    content: "";
+    flex: 999 1 0;
   }
 }
 
-.gallery__item {
-  margin-bottom: var(--gap);
-  break-inside: avoid;
+/* The flex basis follows the print's shape, so a row's prints come out near one height. */
+.tile {
+  flex: 1 1 9.5rem;
+  min-width: 0;
+  max-width: 11rem;
 }
 
-.gallery__link {
-  display: block;
-  text-decoration: none;
+.tile--landscape {
+  flex: 1.42 1 13.5rem;
+  max-width: 15rem;
+}
 
-  &:hover .gallery__image {
+.tile--portrait {
+  flex: 0.72 1 7rem;
+  max-width: 8.5rem;
+}
+
+/* A phone keeps two or three prints a row. */
+@media (max-width: 47.5rem) {
+  .tile {
+    flex-basis: 6.5rem;
+  }
+
+  .tile--landscape {
+    flex-basis: 9.5rem;
+  }
+
+  .tile--portrait {
+    flex-basis: 4.75rem;
+  }
+}
+
+.tile__link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  transition: transform 0.15s;
+
+  &:hover {
     transform: translateY(-2px);
   }
 }
 
-.gallery__image {
+.tile__print {
+  display: block;
+  position: relative;
+  padding: 6px;
+  border-radius: 2px;
+  background: var(--paper);
+  box-shadow: var(--shadow-print);
+}
+
+.tile__image {
   display: block;
   width: 100%;
-  box-shadow: var(--shadow-print);
-  transition: transform 0.15s;
+  height: auto;
 }
 
-.gallery__caption {
-  display: block;
-  margin-top: 0.35rem;
+.tile__caption {
+  padding-top: 0.25rem;
+  border-top: 2px solid transparent;
   color: var(--muted);
-  font: 0.85rem/1.2 var(--face);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.gallery__empty {
-  color: var(--muted);
+/* Writing on the back: a folded corner on the print and an accent rule on the caption. */
+.tile--writing {
+  .tile__print::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 1.6rem;
+    height: 1.6rem;
+    background: linear-gradient(135deg, var(--paper-back) 0 50%, var(--bg) 50%);
+    box-shadow: var(--shadow-fold);
+  }
+
+  .tile__caption {
+    border-top-color: var(--accent);
+    color: var(--ink);
+  }
 }
 
 .pager {
   display: flex;
   gap: var(--gap);
+  align-items: center;
   justify-content: center;
   margin-top: calc(var(--gap) * 2);
-  font-family: var(--face);
+  font-size: 0.9rem;
+}
+
+.pager__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pager__info {
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile__link {
+    transition: none;
+  }
 }

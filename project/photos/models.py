@@ -135,6 +135,17 @@ class Photo(models.Model):
         return bool(self.front_web and self.back_web)
 
     @property
+    def has_writing(self) -> bool:
+        # every back gets a thumb at import, so the gallery need not load `back`
+        return bool(self.back_thumb)
+
+    @property
+    def decade_label(self) -> str:
+        if self.year is None:
+            return gettext("Undated")
+        return str(self.year // 10 * 10)
+
+    @property
     def year_label(self) -> str:
         if self.year is None:
             return gettext("Undated")
