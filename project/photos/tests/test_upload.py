@@ -20,6 +20,13 @@ register_heif_opener()
 GPS = 0x8825
 EXIF_IFD = 0x8769
 DATE_TAKEN = 0x9003
+ORIENTATION = 0x0112
+ARTIST = 0x013B
+OWNER_NAME = 0xA430
+BODY_SERIAL = 0xA431
+LENS_SERIAL = 0xA435
+MAKER_NOTE = 0x927C
+WINDOWS_AUTHOR = 0x9C9D
 
 
 def jpeg(colour="red", size=(800, 600), gps=False, xmp=b"") -> bytes:
@@ -347,3 +354,30 @@ def test_an_unknown_segment_is_left_out(member_client):
     upload(member_client, sent[:2] + odd + sent[2:])
 
     assert b"Kaunas 54" not in stored(Photo.objects.get())
+
+
+def test_the_stored_original_names_no_camera_or_owner(member_client):
+    exif = Image.Exif()
+    exif[ORIENTATION] = 6
+    exif[ARTIST] = "Jonas Example"
+    exif[WINDOWS_AUTHOR] = "Jonas Example".encode("utf-16-le")
+    exif[EXIF_IFD] = {
+        DATE_TAKEN: "1975:06:01 12:00:00",
+        OWNER_NAME: "Jonas Example",
+        BODY_SERIAL: "SN123456789",
+        LENS_SERIAL: "LN987654321",
+        MAKER_NOTE: b"MAKERSN123456789",
+    }
+    out = io.BytesIO()
+    Image.new("RGB", (64, 48), "red").save(out, "JPEG", exif=exif.tobytes())
+
+    upload(member_client, out.getvalue())
+
+    kept = stored(Photo.objects.get())
+    for text in (b"Jonas Example", b"SN123456789", b"LN987654321", b"MAKERSN"):
+        assert text not in kept
+    assert "Jonas".encode("utf-16-le") not in kept
+    with Image.open(io.BytesIO(kept)) as img:
+        exif = img.getexif()
+        assert exif[ORIENTATION] == 6
+        assert exif.get_ifd(EXIF_IFD)[DATE_TAKEN] == "1975:06:01 12:00:00"

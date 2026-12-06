@@ -1,9 +1,11 @@
 """A photo a member adds through the site: read from its content, stripped of
-where it was taken, numbered from 9001 and shown at once (Before Wave 1 9, 10).
+where it was taken and whose camera took it, numbered from 9001 and shown at
+once (Before Wave 1 9, 10).
 
 A JPEG keeps its coded image as it came, so the original is not compressed
-again: its EXIF is written anew without the GPS block, and the other segments
-that can hold a location go. A HEIC is stored converted to JPEG.
+again: its EXIF is written anew without the GPS block, the owner's name, serial
+numbers and the maker's block, and the other segments that can hold a location
+go. A HEIC is stored converted to JPEG.
 """
 
 import io
@@ -27,6 +29,18 @@ HEIC_QUALITY = 92
 
 GPS = 0x8825
 ORIENTATION = 0x0112
+EXIF_IFD = 0x8769
+# tags that name who owns the camera or which camera it is; orientation and
+# date stay
+ARTIST = 0x013B
+WINDOWS_AUTHOR = 0x9C9D
+NAMING_TAGS = (ARTIST, WINDOWS_AUTHOR)
+NAMING_EXIF_TAGS = (
+    0x927C,  # MakerNote: the maker's own block, serial numbers among it
+    0xA430,  # camera owner
+    0xA431,  # body serial number
+    0xA435,  # lens serial number
+)
 # a JPEG segment holds 65535 bytes, its length included
 MAX_EXIF = 0xFFFF - 2
 # a phone's 50 MP sensor; past it a small file could unpack to gigabytes, and
@@ -141,9 +155,17 @@ def _exif_without_gps(tiff: bytes) -> bytes:
 
 
 def _exif_bytes(exif: Image.Exif) -> bytes:
-    """EXIF without its GPS block; only the orientation when the rest would not
-    fit one JPEG segment, so the copies still turn the right way up."""
+    """EXIF without its GPS block, owner and serial numbers; only the
+    orientation when the rest would not fit one JPEG segment, so the copies
+    still turn the right way up."""
     exif.pop(GPS, None)
+    for tag in NAMING_TAGS:
+        exif.pop(tag, None)
+    if EXIF_IFD in exif:
+        # tobytes writes the IFD get_ifd hands out
+        details = exif.get_ifd(EXIF_IFD)
+        for tag in NAMING_EXIF_TAGS:
+            details.pop(tag, None)
     data = exif.tobytes()
     if len(data) <= MAX_EXIF:
         return data
