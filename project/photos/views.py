@@ -41,6 +41,7 @@ from .services.gallery import (
     NothingToAppendError,
     ViewerPhotos,
 )
+from .services.media_access import MediaAccess
 from .services.model_services import (
     CommentModelService,
     PersonModelService,
@@ -456,7 +457,8 @@ class TagRemove(GenericModelView):
 
 class Media(GenericView):
     def get(self, request, path):
-        if not _may_see(request.user, path) or not default_storage.exists(path):
+        allowed = MediaAccess.allows(request.user, path)
+        if not allowed or not default_storage.exists(path):
             raise Http404
 
         content_type = mimetypes.guess_type(path)[0] or "application/octet-stream"
@@ -474,20 +476,6 @@ class Media(GenericView):
                 as_attachment=True, filename=f"{file.parts[1]}-{file.name}"
             )
         return response
-
-
-def _may_see(user, path: str) -> bool:
-    parts = PurePosixPath(path).parts
-    if len(parts) < 3 or ".." in parts or "\\" in path:
-        return False
-    if parts[0] == "batches":
-        return user.is_staff
-    # plain ASCII digits: int() cannot read "²", which isdigit() lets through
-    if parts[0] != "photos" or not (parts[1].isascii() and parts[1].isdigit()):
-        return False
-    if parts[2].casefold() == "previous" and not user.is_staff:
-        return False
-    return Photo.objects.visible_to(user).filter(number=int(parts[1])).exists()
 
 
 class Review(StaffOnlyMixin, GenericView):
