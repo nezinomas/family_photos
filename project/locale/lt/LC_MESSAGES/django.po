@@ -40,19 +40,10 @@ msgstr "Vieta"
 msgid "People"
 msgstr "Žmonės"
 
-#: .\photos\forms.py:28
-msgid "Names separated by commas."
-msgstr "Vardai, atskirti kableliais."
-
 #: .\photos\forms.py:55
 #, python-format
 msgid "Year must be between %(first)s and %(last)s."
 msgstr "Metai turi būti tarp %(first)s ir %(last)s."
-
-#: .\photos\forms.py:69
-#, python-format
-msgid "Name too long: %(name)s"
-msgstr "Per ilgas vardas: %(name)s"
 
 #: .\photos\forms.py:92
 msgid "Archive zip file"
@@ -105,10 +96,6 @@ msgstr "Metai"
 #: .\photos\models.py:97
 msgid "Approximate"
 msgstr "Apytiksliai"
-
-#: .\photos\models.py:107 .\photos\templates\photos\photo.html:33
-msgid "Writing on the back"
-msgstr "Užrašas nugarėlėje"
 
 #: .\photos\models.py:108
 msgid "Notes from scanning"
@@ -720,3 +707,21 @@ msgstr "Dabartinis slaptažodis"
 
 msgid "The password is wrong."
 msgstr "Neteisingas slaptažodis."
+
+msgid "Description"
+msgstr "Aprašymas"
+
+msgid "Where in the photo"
+msgstr "Kur nuotraukoje"
+
+msgid "Tag"
+msgstr "Žyma"
+
+msgid "Tags"
+msgstr "Žymos"
+
+msgid "One person a row; leave a name empty to remove them."
+msgstr "Po vieną žmogų eilutėje; ištrinkite vardą, kad pašalintumėte."
+
+msgid "Write who is there too."
+msgstr "Įrašykite, kas čia yra."

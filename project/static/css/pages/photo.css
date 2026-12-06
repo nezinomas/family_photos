@@ -109,21 +109,10 @@
   letter-spacing: -0.03em;
 }
 
-.transcription {
-  padding: var(--gap) 1.25rem;
-  border-radius: var(--radius);
-  background: var(--paper-back);
-
-  .section-title {
-    margin-bottom: 0.4rem;
-    color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 500;
-  }
-
-  & p {
-    margin: 0;
-  }
+.photo__description {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.55;
 }
 
 .facts {
@@ -151,6 +140,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+.tag {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: baseline;
+}
+
+.tag__note {
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .photo__notes {
@@ -213,4 +213,40 @@
   padding: var(--print-border);
   background: var(--paper);
   box-shadow: var(--shadow-print);
+}
+
+/* One row a person: the name and where they are, side by side; stacked on a phone. */
+.tag-rows {
+  margin: 0 0 var(--gap);
+  padding: 0;
+  border: 0;
+}
+
+.tag-rows__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 var(--gap);
+
+  @media (max-width: 30rem) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+/* Side by side, the first row's labels name both columns; the rest keep theirs for
+   screen readers only. */
+@media (min-width: 30.01rem) {
+  .tag-rows__row + .tag-rows__row .field__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tag-rows__row + .tag-rows__row .field {
+    margin-bottom: 0.5rem;
+  }
 }

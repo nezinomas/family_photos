@@ -1,6 +1,6 @@
 from django.conf import settings
-from django.db import models
-from django.db.models.functions import Lower
+from django.db import IntegrityError, models, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
@@ -9,15 +9,29 @@ from django.utils.translation import gettext_lazy as _
 class NameQuerySet(models.QuerySet):
     def named(self, names: list[str]) -> list:
         """Rows for these names, made when missing; a name matches in any case."""
-        rows = []
-        for name in names:
-            row = self.filter(name__iexact=name).first()
-            rows.append(row or self.create(name=name))
-        return rows
+        return [self._named(name) for name in names]
+
+    def _named(self, name: str):
+        # `=` follows the column's collation, as the unique index does; iexact
+        # covers sqlite, whose `=` is case-sensitive
+        same = Q(name=name) | Q(name__iexact=name)
+        row = self.filter(same).first()
+        if row:
+            return row
+        try:
+            with transaction.atomic():
+                return self.create(name=name)
+        except IntegrityError:
+            # another member saved the same name a moment ago
+            return self.get(same)
 
 
+# A name is unique in the column. The database's collation,
+# utf8mb4_uca1400_lithuanian_as_ci, makes "ona" and "Ona" one name and keeps
+# "Vytas" and "Vitas" two (utf8mb4_lithuanian_ci would merge them). MariaDB cannot
+# build a Lower(name) constraint.
 class Person(models.Model):
-    name = models.CharField(_("Name"), max_length=120)
+    name = models.CharField(_("Name"), max_length=120, unique=True)
 
     objects = NameQuerySet.as_manager()
 
@@ -25,16 +39,13 @@ class Person(models.Model):
         ordering = ["name"]
         verbose_name = _("Person")
         verbose_name_plural = _("Persons")
-        constraints = [
-            models.UniqueConstraint(Lower("name"), name="person_name_unique")
-        ]
 
     def __str__(self):
         return self.name
 
 
 class Place(models.Model):
-    name = models.CharField(_("Place"), max_length=160)
+    name = models.CharField(_("Place"), max_length=160, unique=True)
 
     objects = NameQuerySet.as_manager()
 
@@ -42,7 +53,6 @@ class Place(models.Model):
         ordering = ["name"]
         verbose_name = _("Place")
         verbose_name_plural = _("Places")
-        constraints = [models.UniqueConstraint(Lower("name"), name="place_name_unique")]
 
     def __str__(self):
         return self.name
@@ -103,8 +113,10 @@ class Photo(models.Model):
         blank=True,
         related_name="photos",
     )
-    people = models.ManyToManyField(Person, blank=True, related_name="photos")
-    transcription = models.TextField(_("Writing on the back"), blank=True)
+    people = models.ManyToManyField(
+        Person, through="Tag", blank=True, related_name="photos"
+    )
+    description = models.TextField(_("Description"), max_length=4000, blank=True)
     notes = models.TextField(_("Notes from scanning"), blank=True)
     published = models.BooleanField(_("Shown"), default=False)
     # NULL is a photo no administrator has withdrawn; publishing never sets it
@@ -156,6 +168,27 @@ class Photo(models.Model):
         if self.year_approximate:
             return gettext("about %(year)s") % {"year": self.year}
         return str(self.year)
+
+
+class Tag(models.Model):
+    """A person on a photo; the position note says where ("second from the left")."""
+
+    photo = models.ForeignKey(Photo, on_delete=models.CASCADE, related_name="tags")
+    person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="tags")
+    position_note = models.CharField(
+        _("Where in the photo"), max_length=120, blank=True
+    )
+
+    class Meta:
+        ordering = ["pk"]
+        verbose_name = _("Tag")
+        verbose_name_plural = _("Tags")
+        constraints = [
+            models.UniqueConstraint(fields=["photo", "person"], name="tag_unique")
+        ]
+
+    def __str__(self):
+        return f"{self.photo} · {self.person}"
 
 
 class Comment(models.Model):

@@ -29,7 +29,10 @@ if os.environ.get("DB_HOST"):
             "HOST": os.environ["DB_HOST"],
             "PORT": os.environ.get("DB_PORT", "3306"),
             "OPTIONS": {"charset": "utf8mb4"},
-            "TEST": {"CHARSET": "utf8mb4", "COLLATION": "utf8mb4_lithuanian_ci"},
+            "TEST": {
+                "CHARSET": "utf8mb4",
+                "COLLATION": "utf8mb4_uca1400_lithuanian_as_ci",
+            },
         }
     }
 

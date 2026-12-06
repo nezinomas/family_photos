@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, F, Q
+from django.db.models import Count, F, Prefetch, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -22,7 +22,7 @@ from .forms import (
     GalleryFilterForm,
     PhotoForm,
 )
-from .models import Batch, Person, Photo, Place
+from .models import Batch, Person, Photo, Place, Tag
 from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import ArchiveUnpack, UploadError
 
@@ -84,7 +84,9 @@ class PhotoPage(GenericModelView):
         return (
             Photo.objects.visible_to(self.request.user)
             .select_related("place")
-            .prefetch_related("people")
+            .prefetch_related(
+                Prefetch("tags", queryset=Tag.objects.select_related("person"))
+            )
         )
 
     def get(self, request, number):
@@ -153,9 +155,16 @@ class PhotoEdit(UpdateView):
         return reverse("photos:photo", args=[self.object.number])
 
     def get_context_data(self, **kwargs):
+        # suggestions only from photos this member may see: a name on a hidden
+        # photo stays out of sight
+        visible = Photo.objects.visible_to(self.request.user)
         return super().get_context_data(
-            people=Person.objects.values_list("name", flat=True),
-            places=Place.objects.values_list("name", flat=True),
+            people=Person.objects.filter(photos__in=visible)
+            .distinct()
+            .values_list("name", flat=True),
+            places=Place.objects.filter(photos__in=visible)
+            .distinct()
+            .values_list("name", flat=True),
             **kwargs,
         )
 

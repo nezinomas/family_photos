@@ -4,14 +4,33 @@ from datetime import datetime, timezone
 import pytest
 from django.urls import reverse
 
-from ..models import Comment, Person, Place
-from .factories import CommentFactory, PersonFactory, PhotoFactory, PlaceFactory
+from ..models import Comment, Person, Place, Tag
+from .factories import (
+    CommentFactory,
+    PersonFactory,
+    PhotoFactory,
+    PlaceFactory,
+    TagFactory,
+)
 
 pytestmark = pytest.mark.django_db
 
 
 def page(client, number) -> str:
     return client.get(reverse("photos:photo", args=[number])).content.decode()
+
+
+def edit(client, number, tags=(), **fields):
+    """Post the edit form: fields as typed, tags as (name, position note) rows."""
+    data = {"tags-TOTAL_FORMS": len(tags), "tags-INITIAL_FORMS": 0, **fields}
+    for i, (name, note) in enumerate(tags):
+        data[f"tags-{i}-name"] = name
+        data[f"tags-{i}-position_note"] = note
+    return client.post(reverse("photos:photo_edit", args=[number]), data)
+
+
+def tags_of(photo) -> list[tuple[str, str]]:
+    return sorted(photo.tags.values_list("person__name", "position_note"))
 
 
 def test_the_photo_flips_to_its_back(member_client):
@@ -37,14 +56,24 @@ def test_a_photo_without_a_back_does_not_flip(member_client):
     assert "Nugarėlė nenuskenuota" in content
 
 
-def test_the_transcription_sits_below_the_photo(member_client):
-    PhotoFactory(number=12, transcription="Mielai Onutei 1956 m.")
-
-    content = page(member_client, 12)
+def test_a_tag_shows_its_position_note_beside_the_name(member_client):
+    TagFactory(
+        photo=PhotoFactory(number=12),
+        person__name="Ona",
+        position_note="antra iš kairės",
+    )
 
     assert re.search(
-        r'class="transcription"[^>]*>\s*<h2[^>]*>[^<]*</h2>\s*<p>Mielai Onutei 1956 m.</p>',
-        content,
+        r'>Ona</a>\s*<span class="tag__note">antra iš kairės</span>',
+        page(member_client, 12),
+    )
+
+
+def test_the_description_shows_on_the_photo_page(member_client):
+    PhotoFactory(number=12, description="Vestuvės sode")
+
+    assert re.search(
+        r'class="photo__description">Vestuvės sode<', page(member_client, 12)
     )
 
 
@@ -89,19 +118,23 @@ def test_neighbours_link_to_the_previous_and_next_photo(member_client):
     assert re.search(r'rel="next" href="/nuotrauka/20/"', content)
 
 
-def test_an_edit_saves_year_place_and_people(member_client):
+def test_an_edit_saves_year_place_people_and_description(member_client):
     PersonFactory(name="Ona")
     photo = PhotoFactory(number=12)
 
-    response = member_client.post(
-        reverse("photos:photo_edit", args=[12]),
-        {
-            "year": "1956",
-            "year_approximate": "on",
-            "place_name": "  Kaunas ",
-            "people_names": "Ona, Jonas  Jonaitis,, ona",
-            "transcription": "Mielai Onutei",
-        },
+    response = edit(
+        member_client,
+        12,
+        year="1956",
+        year_approximate="on",
+        place_name="  Kaunas ",
+        description="Vestuvės sode",
+        tags=[
+            ("Ona", "antra iš kairės"),
+            ("Jonas  Jonaitis", ""),
+            ("", ""),
+            ("ona", "pirma"),
+        ],
     )
 
     photo.refresh_from_db()
@@ -111,33 +144,47 @@ def test_an_edit_saves_year_place_and_people(member_client):
         True,
         "Kaunas",
     )
-    assert sorted(photo.people.values_list("name", flat=True)) == [
-        "Jonas Jonaitis",
-        "Ona",
-    ]
-    assert photo.transcription == "Mielai Onutei"
+    assert photo.description == "Vestuvės sode"
+    assert tags_of(photo) == [("Jonas Jonaitis", ""), ("Ona", "antra iš kairės")]
+
+
+def test_an_edit_keeps_changed_tags_and_drops_removed_ones(member_client):
+    photo = PhotoFactory(number=12)
+    kept = TagFactory(photo=photo, person__name="Ona", position_note="kairėje")
+    TagFactory(photo=photo, person__name="Jonas")
+
+    edit(member_client, 12, tags=[("Ona", "dešinėje"), ("Petras", "")])
+
+    assert tags_of(photo) == [("Ona", "dešinėje"), ("Petras", "")]
+    assert Tag.objects.filter(pk=kept.pk).exists()
 
 
 def test_an_edit_can_clear_year_and_place(member_client):
     photo = PhotoFactory(number=12, year=1956, place=PlaceFactory())
-    photo.people.add(PersonFactory())
+    TagFactory(photo=photo)
 
-    member_client.post(
-        reverse("photos:photo_edit", args=[12]),
-        {"year": "", "place_name": "", "people_names": "", "transcription": ""},
-    )
+    edit(member_client, 12, year="", place_name="", description="")
 
     photo.refresh_from_db()
-    assert (photo.year, photo.place, list(photo.people.all())) == (None, None, [])
+    assert (photo.year, photo.place, tags_of(photo)) == (None, None, [])
+
+
+def test_the_edit_form_has_no_transcription(member_client):
+    PhotoFactory(number=12)
+
+    content = member_client.get(
+        reverse("photos:photo_edit", args=[12])
+    ).content.decode()
+
+    assert 'name="description"' in content
+    assert "transcription" not in content
 
 
 @pytest.mark.parametrize("year", ["1838", "2200"])
 def test_an_impossible_year_is_refused(member_client, year):
     PhotoFactory(number=12)
 
-    response = member_client.post(
-        reverse("photos:photo_edit", args=[12]), {"year": year}
-    )
+    response = edit(member_client, 12, year=year)
 
     assert (
         response.context["form"]
@@ -148,14 +195,16 @@ def test_an_impossible_year_is_refused(member_client, year):
 
 def test_the_edit_form_shows_current_names(member_client):
     photo = PhotoFactory(number=12, place=PlaceFactory(name="Kaunas"))
-    photo.people.add(PersonFactory(name="Ona"), PersonFactory(name="Jonas"))
+    TagFactory(photo=photo, person__name="Ona", position_note="kairėje")
 
     content = member_client.get(
         reverse("photos:photo_edit", args=[12])
     ).content.decode()
 
     assert re.search(r'name="place_name"[^>]*value="Kaunas"', content)
-    assert re.search(r'name="people_names"[^>]*value="Jonas, Ona"', content)
+    assert re.search(r'name="tags-0-name"[^>]*value="Ona"', content)
+    assert re.search(r'name="tags-0-position_note"[^>]*value="kairėje"', content)
+    assert 'name="tags-1-name"' in content
 
 
 def test_a_comment_is_saved_with_its_author(member_client, member):
@@ -192,14 +241,8 @@ def test_a_deactivated_members_comment_still_shows_with_their_name(member_client
 def test_names_are_not_duplicated_by_spacing(member_client):
     PhotoFactory(number=12)
 
-    member_client.post(
-        reverse("photos:photo_edit", args=[12]),
-        {"place_name": "Kaunas", "people_names": "Ona"},
-    )
-    member_client.post(
-        reverse("photos:photo_edit", args=[12]),
-        {"place_name": " kaunas", "people_names": " ona "},
-    )
+    edit(member_client, 12, place_name="Kaunas", tags=[("Ona", "")])
+    edit(member_client, 12, place_name=" kaunas", tags=[(" ona ", "")])
 
     assert (Place.objects.count(), Person.objects.count()) == (1, 1)
 
@@ -216,3 +259,34 @@ def test_neighbours_follow_the_gallery_order(member_client):
     assert re.search(r'rel="next" href="/nuotrauka/4/"', first)
     assert re.search(r'rel="prev" href="/nuotrauka/4/"', last)
     assert re.search(r'rel="next" href="/nuotrauka/2/"', last)
+
+
+def test_a_note_without_a_name_is_refused(member_client):
+    PhotoFactory(number=12)
+
+    response = edit(member_client, 12, tags=[("", "antra iš kairės")])
+
+    assert response.context["form"].tags.errors[0]["name"] == [
+        "Įrašykite, kas čia yra."
+    ]
+
+
+def test_a_pasted_accent_is_the_same_name_as_a_typed_one(member_client):
+    photo = PhotoFactory(number=12)
+
+    edit(member_client, 12, tags=[("Óna", ""), ("Óna", "")])
+
+    assert tags_of(photo) == [("Óna", "")]
+
+
+def test_name_suggestions_leave_out_names_seen_only_on_hidden_photos(member_client):
+    PhotoFactory(number=12)
+    TagFactory(photo=PhotoFactory(number=13), person__name="Ona")
+    TagFactory(photo=PhotoFactory(number=14, published=False), person__name="Jonas")
+
+    content = member_client.get(
+        reverse("photos:photo_edit", args=[12])
+    ).content.decode()
+
+    assert '<option value="Ona">' in content
+    assert "Jonas" not in content

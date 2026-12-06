@@ -12,6 +12,17 @@
     <form method="post">
       {% csrf_token %}
       {% include "includes/form_fields.html" %}
+      <fieldset class="tag-rows">
+        <legend class="field__label">{% translate "People" %}</legend>
+        <p class="field__help">{% translate "One person a row; leave a name empty to remove them." %}</p>
+        {{ form.tags.management_form }}
+        {{ form.tags.non_form_errors }}
+        {% for row in form.tags %}
+        <div class="tag-rows__row">
+          {% include "includes/form_fields.html" with form=row %}
+        </div>
+        {% endfor %}
+      </fieldset>
       <button class="button" type="submit">{% translate "Save" %}</button>
       <a class="button button--quiet" href="{% url 'photos:photo' photo.number %}">{% translate "Cancel" %}</a>
     </form>

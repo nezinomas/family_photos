@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import factory
 
-from ..models import Batch, Comment, Person, Photo, Place
+from ..models import Batch, Comment, Person, Photo, Place, Tag
 
 
 class BatchFactory(factory.django.DjangoModelFactory):
@@ -60,3 +60,11 @@ class CommentFactory(factory.django.DjangoModelFactory):
     photo = factory.SubFactory(PhotoFactory)
     author = factory.SubFactory("project.users.tests.factories.UserFactory")
     text = "Čia mano močiutė"
+
+
+class TagFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Tag
+
+    photo = factory.SubFactory(PhotoFactory)
+    person = factory.SubFactory(PersonFactory)

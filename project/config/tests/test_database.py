@@ -9,4 +9,7 @@ def test_tests_run_on_mariadb_with_lithuanian_collation():
         cursor.execute("SELECT @@collation_database")
         (collation,) = cursor.fetchone()
 
-    assert (connection.vendor, collation) == ("mysql", "utf8mb4_lithuanian_ci")
+    assert (connection.vendor, collation) == (
+        "mysql",
+        "utf8mb4_uca1400_lithuanian_as_ci",
+    )

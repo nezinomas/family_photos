@@ -1,18 +1,50 @@
 import re
+import unicodedata
 from datetime import date
 
 from django import forms
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
-from .models import Comment, Person, Photo, Place
+from .models import Comment, Person, Photo, Place, Tag
 from .services.archive_import import FIRST_PHOTO_YEAR
 
 UNDATED = "be-datos"
 
 
 def clean_name(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip()
+    # composed letters, so a pasted "O" + accent is the same name as a typed "Ó"
+    return unicodedata.normalize("NFC", re.sub(r"\s+", " ", text).strip())
+
+
+class TagRowForm(forms.Form):
+    name = forms.CharField(
+        label=_("Name"),
+        max_length=Person._meta.get_field("name").max_length,
+        required=False,
+        widget=forms.TextInput(attrs={"list": "people", "autocomplete": "off"}),
+    )
+    position_note = forms.CharField(
+        label=_("Where in the photo"),
+        max_length=Tag._meta.get_field("position_note").max_length,
+        required=False,
+    )
+
+    def clean_name(self):
+        return clean_name(self.cleaned_data["name"])
+
+    def clean_position_note(self):
+        return clean_name(self.cleaned_data["position_note"])
+
+    def clean(self):
+        data = super().clean()
+        if data.get("position_note") and not data.get("name"):
+            self.add_error("name", _("Write who is there too."))
+        return data
+
+
+# empty rows under the tags, for the people not yet named
+TagRows = forms.formset_factory(TagRowForm, extra=4)
 
 
 class PhotoForm(forms.ModelForm):
@@ -22,30 +54,30 @@ class PhotoForm(forms.ModelForm):
         required=False,
         widget=forms.TextInput(attrs={"list": "places", "autocomplete": "off"}),
     )
-    people_names = forms.CharField(
-        label=_("People"),
-        required=False,
-        help_text=_("Names separated by commas."),
-    )
 
     class Meta:
         model = Photo
-        fields = ["year", "year_approximate", "transcription"]
+        fields = ["year", "year_approximate", "description"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
-    field_order = [
-        "year",
-        "year_approximate",
-        "place_name",
-        "people_names",
-        "transcription",
-    ]
+    field_order = ["year", "year_approximate", "place_name", "description"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         photo = self.instance
         if photo.place_id:
             self.initial["place_name"] = photo.place.name
-        self.initial["people_names"] = ", ".join(p.name for p in photo.people.all())
+        self.tags = TagRows(
+            self.data or None,
+            prefix="tags",
+            initial=[
+                {"name": tag.person.name, "position_note": tag.position_note}
+                for tag in photo.tags.select_related("person")
+            ],
+        )
+
+    def is_valid(self):
+        return super().is_valid() & self.tags.is_valid()
 
     def clean_year(self):
         year = self.cleaned_data["year"]
@@ -60,16 +92,14 @@ class PhotoForm(forms.ModelForm):
     def clean_place_name(self):
         return clean_name(self.cleaned_data["place_name"])
 
-    def clean_people_names(self):
-        names = [clean_name(n) for n in self.cleaned_data["people_names"].split(",")]
-        limit = Person._meta.get_field("name").max_length
-        too_long = [n for n in names if len(n) > limit]
-        if too_long:
-            raise forms.ValidationError(
-                _("Name too long: %(name)s"), params={"name": too_long[0]}
-            )
-        unique = {n.casefold(): n for n in reversed(names) if n}
-        return list(reversed(unique.values()))
+    def tagged(self) -> dict[Person, str]:
+        """Each person once with a position note; the first row naming them wins."""
+        rows = [row for row in self.tags.cleaned_data if row.get("name")]
+        people = Person.objects.named([row["name"] for row in rows])
+        notes = {}
+        for person, row in zip(people, rows, strict=True):
+            notes.setdefault(person, row["position_note"])
+        return notes
 
     @transaction.atomic
     def save(self, commit=True):
@@ -77,7 +107,13 @@ class PhotoForm(forms.ModelForm):
         place = self.cleaned_data["place_name"]
         photo.place = Place.objects.named([place])[0] if place else None
         photo.save()
-        photo.people.set(Person.objects.named(self.cleaned_data["people_names"]))
+
+        tagged = self.tagged()
+        photo.tags.exclude(person__in=tagged).delete()
+        for person, note in tagged.items():
+            Tag.objects.update_or_create(
+                photo=photo, person=person, defaults={"position_note": note}
+            )
         return photo
 
 
