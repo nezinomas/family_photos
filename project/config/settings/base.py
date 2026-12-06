@@ -137,7 +137,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 
 # An invite link works this many days after it is made.
-INVITE_VALID_DAYS = 30
+INVITE_VALID_DAYS = 7
 
 # The largest archive zip the review page takes (bigger ones: import_archive).
 ARCHIVE_UPLOAD_MAX_BYTES = 2 * 1024 * 1024 * 1024

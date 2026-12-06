@@ -87,3 +87,12 @@ def test_every_other_page_asks_for_login(client):
     response = client.get(reverse("photos:gallery"))
 
     assert response.url.startswith(reverse("users:login"))
+
+
+def test_an_invite_8_days_old_is_closed(client):
+    invite = InviteFactory(created_at=timezone.now() - timedelta(days=8))
+
+    response = client.get(reverse("users:invite_signup", args=[invite.token]))
+
+    assert response.status_code == 410
+    assert "Pakvietimas nebegalioja" in response.content.decode()
