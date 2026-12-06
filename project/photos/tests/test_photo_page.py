@@ -178,3 +178,17 @@ def test_names_are_not_duplicated_by_spacing(member_client):
     )
 
     assert (Place.objects.count(), Person.objects.count()) == (1, 1)
+
+
+def test_neighbours_follow_the_gallery_order(member_client):
+    PhotoFactory(number=1, year=1962)
+    PhotoFactory(number=2, year=None)
+    PhotoFactory(number=3, year=1955)
+    PhotoFactory(number=4, year=1955)
+
+    first, last = page(member_client, 3), page(member_client, 1)
+
+    assert 'rel="prev"' not in first
+    assert re.search(r'rel="next" href="/nuotrauka/4/"', first)
+    assert re.search(r'rel="prev" href="/nuotrauka/4/"', last)
+    assert re.search(r'rel="next" href="/nuotrauka/2/"', last)

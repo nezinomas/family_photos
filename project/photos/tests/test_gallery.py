@@ -138,3 +138,14 @@ def test_photos_are_grouped_by_decade_undated_last(member_client):
 
     assert shown(member_client.get(reverse("photos:gallery"))) == [3, 2, 1]
     assert headings == ["1950", "1960", "Be datos"]
+
+
+def test_decade_groups_do_not_add_queries(member_client):
+    def count(years: list) -> int:
+        for year in years:
+            PhotoFactory(year=year)
+        with CaptureQueriesContext(connection) as queries:
+            member_client.get(reverse("photos:gallery"))
+        return len(queries)
+
+    assert count([1950, None]) == count([1930, 1960, 1970, None])

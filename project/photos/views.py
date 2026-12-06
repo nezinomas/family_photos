@@ -27,6 +27,8 @@ from .services.archive_upload import UploadError, extract_archive
 PAGE_SIZE = 60
 # tiles above the fold load at once; the rest wait until scrolled near
 EAGER_TILES = 12
+# decades oldest first, undated last; the photo page steps through the same order
+GALLERY_ORDER = (F("year").asc(nulls_last=True), "number")
 MEDIA_MAX_AGE = 24 * 60 * 60
 
 
@@ -91,13 +93,32 @@ class PhotoPage(GenericModelView):
 
     def get_context_data(self, **kwargs):
         visible = Photo.objects.visible_to(self.request.user)
-        number = self.object.number
+        before, after = _sides(self.object)
         return super().get_context_data(
             comments=self.object.comments.select_related("author"),
-            previous=visible.filter(number__lt=number).order_by("-number").first(),
-            next=visible.filter(number__gt=number).first(),
+            previous=visible.filter(before)
+            .order_by(F("year").desc(nulls_first=True), "-number")
+            .first(),
+            next=visible.filter(after).order_by(*GALLERY_ORDER).first(),
             **kwargs,
         )
+
+
+def _sides(photo: Photo) -> tuple[Q, Q]:
+    """The photos before and after this one in GALLERY_ORDER."""
+    if photo.year is None:
+        undated = Q(year__isnull=True)
+        return (
+            Q(year__isnull=False) | undated & Q(number__lt=photo.number),
+            undated & Q(number__gt=photo.number),
+        )
+    same_year = Q(year=photo.year)
+    return (
+        Q(year__lt=photo.year) | same_year & Q(number__lt=photo.number),
+        Q(year__gt=photo.year)
+        | Q(year__isnull=True)
+        | same_year & Q(number__gt=photo.number),
+    )
 
 
 class CommentCreate(PhotoPage):
