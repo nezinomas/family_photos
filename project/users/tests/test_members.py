@@ -104,7 +104,8 @@ def test_the_last_administrator_cannot_be_removed(staff_client, staff, action):
 
     staff.refresh_from_db()
     page = staff_client.get(response.url).content.decode()
-    assert (staff.is_staff, staff.is_active) == (True, True)
+    assert staff.is_staff
+    assert staff.is_active
     assert "Paskutinio administratoriaus pašalinti negalima." in page
 
 
@@ -116,7 +117,8 @@ def test_an_administrator_cannot_remove_themselves(staff_client, staff, action):
 
     staff.refresh_from_db()
     page = staff_client.get(response.url).content.decode()
-    assert (staff.is_staff, staff.is_active) == (True, True)
+    assert staff.is_staff
+    assert staff.is_active
     assert "Savo paskyros keisti negalima." in page
 
 

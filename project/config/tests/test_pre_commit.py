@@ -41,7 +41,9 @@ def commit(tmp_path: Path, name: str, content: bytes = b"# x\n"):
 def test_family_data_is_refused(tmp_path):
     result = commit(tmp_path, "Šeima/Ona Žemaitė.jpg")
 
-    assert (result.returncode != 0, REFUSED in result.stderr) == (True, True)
+    assert result.returncode != 0
+
+    assert REFUSED in result.stderr
 
 
 def test_binary_under_any_name_is_refused(tmp_path):

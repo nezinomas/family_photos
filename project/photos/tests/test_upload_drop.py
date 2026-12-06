@@ -168,7 +168,9 @@ def test_the_page_lists_the_photos_just_uploaded(member_client):
 def test_the_page_explains_how_to_name_a_back(member_client):
     text = member_client.get(reverse("photos:upload")).content.decode()
 
-    assert ("vardas_front.jpg" in text, "vardas_back.jpg" in text) == (True, True)
+    assert "vardas_front.jpg" in text
+
+    assert "vardas_back.jpg" in text
     assert "Pasirinkti failus" in text
 
 
@@ -199,7 +201,8 @@ def test_every_bad_file_is_named_even_an_empty_one(member_client):
     )
 
     text = response.content.decode()
-    assert ("tuscias.jpg" in text, "laiskas.pdf" in text) == (True, True)
+    assert "tuscias.jpg" in text
+    assert "laiskas.pdf" in text
     assert not Photo.objects.exists()
 
 

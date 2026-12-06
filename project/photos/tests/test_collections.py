@@ -184,7 +184,8 @@ def test_a_collection_change_is_a_revision_and_restore_brings_it_back(
     assert first.snapshot["collections"] == ["Vasara"]
     assert photo.revisions.get(author=staff).snapshot["collections"] == ["Klasė"]
     history = staff_client.get(reverse("photos:history", args=[12])).content.decode()
-    assert ("Vasara" in history, "Klasė" in history) == (True, True)
+    assert "Vasara" in history
+    assert "Klasė" in history
 
     restore(staff_client, first)
 
