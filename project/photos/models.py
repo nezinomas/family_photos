@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db import IntegrityError, models, transaction
+from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext
@@ -8,27 +8,48 @@ from django.utils.translation import gettext_lazy as _
 
 class NameQuerySet(models.QuerySet):
     def named(self, names: list[str]) -> list:
-        """Rows for these names, made when missing; a name matches in any case."""
-        return [self._named(name) for name in names]
+        """Rows for these names, in their order, made when missing; a name matches
+        in any case. A fixed number of queries however many names come."""
+        if not names:
+            return []
+        rows = self._found(names)
+        missing = {}
+        for name in names:
+            if _key(name) not in rows:
+                # the first spelling is the one saved
+                missing.setdefault(_key(name), name)
+        if missing:
+            # a name another member saves at the same moment is skipped here and
+            # read back below
+            self.bulk_create(
+                [self.model(name=name) for name in missing.values()],
+                ignore_conflicts=True,
+            )
+            rows |= self._found(list(missing.values()))
+        return [rows.get(_key(name)) or self.get(_same(name)) for name in names]
 
     def one(self, name: str):
         """The row for this name, made when missing; None for no name (an unknown
         place)."""
         return self.named([name])[0] if name else None
 
-    def _named(self, name: str):
-        # `=` follows the column's collation, as the unique index does; iexact
-        # covers sqlite, whose `=` is case-sensitive
-        same = Q(name=name) | Q(name__iexact=name)
-        row = self.filter(same).first()
-        if row:
-            return row
-        try:
-            with transaction.atomic():
-                return self.create(name=name)
-        except IntegrityError:
-            # another member saved the same name a moment ago
-            return self.get(same)
+    def _found(self, names: list[str]) -> dict:
+        same = Q()
+        for name in names:
+            same |= _same(name)
+        return {_key(row.name): row for row in self.filter(same)}
+
+
+def _same(name: str) -> Q:
+    # `=` follows the column's collation, as the unique index does; iexact covers
+    # sqlite, whose `=` is case-sensitive
+    return Q(name=name) | Q(name__iexact=name)
+
+
+def _key(name: str) -> str:
+    """A name as the column compares it: in any case. A name the collation counts
+    as the same but this does not is read alone (named's last line)."""
+    return name.casefold()
 
 
 # Unique under utf8mb4_uca1400_lithuanian_as_ci: "ona" and "Ona" are one name,
@@ -267,10 +288,24 @@ class Photo(models.Model):
 
     def tag(self, notes: dict["Person", str]):
         """Tag these people, each with its position note; other tags stay."""
+        # a fixed number of queries however many people come
+        tagged = {tag.person_id: tag for tag in self.tags.filter(person__in=notes)}
+        changed = []
         for person, note in notes.items():
-            Tag.objects.update_or_create(
-                photo=self, person=person, defaults={"position_note": note}
-            )
+            tag = tagged.get(person.pk)
+            if tag and tag.position_note != note:
+                tag.position_note = note
+                changed.append(tag)
+        Tag.objects.bulk_update(changed, ["position_note"])
+        # a person another member tagged at the same moment keeps that tag
+        Tag.objects.bulk_create(
+            [
+                Tag(photo=self, person=person, position_note=note)
+                for person, note in notes.items()
+                if person.pk not in tagged
+            ],
+            ignore_conflicts=True,
+        )
 
 
 class Tag(models.Model):

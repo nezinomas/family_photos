@@ -1,7 +1,9 @@
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from ..models import Photo, Place
+from ..models import Person, Photo, Place
 from .factories import PhotoFactory
 
 pytestmark = pytest.mark.django_db
@@ -38,3 +40,58 @@ def test_one_name_gives_its_row_made_when_missing():
 
 def test_no_name_gives_no_place():
     assert Place.objects.one("") is None
+
+
+def queries(action) -> int:
+    with CaptureQueriesContext(connection) as done:
+        action()
+    return len(done)
+
+
+def people(count: int, start: int = 0) -> list[str]:
+    return [f"Asmuo {n}" for n in range(start, start + count)]
+
+
+def test_naming_costs_the_same_for_2_names_as_for_6():
+    # half of each already known, half new
+    Person.objects.bulk_create(Person(name=n) for n in people(1) + people(3, 10))
+
+    two = queries(lambda: Person.objects.named(people(2)))
+    six = queries(lambda: Person.objects.named(people(6, 10)))
+
+    assert two == six
+
+
+def test_names_come_back_in_order_one_row_for_a_name_in_any_case():
+    ona = Person.objects.create(name="Ona")
+
+    rows = Person.objects.named(["Jonas", "ONA", "jonas", "Ona"])
+
+    assert [row.name for row in rows] == ["Jonas", "Ona", "Jonas", "Ona"]
+    assert rows[1] == ona and rows[0] == rows[2]
+    assert Person.objects.count() == 2
+
+
+def test_tagging_costs_the_same_for_2_people_as_for_6():
+    photo = PhotoFactory()
+    everyone = Person.objects.named(people(12))
+    # each time half the people are tagged already with another note
+    photo.tag(dict.fromkeys(everyone[0:1], "old") | dict.fromkeys(everyone[6:9], "old"))
+
+    two = queries(lambda: photo.tag(dict.fromkeys(everyone[0:2], "new")))
+    six = queries(lambda: photo.tag(dict.fromkeys(everyone[6:12], "new")))
+
+    assert two == six
+
+
+def test_tagging_writes_each_note_and_adds_the_new_people():
+    photo = PhotoFactory()
+    ona, jonas = Person.objects.named(["Ona", "Jonas"])
+    photo.tag({ona: "kairėje"})
+
+    photo.tag({ona: "dešinėje", jonas: "viduryje"})
+
+    assert sorted(photo.tags.values_list("person__name", "position_note")) == [
+        ("Jonas", "viduryje"),
+        ("Ona", "dešinėje"),
+    ]
