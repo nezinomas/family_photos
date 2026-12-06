@@ -50,9 +50,9 @@
       {% endif %}{% endwith %}
       <dt>{% translate "Number" %}</dt><dd>{{ photo.label }}{% if photo.is_phone %} · {% translate "not a scan" %}{% endif %}</dd>
     </dl>
-    {% if my_tag %}
+    {% for my_tag in my_tags %}
     <p class="photo__my-tag"><a class="button button--quiet" href="{% url 'photos:tag_remove' my_tag.pk %}{{ keep }}">{% translate "Remove my tag" %}</a></p>
-    {% endif %}
+    {% endfor %}
     {% if photo.notes %}<p class="photo__notes">{{ photo.notes|linebreaksbr }}</p>{% endif %}
 
     <p class="photo__actions">

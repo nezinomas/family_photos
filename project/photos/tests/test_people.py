@@ -8,7 +8,8 @@ from django.urls import reverse
 
 from ...users.models import User
 from ...users.tests.factories import UserFactory
-from ..models import Person, Tag
+from ..models import Person, Photo, Tag
+from ..services.model_services import TagModelService
 from ..services.person_merge import PersonMerge
 from .factories import PersonFactory, PhotoFactory, RevisionFactory, TagFactory
 from .helpers import tiles
@@ -340,3 +341,12 @@ def test_merging_costs_the_same_for_2_shared_photos_as_for_6(staff):
         return len(queries)
 
     assert count(2) == count(6)
+
+
+def test_a_member_on_no_photo_owns_no_tag_there(member):
+    member.person = PersonFactory(name="Ona")
+    member.save()
+    TagFactory(photo=PhotoFactory(number=12), person__name="Jonas")
+    photo = Photo.objects.prefetch_related("tags").get(number=12)
+
+    assert TagModelService(member).own_on(photo) == []

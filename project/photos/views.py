@@ -167,7 +167,7 @@ class PhotoPage(GenericModelView):
             keep_next=keep_toward(self.request, following, newest),
             # read only for administrators, the only ones shown them
             lookalikes=Lookalikes.run(self.object) if staff else [],
-            my_tag=TagModelService(self.request.user).own_on(self.object),
+            my_tags=TagModelService(self.request.user).own_on(self.object),
             close=return_to(self.request) or reverse("photos:gallery"),
             keep=keep(self.request),
             **kwargs,
