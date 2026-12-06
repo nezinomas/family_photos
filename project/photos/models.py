@@ -281,11 +281,6 @@ class Photo(models.Model):
         ]
         return " · ".join(part for part in parts if part) or self.label
 
-    def retag(self, notes: dict["Person", str]):
-        """Tag exactly these people, each with its position note."""
-        self.tags.exclude(person__in=notes).delete()
-        self.tag(notes)
-
     def tag(self, notes: dict["Person", str]):
         """Tag these people, each with its position note; other tags stay."""
         # a fixed number of queries however many people come

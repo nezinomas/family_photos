@@ -11,6 +11,7 @@ from django.urls import reverse
 from ...users.tests.factories import UserFactory
 from ..forms import PhotoForm
 from ..models import Collection, Comment, Person, Photo, Place, Tag
+from ..services.photo_details import PhotoDetailsSave
 from .factories import (
     CommentFactory,
     PersonFactory,
@@ -369,7 +370,7 @@ def test_an_edit_keeps_a_hide_made_while_the_form_was_open(member):
     Photo.objects.filter(pk=photo.pk).update(hidden_at=hidden_at)
 
     assert form.is_valid()
-    form.save()
+    PhotoDetailsSave.run(photo, form.details(), form.seen())
 
     photo.refresh_from_db()
     assert (photo.year, photo.hidden_at) == (1956, hidden_at)

@@ -3,12 +3,12 @@ import unicodedata
 
 from django import forms
 from django.conf import settings
-from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from .models import FIRST_PHOTO_YEAR, Collection, Comment, Person, Photo, Place, Tag
 from .services.images import Derived
+from .services.photo_details import PhotoDetails, Seen
 from .services.photo_file import NotAPhotoError, read
 from .services.upload_pairing import FilePairing
 
@@ -165,47 +165,34 @@ class PhotoForm(forms.ModelForm):
     def clean_place_name(self):
         return clean_name(self.cleaned_data["place_name"])
 
-    def tagged(self) -> dict[Person, str]:
-        """Each person once with a position note; the first row naming them wins."""
-        rows = self.tags.cleaned_data
-        return Tag.notes_by_person(
-            [(row["name"], row["position_note"]) for row in rows if row.get("name")]
+    def details(self) -> PhotoDetails:
+        """What the member left in the form, for PhotoDetailsSave."""
+        data = self.cleaned_data
+        rows = self.collection_rows
+        return PhotoDetails(
+            year=data["year"],
+            year_precision=data["year_precision"],
+            description=data["description"],
+            place=data["place_name"],
+            tags=[
+                (row["name"], row["position_note"])
+                for row in self.tags.cleaned_data
+                if row.get("name")
+            ],
+            collections=[row["name"] for row in rows.cleaned_data if row.get("name")]
+            if rows.is_bound
+            else [],
         )
 
-    @transaction.atomic
-    def save(self, commit=True):
-        photo = super().save(commit=False)
-        photo.place = Place.objects.one(self.cleaned_data["place_name"])
-        # only what the form edits: an administrator may hide the photo meanwhile
-        photo.save(update_fields=Photo.DETAIL_FIELDS)
-
-        self._retag(photo)
-        if self.collection_rows.is_bound:
-            self._recollect(photo)
-        return photo
-
-    def _retag(self, photo: Photo):
-        """Only people this member struck out since the form opened lose their
-        tag: one another member added meanwhile stays."""
-        notes = self.tagged()
-        opened = self.data.getlist(f"{TAGS}_before")
-        photo.tags.filter(person__name__in=opened).exclude(person__in=notes).delete()
-        photo.tag(notes)
-
-    def _recollect(self, photo: Photo):
-        """Only what this member added or struck out since the form opened: a
-        collection another member added meanwhile stays."""
-        rows = self.collection_rows.cleaned_data
-        kept = set(
-            Collection.objects.named([row["name"] for row in rows if row.get("name")])
+    def seen(self) -> Seen:
+        """The people and collections on the photo when the form opened; a form
+        sent without the collection rows leaves the collections as they are."""
+        return Seen(
+            tags=self.data.getlist(f"{TAGS}_before"),
+            collections=self.data.getlist(f"{COLLECTIONS}_before")
+            if self.collection_rows.is_bound
+            else [],
         )
-        opened = set(
-            Collection.objects.filter(
-                name__in=self.data.getlist(f"{COLLECTIONS}_before")
-            )
-        )
-        photo.collections.remove(*(opened - kept))
-        photo.collections.add(*kept)
 
 
 class CommentForm(forms.ModelForm):

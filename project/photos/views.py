@@ -47,6 +47,7 @@ from .services.model_services import (
 )
 from .services.person_claim import ClaimRefusedError, PersonClaim
 from .services.person_merge import PersonMerge
+from .services.photo_details import PhotoDetailsSave
 from .services.photo_merge import PhotoMerge
 from .services.publishing import BatchPublication, PhotoVisibility
 from .services.revisions import RevisionRecord, RevisionRestore
@@ -256,7 +257,8 @@ class PhotoEdit(UpdateView):
     def form_valid(self, form):
         photos = Photo.objects.filter(pk=self.object.pk)
         with RevisionRecord.around(photos, self.request.user):
-            return super().form_valid(form)
+            PhotoDetailsSave.run(self.object, form.details(), form.seen())
+        return redirect(self.get_success_url())
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(
