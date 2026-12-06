@@ -218,10 +218,11 @@ def test_a_failure_midway_saves_none_of_the_drop(member_client, monkeypatch):
     # each photo writes its original, web copy and thumb: the disk fills on the
     # third photo's first file
     real = FileSystemStorage._save
-    writes = iter(range(1, 100))
+    names = []
 
     def disk_fills(storage, name, content):
-        if next(writes) == 7:
+        names.append(name)
+        if len(names) == 7:
             raise OSError("disk full")
         return real(storage, name, content)
 
@@ -230,6 +231,7 @@ def test_a_failure_midway_saves_none_of_the_drop(member_client, monkeypatch):
     with pytest.raises(OSError, match="disk full"):
         drop(member_client, ("a.jpg", jpeg()), ("b.jpg", jpeg()), ("c.jpg", jpeg()))
 
+    assert names[-1].startswith("photos/9003/")
     assert not Photo.objects.exists()
 
 

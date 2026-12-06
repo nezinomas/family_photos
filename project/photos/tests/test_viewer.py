@@ -182,6 +182,8 @@ def test_the_gallery_ignores_the_shown_photo_in_its_links(member_client):
 
     content = member_client.get(reverse("photos:gallery"), {"rodyti": "3"}).text
 
-    # the viewer's own data-key-viewer names the key; no link or address carries it
-    assert re.findall(r'(?:href|hx-get|value)="[^"]*rodyti[^"]*"', content) == []
+    # the viewer's own data-key-viewer names the key; nothing else carries it
+    assert re.findall(r'[\w-]+="[^"]*rodyti[^"]*"', content) == [
+        'data-key-viewer="rodyti"'
+    ]
     assert "Išvalyti" not in content

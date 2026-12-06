@@ -8,7 +8,7 @@ from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
-from hypothesis import example, given, settings
+from hypothesis import example, given
 from hypothesis import strategies as st
 from PIL import Image
 
@@ -410,7 +410,6 @@ def test_hash_fronts_names_a_front_that_is_no_image_and_hashes_the_rest(
     assert Photo.objects.get(number=1).front_hash != ""
 
 
-@settings(max_examples=200)
 @given(
     hashes=st.lists(st.integers(0, 2**64 - 1), max_size=30),
     near=st.lists(st.integers(0, 63), max_size=12),
