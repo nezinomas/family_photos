@@ -28,6 +28,12 @@ class SignupForm(UniqueEmailMixin, UserCreationForm):
         labels = {"first_name": _("First name"), "last_name": _("Last name")}
 
 
+class DigestForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["wants_digest"]
+
+
 class ProfileForm(UniqueEmailMixin, forms.ModelForm):
     # a browser left logged in must not be able to point password resets elsewhere
     password = forms.CharField(

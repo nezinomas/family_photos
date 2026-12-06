@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from vanilla import GenericModelView, GenericView
 
-from .forms import InviteForm, ProfileForm, SignupForm
+from .forms import DigestForm, InviteForm, ProfileForm, SignupForm
 from .members import MemberChange, MemberChangeRefusedError
 from .models import Invite, LoginLink, User, token_hash
 
@@ -95,7 +95,29 @@ class Profile(GenericView):
         return redirect("users:profile")
 
     def _render(self, form):
-        return self.render_to_response(self.get_context_data(form=form))
+        digest = DigestForm(instance=self.request.user)
+        return self.render_to_response(self.get_context_data(form=form, digest=digest))
+
+
+class DigestOptIn(GenericView):
+    # no password: the news goes only to the address the profile already holds
+    def post(self, request):
+        user = request.user
+        was_in = user.wants_digest
+        form = DigestForm(data=request.POST, instance=user)
+        form.is_valid()  # a checkbox is always valid; this sets user.wants_digest
+        fields = ["wants_digest"]
+        if not user.email:
+            # nowhere to send it; the page offers no checkbox without an address
+            return redirect("users:profile")
+        if user.wants_digest and not was_in:
+            # the first letter carries what is new from here, not since signing up
+            user.digest_sent_at = timezone.now()
+            fields.append("digest_sent_at")
+        # only what changed: a digest run may have just moved digest_sent_at
+        user.save(update_fields=fields)
+        messages.success(request, _("Saved."))
+        return redirect("users:profile")
 
 
 class LoginLinkUse(GenericView):

@@ -1057,3 +1057,27 @@ msgstr "pvz., mamos klasiokai"
 
 msgid "A shared name for several photos, to find them together"
 msgstr "Bendras kelių nuotraukų pavadinimas, kad jas rastumėte kartu"
+
+msgid "Weekly news by email"
+msgstr "Savaitės naujienos el. paštu"
+
+msgid "Once a week, a letter with the new photos and comments. Nothing is sent in a week with nothing new."
+msgstr "Kartą per savaitę – laiškas su naujomis nuotraukomis ir komentarais. Jei per savaitę nieko naujo, laiškas nesiunčiamas."
+
+msgid "Add an email above to get the letter."
+msgstr "Kad gautumėte laišką, viršuje įrašykite el. pašto adresą."
+
+msgid "Send me the letter"
+msgstr "Siųsti man laišką"
+
+msgid "New in the family album"
+msgstr "Naujienos šeimos albume"
+
+msgid "New photos:"
+msgstr "Naujos nuotraukos:"
+
+msgid "New comments:"
+msgstr "Nauji komentarai:"
+
+msgid "You get this letter because you asked for the weekly news. To stop it, untick it on your profile:"
+msgstr "Šį laišką gaunate, nes užsisakėte savaitės naujienas. Atsisakyti galite savo profilyje:"

@@ -22,6 +22,9 @@ class User(AbstractUser):
         blank=True,
         related_name="member",
     )
+    wants_digest = models.BooleanField(_("Send me the letter"), default=False)
+    # the digest lists what was shown after this; opting in moves it to that moment
+    digest_sent_at = models.DateTimeField(default=timezone.now)
 
     def clean(self):
         super().clean()

@@ -15,5 +15,18 @@
     <button class="button" type="submit">{% translate "Save" %}</button>
   </form>
 </section>
+<section class="panel">
+  <h2 class="panel__title">{% translate "Weekly news by email" %}</h2>
+  {% if user.email %}
+  <p class="panel__lead">{% translate "Once a week, a letter with the new photos and comments. Nothing is sent in a week with nothing new." %}</p>
+  <form method="post" action="{% url 'users:digest' %}">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" with form=digest %}
+    <button class="button" type="submit">{% translate "Save" %}</button>
+  </form>
+  {% else %}
+  <p class="panel__lead">{% translate "Add an email above to get the letter." %}</p>
+  {% endif %}
+</section>
 <a class="button button--quiet" href="{% url 'users:password_set' %}">{% translate "Change password" %}</a>
 {% endblock content %}

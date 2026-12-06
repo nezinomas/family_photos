@@ -25,6 +25,7 @@ urlpatterns = [
     ),
     path("slaptazodis/", views.PasswordSet.as_view(), name="password_set"),
     path("profilis/", views.Profile.as_view(), name="profile"),
+    path("profilis/naujienos/", views.DigestOptIn.as_view(), name="digest"),
     path(
         "prisijungimas/<str:token>/",
         login_not_required(views.LoginLinkUse.as_view()),
