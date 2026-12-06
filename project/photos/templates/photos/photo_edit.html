@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% blocktranslate with label=photo.label %}Add to {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
 {% block body_class %}page-photo-edit{% endblock body_class %}
@@ -12,16 +12,16 @@
     <form method="post">
       {% csrf_token %}
       {% include "includes/form_fields.html" %}
-      <fieldset class="tag-rows">
+      <fieldset class="tag-rows" data-tag-rows>
         <legend class="field__label">{% translate "People" %}</legend>
-        <p class="field__help">{% translate "One person a row; leave a name empty to remove them." %}</p>
+        <p class="field__help">{% translate "Write who is in the photo" %}</p>
         {{ form.tags.management_form }}
         {{ form.tags.non_form_errors }}
-        {% for row in form.tags %}
-        <div class="tag-rows__row">
-          {% include "includes/form_fields.html" with form=row %}
+        <div data-tag-list>
+          {% for row in form.tags %}{% include "photos/_tag_row.html" %}{% endfor %}
         </div>
-        {% endfor %}
+        <template data-tag-blank>{% include "photos/_tag_row.html" with row=form.tags.empty_form %}</template>
+        <button class="button button--quiet button--small tag-rows__add" type="button" data-tag-add hidden>{% translate "Add a person" %}</button>
       </fieldset>
       <button class="button" type="submit">{% translate "Save" %}</button>
       <a class="button button--quiet" href="{% url 'photos:photo' photo.number %}">{% translate "Cancel" %}</a>
@@ -31,4 +31,5 @@
 
 <datalist id="places">{% for name in places %}<option value="{{ name }}">{% endfor %}</datalist>
 <datalist id="people">{% for name in people %}<option value="{{ name }}">{% endfor %}</datalist>
+<script nonce="{{ csp_nonce }}" src="{% static 'js/tag_rows.js' %}"></script>
 {% endblock content %}

@@ -4,6 +4,11 @@
   box-sizing: border-box;
 }
 
+/* hidden stays hidden, whatever display a class gives the element */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--bg);

@@ -732,8 +732,17 @@ msgstr "Žyma"
 msgid "Tags"
 msgstr "Žymos"
 
-msgid "One person a row; leave a name empty to remove them."
-msgstr "Po vieną žmogų eilutėje; ištrinkite vardą, kad pašalintumėte."
+msgid "Write who is in the photo"
+msgstr "Įrašykite, kas yra nuotraukoje"
+
+msgid "e.g. third from the left"
+msgstr "pvz., trečias iš kairės"
+
+msgid "Add a person"
+msgstr "Pridėti žmogų"
+
+msgid "Remove"
+msgstr "Pašalinti"
 
 msgid "Write who is there too."
 msgstr "Įrašykite, kas čia yra."

@@ -28,6 +28,7 @@ class TagRowForm(forms.Form):
         label=_("Where in the photo"),
         max_length=Tag._meta.get_field("position_note").max_length,
         required=False,
+        widget=forms.TextInput(attrs={"placeholder": _("e.g. third from the left")}),
     )
 
     def clean_name(self):
@@ -43,8 +44,8 @@ class TagRowForm(forms.Form):
         return data
 
 
-# empty rows under the tags, for the people not yet named
-TagRows = forms.formset_factory(TagRowForm, extra=4)
+# one empty row under the tags; tag_rows.js adds more for the people not yet named
+TagRows = forms.formset_factory(TagRowForm, extra=1)
 
 
 class PhotoForm(forms.ModelForm):
