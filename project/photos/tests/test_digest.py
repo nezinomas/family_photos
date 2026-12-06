@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from django.core import mail
 from django.core.mail import EmailMessage
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 
 from ...users.models import User
 from ...users.tests.factories import UserFactory
@@ -157,10 +157,30 @@ def test_one_refused_address_does_not_stop_the_others(monkeypatch):
 
     monkeypatch.setattr(EmailMessage, "send", refuse_ona)
 
-    call_command("send_digest")
+    with pytest.raises(CommandError, match=r"not sent: 1 \(ona\)"):
+        call_command("send_digest")
 
     assert [letter.to for letter in mail.outbox] == [["jonas@example.com"]]
     assert User.objects.get(username="ona").digest_sent_at == LAST_WEEK
+
+
+def test_a_mail_server_that_refuses_everyone_fails_the_run(monkeypatch, capsys):
+    # cron mails only what reaches stderr or a non-zero exit: a revoked app
+    # password must not pass as "Digests sent: 0"
+    reader("ona")
+    reader("jonas")
+    new_photo()
+
+    def refuse(letter, *args, **kwargs):
+        raise smtplib.SMTPAuthenticationError(535, b"bad credentials")
+
+    monkeypatch.setattr(EmailMessage, "send", refuse)
+
+    with pytest.raises(CommandError, match=r"not sent: 2 \(ona, jonas\)"):
+        call_command("send_digest")
+
+    assert "Digests sent: 0" in capsys.readouterr().out
+    assert mail.outbox == []
 
 
 def test_news_from_the_last_minutes_waits_for_the_next_letter():

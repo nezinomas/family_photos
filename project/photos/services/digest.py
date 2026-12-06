@@ -19,15 +19,25 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass
+class Run:
+    """What one digest run did: letters sent, and the usernames whose letter the
+    mail server refused."""
+
+    sent: int
+    failed: list[str]
+
+
+@dataclass
 class Digest:
     member: User
     photos: list[Photo]
     comments: list[Comment]
 
     @classmethod
-    def send_all(cls, now: datetime) -> int:
+    def send_all(cls, now: datetime) -> "Run":
         """Sends each member's letter, skipping those with nothing new; returns how
-        many went. A letter that fails is logged and tried again next run."""
+        many went and whose did not. A letter that fails is logged and tried again
+        next run."""
         # a publish or comment stamped just before the run may commit just after its
         # queries: the run looks only this far back from its start, the rest waits
         until = now - timedelta(minutes=settings.DIGEST_SETTLE_MINUTES)
@@ -37,7 +47,7 @@ class Digest:
             .order_by("pk")
         )
         if not members:
-            return 0
+            return Run(sent=0, failed=[])
 
         since = min(member.digest_sent_at for member in members)
         photos = list(
@@ -54,7 +64,7 @@ class Digest:
             ).select_related("photo", "author")
         )
 
-        sent = 0
+        sent, failed = 0, []
         with translation.override(settings.LANGUAGE_CODE):
             for member in members:
                 digest = cls._for(member, photos, comments)
@@ -65,11 +75,12 @@ class Digest:
                 except (smtplib.SMTPException, OSError):
                     # one refused address must not stop the letters after it
                     logger.exception("digest to %s not sent", member.username)
+                    failed.append(member.username)
                     continue
                 # saved at once: a run killed later does not send this one again
                 User.objects.filter(pk=member.pk).update(digest_sent_at=until)
                 sent += 1
-        return sent
+        return Run(sent=sent, failed=failed)
 
     @classmethod
     def _for(cls, member, photos, comments):
