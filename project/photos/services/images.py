@@ -56,7 +56,7 @@ def _jpeg(img: Image.Image, quality: int) -> bytes:
 def attach(photo: Photo, side: str, derived: Derived) -> None:
     """Save a side's files under their plain names, replacing what is there,
     so a re-import keeps the names the photo already points to."""
-    folder = f"photos/{photo.label}"
+    folder = photo.folder
     files = {
         side: (f"{side}{derived.suffix}", derived.original),
         f"{side}_web": (f"{side}_web.jpg", derived.web),

@@ -101,7 +101,7 @@ class PhotoMerge:
             kept.year, kept.year_precision = other.year, other.year_precision
         kept.place_id = kept.place_id or other.place_id
         kept.description = kept.description or other.description
-        kept.save(update_fields=["year", "year_precision", "place", "description"])
+        kept.save(update_fields=Photo.DETAIL_FIELDS)
 
     def _move_tags(self):
         # as in a person merge: the kept photo's note wins, the other's fills a gap

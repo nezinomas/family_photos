@@ -116,9 +116,8 @@ class RevisionRestore:
         photo.year = details["year"]
         photo.year_precision = details["year_precision"]
         photo.description = details["description"]
-        place = details["place"]
-        photo.place = Place.objects.named([place])[0] if place else None
-        photo.save(update_fields=["year", "year_precision", "description", "place"])
+        photo.place = Place.objects.one(details["place"])
+        photo.save(update_fields=Photo.DETAIL_FIELDS)
 
         # names, not rows: a person merge renames them in every snapshot
         names = [name for name, _ in details["tags"]]

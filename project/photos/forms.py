@@ -175,10 +175,9 @@ class PhotoForm(forms.ModelForm):
     @transaction.atomic
     def save(self, commit=True):
         photo = super().save(commit=False)
-        place = self.cleaned_data["place_name"]
-        photo.place = Place.objects.named([place])[0] if place else None
+        photo.place = Place.objects.one(self.cleaned_data["place_name"])
         # only what the form edits: an administrator may hide the photo meanwhile
-        photo.save(update_fields=["year", "year_precision", "description", "place"])
+        photo.save(update_fields=Photo.DETAIL_FIELDS)
 
         self._retag(photo)
         if self.collection_rows.is_bound:

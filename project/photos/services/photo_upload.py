@@ -236,7 +236,7 @@ class PhotoUpload:
         )
         # the row first: its number is claimed before any file is written under it
         photo.save()
-        _clear(f"photos/{photo.label}")
+        _clear(photo.folder)
         attach(photo, "front", self.front)
         if self.back:
             attach(photo, "back", self.back)

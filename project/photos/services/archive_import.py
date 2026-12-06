@@ -325,9 +325,7 @@ class ArchiveImport:
         old = getattr(photo, side).name
         if not old or not default_storage.exists(old):
             return
-        name = (
-            f"photos/{photo.label}/previous/{stamp}-{side}{PurePosixPath(old).suffix}"
-        )
+        name = f"{photo.folder}/previous/{stamp}-{side}{PurePosixPath(old).suffix}"
         with default_storage.open(old, "rb") as f:
             default_storage.save(name, f)
 

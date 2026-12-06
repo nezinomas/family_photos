@@ -11,6 +11,11 @@ class NameQuerySet(models.QuerySet):
         """Rows for these names, made when missing; a name matches in any case."""
         return [self._named(name) for name in names]
 
+    def one(self, name: str):
+        """The row for this name, made when missing; None for no name (an unknown
+        place)."""
+        return self.named([name])[0] if name else None
+
     def _named(self, name: str):
         # `=` follows the column's collation, as the unique index does; iexact
         # covers sqlite, whose `=` is case-sensitive
@@ -193,6 +198,9 @@ class Photo(models.Model):
     # NULL is a photo members have never seen
     shown_at = models.DateTimeField(null=True, blank=True)
 
+    # what a member edits on the photo page, a revision keeps and a merge fills
+    DETAIL_FIELDS = ("year", "year_precision", "description", "place")
+
     objects = PhotoQuerySet.as_manager()
 
     class Meta:
@@ -206,6 +214,11 @@ class Photo(models.Model):
     @property
     def label(self) -> str:
         return f"{self.number:04d}"
+
+    @property
+    def folder(self) -> str:
+        """Where its files are stored."""
+        return f"photos/{self.label}"
 
     @property
     def cover_thumb(self):
