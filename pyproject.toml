@@ -72,3 +72,8 @@ ignore = [
     "F403",
     "F405",
 ]
+
+[dependency-groups]
+dev = [
+    "playwright>=1.65.3",
+]

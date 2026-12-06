@@ -113,7 +113,7 @@
       if (wanted !== src) return; // the viewer moved on meanwhile
       if (loaded) image.src = src;
       else image.removeAttribute("src");
-      image.alt = dialog.dataset.alt.replace("%(label)s", photo.label);
+      image.alt = dialog.dataset.alt.replace("%(label)s", photo.number);
       image.hidden = !loaded;
       missing.hidden = loaded;
       label.textContent = photo.label;
