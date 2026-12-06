@@ -1,17 +1,27 @@
+import time
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db import transaction
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from vanilla import GenericModelView, GenericView
 
-from .forms import InviteForm, SignupForm
+from .forms import InviteForm, ProfileForm, SignupForm
 from .members import MemberChange, MemberChangeRefusedError
-from .models import Invite, User
+from .models import Invite, LoginLink, User, token_hash
+
+# set by a login link: for a short while the member may set a password without the
+# old one, so a browser left logged in does not keep that power for months
+SETS_PASSWORD = "sets_password"
+SETS_PASSWORD_SECONDS = 30 * 60
 
 
 class StaffOnlyMixin(UserPassesTestMixin):
@@ -26,6 +36,100 @@ class Login(auth_views.LoginView):
 
 class Logout(auth_views.LogoutView):
     pass
+
+
+class PasswordReset(auth_views.PasswordResetView):
+    template_name = "registration/password_reset_form.html"
+    email_template_name = "registration/password_reset_email.txt"
+    subject_template_name = "registration/password_reset_subject.txt"
+    success_url = reverse_lazy("users:password_reset_done")
+
+    @property
+    def extra_email_context(self):
+        # the request's Host header must not choose where a reset link points
+        return {"site_url": settings.SITE_URL.rstrip("/")}
+
+
+class PasswordResetDone(auth_views.PasswordResetDoneView):
+    template_name = "registration/password_reset_done.html"
+
+
+class PasswordResetConfirm(auth_views.PasswordResetConfirmView):
+    template_name = "registration/password_reset_confirm.html"
+    post_reset_login = True
+    success_url = reverse_lazy("photos:gallery")
+
+
+class PasswordSet(auth_views.PasswordChangeView):
+    template_name = "users/password_set.html"
+    success_url = reverse_lazy("users:profile")
+
+    def get_form_class(self):
+        since = self.request.session.get(SETS_PASSWORD, 0)
+        fresh = time.time() - since < SETS_PASSWORD_SECONDS
+        if fresh or not self.request.user.has_usable_password():
+            return SetPasswordForm
+        return super().get_form_class()
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        self.request.session.pop(SETS_PASSWORD, None)
+        messages.success(self.request, _("The password is saved."))
+        return response
+
+
+class Profile(GenericView):
+    template_name = "users/profile.html"
+    form_class = ProfileForm
+
+    def get(self, request):
+        return self._render(self.get_form(instance=request.user))
+
+    def post(self, request):
+        form = self.get_form(data=request.POST, instance=request.user)
+        if not form.is_valid():
+            return self._render(form)
+
+        form.save()
+        messages.success(request, _("Saved."))
+        return redirect("users:profile")
+
+    def _render(self, form):
+        return self.render_to_response(self.get_context_data(form=form))
+
+
+class LoginLinkUse(GenericView):
+    template_name = "users/login_link.html"
+
+    def get(self, request, token):
+        link = self._link(token)
+        if link is None or not link.works(timezone.now()):
+            return self._expired()
+
+        return self.render_to_response(self.get_context_data(member=link.user))
+
+    def post(self, request, token):
+        with transaction.atomic():
+            link = self._link(token, lock=True)
+            if link is None or not link.works(timezone.now()):
+                return self._expired()
+            link.used_at = timezone.now()
+            link.save(update_fields=["used_at"])
+
+        login(request, link.user, backend="django.contrib.auth.backends.ModelBackend")
+        request.session[SETS_PASSWORD] = time.time()
+        return redirect("users:password_set")
+
+    def _link(self, token, lock=False):
+        links = LoginLink.objects.select_related("user")
+        if lock:
+            links = links.select_for_update()
+        return links.filter(token_hash=token_hash(token)).first()
+
+    def _expired(self):
+        return TemplateResponse(
+            self.request, "users/login_link_expired.html", status=410
+        )
 
 
 class Invites(StaffOnlyMixin, GenericView):
@@ -128,9 +232,11 @@ class Members(StaffOnlyMixin, GenericView):
 
 
 class MemberAction(StaffOnlyMixin, GenericModelView):
-    # a deactivated account stays as it is: no action reaches it
-    queryset = User.objects.filter(is_active=True)
+    # a deactivated account takes only reactivation; an active one every other action
     action = ""
+
+    def get_queryset(self):
+        return User.objects.filter(is_active=self.action != "reactivate")
 
     def post(self, request, pk):
         try:
@@ -138,3 +244,15 @@ class MemberAction(StaffOnlyMixin, GenericModelView):
         except MemberChangeRefusedError as e:
             messages.error(request, str(e))
         return redirect("users:members")
+
+
+class MemberLoginLink(StaffOnlyMixin, GenericModelView):
+    template_name = "users/login_link_made.html"
+    # never for an administrator: one could log in as another and set their password
+    queryset = User.objects.filter(is_active=True, is_staff=False)
+
+    def post(self, request, pk):
+        member = self.object = self.get_object()
+        path = reverse("users:login_link", args=[LoginLink.issue(member)])
+        link = request.build_absolute_uri(path)
+        return self.render_to_response(self.get_context_data(member=member, link=link))

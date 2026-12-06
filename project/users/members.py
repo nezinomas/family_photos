@@ -4,7 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import Invite, User
+from .models import Invite, User, drop_login_links
 
 
 class MemberChangeRefusedError(Exception):
@@ -16,7 +16,11 @@ CHANGES = {
     "promote": {"is_staff": True},
     "demote": {"is_staff": False},
     "deactivate": {"is_active": False, "is_staff": False},
+    "reactivate": {"is_active": True},
 }
+
+# the actions that can leave the site without an active administrator
+REMOVING = {"demote", "deactivate"}
 
 
 @dataclass
@@ -31,7 +35,7 @@ class MemberChange:
 
     def _apply(self) -> None:
         with transaction.atomic():
-            if self.action != "promote":
+            if self.action in REMOVING:
                 self._refuse_removing()
             for field, value in CHANGES[self.action].items():
                 setattr(self.member, field, value)
@@ -41,6 +45,11 @@ class MemberChange:
                 Invite.objects.filter(
                     created_by=self.member, accepted_by=None, revoked_at=None
                 ).update(revoked_at=timezone.now())
+                drop_login_links(self.member)
+                # ends every session and the old password: a reactivated member
+                # comes back only through a login link
+                self.member.set_unusable_password()
+                self.member.save(update_fields=["password"])
 
     def _refuse_removing(self) -> None:
         # locks the active administrators: two cannot remove each other at once

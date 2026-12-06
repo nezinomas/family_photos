@@ -1,0 +1,94 @@
+import pytest
+from django.db import IntegrityError, transaction
+from django.urls import reverse
+
+from ..models import User
+from .factories import InviteFactory, UserFactory
+
+pytestmark = pytest.mark.django_db
+
+SIGNUP = {
+    "username": "ona",
+    "first_name": "Ona",
+    "last_name": "",
+    "password1": "Senas-Albumas-1955",
+    "password2": "Senas-Albumas-1955",
+}
+
+
+def signup(client, **fields):
+    invite = InviteFactory()
+    url = reverse("users:invite_signup", args=[invite.token])
+    return client.post(url, {**SIGNUP, **fields})
+
+
+def test_signup_offers_an_optional_email(client):
+    invite = InviteFactory()
+
+    page = client.get(reverse("users:invite_signup", args=[invite.token]))
+
+    assert "El. paštas (nebūtinas)" in page.content.decode()
+
+
+def test_signup_saves_the_email(client):
+    signup(client, email="ona@example.com")
+
+    assert User.objects.get(username="ona").email == "ona@example.com"
+
+
+def test_signup_without_email_stores_none(client):
+    signup(client, email="")
+
+    assert User.objects.get(username="ona").email is None
+
+
+def test_an_email_is_unique_in_any_letter_case(client):
+    UserFactory(username="jonas", email="ona@example.com")
+
+    response = signup(client, email="Ona@Example.com")
+
+    assert "Narys su šiuo el. pašto adresu jau yra." in response.content.decode()
+    assert not User.objects.filter(username="ona").exists()
+
+
+def test_a_member_changes_their_email_on_profile(member_client, member):
+    page = member_client.get(reverse("users:profile")).content.decode()
+
+    response = member_client.post(
+        reverse("users:profile"), {"email": "ona@example.com"}
+    )
+
+    member.refresh_from_db()
+    assert "Profilis" in page
+    assert response.status_code == 302
+    assert member.email == "ona@example.com"
+
+
+def test_profile_keeps_ones_own_email(member_client, member):
+    member.email = "ona@example.com"
+    member.save()
+
+    member_client.post(reverse("users:profile"), {"email": "ONA@example.com"})
+
+    member.refresh_from_db()
+    assert member.email == "ONA@example.com"
+
+
+def test_profile_clears_the_email_to_none(member_client, member):
+    member.email = "ona@example.com"
+    member.save()
+
+    member_client.post(reverse("users:profile"), {"email": ""})
+
+    member.refresh_from_db()
+    assert member.email is None
+
+
+@pytest.mark.mariadb
+def test_mariadb_keeps_many_members_without_email_and_one_per_address():
+    UserFactory(username="a", email=None)
+    UserFactory(username="b", email=None)
+    UserFactory(username="c", email="ona@example.com")
+
+    with pytest.raises(IntegrityError), transaction.atomic():
+        UserFactory(username="d", email="ONA@example.com")

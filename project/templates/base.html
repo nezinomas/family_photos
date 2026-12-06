@@ -23,7 +23,7 @@
           {% endif %}
           <form class="site-nav__logout" method="post" action="{% url 'users:logout' %}">
             {% csrf_token %}
-            <span class="site-nav__user">{{ user.display_name }}</span>
+            <a class="site-nav__user" href="{% url 'users:profile' %}" title="{% translate "Profile" %}">{{ user.display_name }}</a>
             <button class="button button--quiet button--small" type="submit">{% translate "Log out" %}</button>
           </form>
         </nav>

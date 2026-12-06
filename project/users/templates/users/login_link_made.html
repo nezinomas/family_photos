@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Login link" %} · {% translate "Family photos" %}{% endblock title %}
+
+{% block content %}
+<h1 class="page-title">{% translate "Login link" %}</h1>
+
+<section class="panel">
+  <h2 class="panel__title">{{ member.display_name }}</h2>
+  <p class="panel__lead">{% translate "Send this link to the member. It works once, within 7 days; it is shown only now." %}</p>
+  <input class="copy-link" type="text" readonly value="{{ link }}" aria-label="{% translate "Login link" %}">
+</section>
+<a class="button button--quiet" href="{% url 'users:members' %}">{% translate "Back to members" %}</a>
+{% endblock content %}

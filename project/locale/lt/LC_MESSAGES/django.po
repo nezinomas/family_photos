@@ -612,3 +612,86 @@ msgstr "Atšaukti"
 #: .\users\templates\users\invite_closed.html:8
 msgid "This invite was revoked."
 msgstr "Šis pakvietimas atšauktas."
+
+msgid "Email (optional)"
+msgstr "El. paštas (nebūtinas)"
+
+msgid "A member with this email already exists."
+msgstr "Narys su šiuo el. pašto adresu jau yra."
+
+msgid "Profile"
+msgstr "Profilis"
+
+msgid "Saved."
+msgstr "Išsaugota."
+
+msgid "With an email you can reset a forgotten password yourself."
+msgstr "Nurodę el. paštą, pamirštą slaptažodį galėsite atkurti patys."
+
+msgid "Change password"
+msgstr "Keisti slaptažodį"
+
+msgid "Password"
+msgstr "Slaptažodis"
+
+msgid "Save the password"
+msgstr "Išsaugoti slaptažodį"
+
+msgid "The password is saved."
+msgstr "Slaptažodis išsaugotas."
+
+msgid "Forgot password?"
+msgstr "Pamiršote slaptažodį?"
+
+msgid "Reset password"
+msgstr "Atkurti slaptažodį"
+
+msgid "Enter the email you gave. If it belongs to a member, a link to set a new password will arrive."
+msgstr "Įveskite savo el. pašto adresą. Jei jis priklauso nariui, atsiųsime nuorodą naujam slaptažodžiui nustatyti."
+
+msgid "Send the link"
+msgstr "Siųsti nuorodą"
+
+msgid "Check your email"
+msgstr "Patikrinkite el. paštą"
+
+msgid "If the address belongs to a member, the link is on its way."
+msgstr "Jei adresas priklauso nariui, nuoroda jau išsiųsta."
+
+msgid "New password"
+msgstr "Naujas slaptažodis"
+
+msgid "Send a new link"
+msgstr "Siųsti naują nuorodą"
+
+#, python-format
+msgid "Hello, %(name)s."
+msgstr "Sveiki, %(name)s."
+
+msgid "Open this link to set a new password for the family photo archive:"
+msgstr "Atidarykite šią nuorodą ir nustatykite naują šeimos nuotraukų archyvo slaptažodį:"
+
+msgid "If you did not ask for it, ignore this letter."
+msgstr "Jei to neprašėte, šį laišką tiesiog ištrinkite."
+
+msgid "This link has expired or was used."
+msgstr "Ši nuoroda nebegalioja."
+
+msgid "Login link"
+msgstr "Prisijungimo nuoroda"
+
+#, python-format
+msgid "Log in as %(name)s, then set your password."
+msgstr "Prisijungsite kaip %(name)s, tada nusistatysite slaptažodį."
+
+msgid "Send this link to the member. It works once, within 7 days; it is shown only now."
+msgstr "Nusiųskite šią nuorodą nariui. Ji veikia vieną kartą, 7 dienas, ir rodoma tik dabar."
+
+msgid "Back to members"
+msgstr "Atgal į narius"
+
+msgid "Reactivate account"
+msgstr "Įjungti paskyrą"
+
+msgid "Choose a new password for the archive."
+msgstr "Susigalvokite naują archyvo slaptažodį."

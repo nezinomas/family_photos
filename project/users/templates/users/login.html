@@ -12,4 +12,5 @@
   <input type="hidden" name="next" value="{{ next }}">
   <button class="button button--wide" type="submit">{% translate "Log in" %}</button>
 </form>
+<a class="auth__aside" href="{% url 'users:password_reset' %}">{% translate "Forgot password?" %}</a>
 {% endblock auth %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Profile" %} · {% translate "Family photos" %}{% endblock title %}
+
+{% block content %}
+<h1 class="page-title">{% translate "Profile" %}</h1>
+
+<section class="panel">
+  <h2 class="panel__title">{{ user.display_name }}</h2>
+  <p class="panel__lead">{% translate "With an email you can reset a forgotten password yourself." %}</p>
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button class="button" type="submit">{% translate "Save" %}</button>
+  </form>
+</section>
+<a class="button button--quiet" href="{% url 'users:password_set' %}">{% translate "Change password" %}</a>
+{% endblock content %}

@@ -1,0 +1,13 @@
+{% extends "auth.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Login link" %} · {% translate "Family photos" %}{% endblock title %}
+
+{% block auth %}
+<h1 class="auth__title">{% translate "Login link" %}</h1>
+<p class="auth__lead">{% blocktranslate with name=member.display_name %}Log in as {{ name }}, then set your password.{% endblocktranslate %}</p>
+<form class="auth__fields" method="post">
+  {% csrf_token %}
+  <button class="button button--wide" type="submit">{% translate "Log in" %}</button>
+</form>
+{% endblock auth %}

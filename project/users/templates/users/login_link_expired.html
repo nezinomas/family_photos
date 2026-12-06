@@ -1,0 +1,10 @@
+{% extends "auth.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Login link" %} · {% translate "Family photos" %}{% endblock title %}
+
+{% block auth %}
+<h1 class="auth__title">{% translate "Login link" %}</h1>
+<p class="auth__lead">{% translate "This link has expired or was used." %}</p>
+<a class="button button--wide" href="{% url 'users:login' %}">{% translate "Log in" %}</a>
+{% endblock auth %}

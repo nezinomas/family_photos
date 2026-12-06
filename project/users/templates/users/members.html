@@ -28,9 +28,20 @@
           <button class="button button--quiet button--small" type="submit">{% translate "Make administrator" %}</button>
         </form>
         {% endif %}
+        <form method="post" action="{% url 'users:member_login_link' member.pk %}">
+          {% csrf_token %}
+          <button class="button button--quiet button--small" type="submit">{% translate "Login link" %}</button>
+        </form>
         <form method="post" action="{% url 'users:member_deactivate' member.pk %}">
           {% csrf_token %}
           <button class="button button--quiet button--small" type="submit">{% translate "Deactivate account" %}</button>
+        </form>
+      </div>
+      {% elif not member.is_active %}
+      <div class="member__actions">
+        <form method="post" action="{% url 'users:member_reactivate' member.pk %}">
+          {% csrf_token %}
+          <button class="button button--quiet button--small" type="submit">{% translate "Reactivate account" %}</button>
         </form>
       </div>
       {% endif %}

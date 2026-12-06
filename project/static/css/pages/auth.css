@@ -92,6 +92,13 @@
   line-height: 1.55;
 }
 
+.auth__aside {
+  display: inline-block;
+  margin-top: 1.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 /* On a phone the form stands alone. */
 @media (max-width: 47.5rem) {
   .auth__art {

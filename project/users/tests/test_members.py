@@ -130,3 +130,42 @@ def test_deactivating_an_administrator_revokes_their_open_invites(staff_client):
     other.refresh_from_db()
     assert invite.revoked_at is not None
     assert not other.is_staff
+
+
+def test_staff_reactivates_a_member_as_a_plain_member(staff_client):
+    gone = UserFactory(username="ona", is_active=False)
+    page = staff_client.get(reverse("users:members")).content.decode()
+
+    response = act(staff_client, "reactivate", gone)
+
+    gone.refresh_from_db()
+    assert "Įjungti paskyrą" in page
+    assert response.url == reverse("users:members")
+    assert (gone.is_active, gone.is_staff) == (True, False)
+
+
+def test_a_reactivated_member_comes_back_only_through_a_login_link(
+    staff_client, member
+):
+    theirs = Client()
+    theirs.force_login(member)
+
+    act(staff_client, "deactivate", member)
+    act(staff_client, "reactivate", member)
+
+    assert theirs.get(reverse("photos:gallery")).status_code == 302
+    assert Client().login(**LOGIN) is False
+
+
+def test_a_member_cannot_reactivate(member_client):
+    gone = UserFactory(username="jonas", is_active=False)
+
+    response = act(member_client, "reactivate", gone)
+
+    gone.refresh_from_db()
+    assert response.status_code == 403
+    assert not gone.is_active
+
+
+def test_an_active_member_cannot_be_reactivated(staff_client, member):
+    assert act(staff_client, "reactivate", member).status_code == 404
