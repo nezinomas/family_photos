@@ -84,6 +84,7 @@ def test_a_removed_row_removes_its_tag(member_client):
             "tags-0-position_note": "kairėje",
             "tags-1-name": "",
             "tags-1-position_note": "",
+            "tags_before": ["Ona", "Petras"],
         },
     )
 
@@ -105,6 +106,7 @@ def test_fewer_rows_than_tags_removes_the_missing_ones(member_client):
             "tags-INITIAL_FORMS": 2,
             "tags-0-name": "Ona",
             "tags-0-position_note": "",
+            "tags_before": ["Ona", "Petras"],
         },
     )
 

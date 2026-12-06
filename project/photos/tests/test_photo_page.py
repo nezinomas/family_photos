@@ -2,6 +2,7 @@ import re
 from datetime import datetime, timezone
 
 import pytest
+from django.http import QueryDict
 from django.urls import reverse
 
 from ..forms import PhotoForm
@@ -24,8 +25,15 @@ def page(client, number) -> str:
 def edit(client, number, tags=(), **fields):
     """Post the edit form as a browser does: fields as typed, tags as (name,
     position note) rows, the photo's current tags counted as the initial rows."""
-    initial = Tag.objects.filter(photo__number=number).count()
-    data = {"tags-TOTAL_FORMS": len(tags), "tags-INITIAL_FORMS": initial, **fields}
+    opened = list(
+        Tag.objects.filter(photo__number=number).values_list("person__name", flat=True)
+    )
+    data = {
+        "tags-TOTAL_FORMS": len(tags),
+        "tags-INITIAL_FORMS": len(opened),
+        "tags_before": opened,
+        **fields,
+    }
     for i, (name, note) in enumerate(tags):
         data[f"tags-{i}-name"] = name
         data[f"tags-{i}-position_note"] = note
@@ -165,6 +173,31 @@ def test_an_edit_keeps_changed_tags_and_drops_removed_ones(member_client):
 
     assert tags_of(photo) == [("Ona", "dešinėje"), ("Petras", "")]
     assert Tag.objects.filter(pk=kept.pk).exists()
+
+
+def test_a_stale_form_keeps_a_tag_another_member_added_meanwhile(member_client):
+    photo = PhotoFactory(number=12)
+    TagFactory(photo=photo, person__name="Ona")
+    data = {
+        "tags-TOTAL_FORMS": 1,
+        "tags-INITIAL_FORMS": 1,
+        "tags-0-name": "Ona",
+        "tags_before": ["Ona"],
+        "description": "Vestuvės",
+    }
+    # the form was opened showing only Ona; meanwhile another member tags Jonas
+    TagFactory(photo=photo, person__name="Jonas")
+
+    member_client.post(reverse("photos:photo_edit", args=[12]), data)
+
+    assert tags_of(photo) == [("Jonas", ""), ("Ona", "")]
+
+
+def test_the_edit_form_sends_the_people_it_opened_with(member_client):
+    TagFactory(photo=PhotoFactory(number=12), person__name="Ona")
+
+    content = member_client.get(reverse("photos:photo_edit", args=[12])).content
+    assert b'<input type="hidden" name="tags_before" value="Ona">' in content
 
 
 def test_an_edit_can_clear_year_and_place(member_client):
@@ -324,7 +357,7 @@ def test_name_suggestions_leave_out_names_seen_only_on_hidden_photos(member_clie
 def test_an_edit_keeps_a_hide_made_while_the_form_was_open(member):
     photo = PhotoFactory(number=12)
     form = PhotoForm(
-        {"year": "1956", "tags-TOTAL_FORMS": 0, "tags-INITIAL_FORMS": 0},
+        QueryDict("year=1956&tags-TOTAL_FORMS=0&tags-INITIAL_FORMS=0"),
         instance=photo,
     )
     hidden_at = datetime(2026, 12, 1, tzinfo=timezone.utc)

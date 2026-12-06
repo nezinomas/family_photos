@@ -74,6 +74,7 @@ class CollectionRowForm(forms.Form):
 # the same rows as the people's, so tag_rows.js adds and strikes them out too
 CollectionRows = forms.formset_factory(CollectionRowForm, extra=1)
 COLLECTIONS = "collections"
+TAGS = "tags"
 
 
 class PhotoForm(forms.ModelForm):
@@ -100,14 +101,16 @@ class PhotoForm(forms.ModelForm):
             self.initial["place_name"] = photo.place.name
         # the rows' starting values only for the page: a sent row compared with
         # values saved since would count as unchanged and be skipped
+        tags = list(photo.tags.select_related("person"))
+        self.tags_before = [tag.person.name for tag in tags]
         self.tags = TagRows(
             self.data or None,
-            prefix="tags",
+            prefix=TAGS,
             initial=None
             if self.is_bound
             else [
                 {"name": tag.person.name, "position_note": tag.position_note}
-                for tag in photo.tags.select_related("person")
+                for tag in tags
             ],
         )
         # a form sent without the rows (opened before they existed) leaves the
@@ -176,10 +179,18 @@ class PhotoForm(forms.ModelForm):
         # only what the form edits: an administrator may hide the photo meanwhile
         photo.save(update_fields=["year", "year_precision", "description", "place"])
 
-        photo.retag(self.tagged())
+        self._retag(photo)
         if self.collection_rows.is_bound:
             self._recollect(photo)
         return photo
+
+    def _retag(self, photo: Photo):
+        """Only people this member struck out since the form opened lose their
+        tag: one another member added meanwhile stays."""
+        notes = self.tagged()
+        opened = self.data.getlist(f"{TAGS}_before")
+        photo.tags.filter(person__name__in=opened).exclude(person__in=notes).delete()
+        photo.tag(notes)
 
     def _recollect(self, photo: Photo):
         """Only what this member added or struck out since the form opened: a

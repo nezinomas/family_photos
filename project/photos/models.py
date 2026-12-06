@@ -240,6 +240,10 @@ class Photo(models.Model):
     def retag(self, notes: dict["Person", str]):
         """Tag exactly these people, each with its position note."""
         self.tags.exclude(person__in=notes).delete()
+        self.tag(notes)
+
+    def tag(self, notes: dict["Person", str]):
+        """Tag these people, each with its position note; other tags stay."""
         for person, note in notes.items():
             Tag.objects.update_or_create(
                 photo=self, person=person, defaults={"position_note": note}
