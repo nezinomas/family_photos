@@ -1,4 +1,5 @@
 import io
+import re
 import struct
 
 import pytest
@@ -451,3 +452,14 @@ def test_one_file_or_none_comes_back_as_a_list():
     file = SimpleUploadedFile("a.jpg", b"x")
 
     assert (field.clean(file), field.clean(None)) == ([file], [])
+
+
+def test_the_phone_box_is_a_field_like_any_other(member_client):
+    page = member_client.get(reverse("photos:upload")).text
+
+    assert re.search(
+        r'<div class="field">\s*<label class="field__check">'
+        r'<input type="checkbox" name="phone"[^>]*> Nufotografuota telefonu</label>\s*'
+        r"</div>",
+        page,
+    )
