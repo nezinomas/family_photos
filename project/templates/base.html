@@ -17,8 +17,11 @@
     <header class="site-header">
       <div class="site-header__inner">
         <a class="site-header__name" href="{% url 'photos:gallery' %}">{% translate "Family photos" %}</a>
+        {% block upload_link %}
+        {# a link in the header on a wide screen; a labelled button floating over the photos on a phone #}
+        <a class="site-upload" href="{% url 'photos:upload' %}"><span class="site-upload__plus" aria-hidden="true">+</span> {% translate "Upload photos" %}</a>
+        {% endblock upload_link %}
         <nav class="site-nav">
-          <a class="site-nav__link" href="{% url 'photos:gallery' %}">{% translate "Photos" %}</a>
           {% if user.is_staff %}
           <a class="site-nav__link" href="{% url 'photos:review' %}">{% translate "Review" %}</a>
           <a class="site-nav__link" href="{% url 'users:invites' %}">{% translate "Invites" %}</a>

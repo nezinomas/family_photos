@@ -252,11 +252,32 @@ def test_a_hidden_lookalike_stays_unnamed(member_client):
     assert list(response.wsgi_request._messages) == []
 
 
-def test_the_gallery_offers_the_upload(member_client):
+@pytest.mark.parametrize("page", ["photos:gallery", "users:profile"])
+def test_every_page_offers_the_upload_in_the_header(member_client, page):
+    content = member_client.get(reverse(page)).content.decode()
+
+    assert 'class="site-upload"' in content
+    assert f'href="{reverse("photos:upload")}"' in content
+    assert "Įkelti nuotraukas" in content
+
+
+def test_the_gallery_no_longer_has_its_own_upload_button(member_client):
     content = member_client.get(reverse("photos:gallery")).content.decode()
 
-    assert "Įkelti nuotrauką" in content
-    assert reverse("photos:upload") in content
+    assert "gallery-actions" not in content
+    assert "Įkelti nuotrauką" not in content
+
+
+def test_the_upload_page_does_not_offer_itself(member_client):
+    content = member_client.get(reverse("photos:upload")).content.decode()
+
+    assert 'class="site-upload"' not in content
+
+
+def test_the_header_has_one_link_home(member_client):
+    content = member_client.get(reverse("users:profile")).content.decode()
+
+    assert content.count(f'href="{reverse("photos:gallery")}"') == 1
 
 
 def test_the_upload_page_asks_for_the_front(member_client):

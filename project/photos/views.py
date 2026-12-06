@@ -136,7 +136,10 @@ class Gallery(GenericView):
                 "undated": UNDATED,
                 "people": Person.objects.filter(photos__in=visible).distinct(),
                 "places": Place.objects.filter(photos__in=visible).distinct(),
-                "filtered": any(key != "tvarka" for key in query),
+                # a submitted form sends its empty fields too: only a value filters
+                "filtered": any(
+                    value for key, value in query.items() if key != "tvarka"
+                ),
                 "order_only": f"tvarka={NEWEST}" if newest else "",
             }
             response = self.render_to_response(context)

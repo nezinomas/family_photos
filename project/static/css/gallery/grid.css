@@ -1,10 +1,6 @@
 /* The contact sheet: prints in their own proportions with a paper border, in one
    list that grows as it scrolls. A decade's heading is an item of that list on a
    row of its own, and stays at the top until the next heading covers it. */
-.gallery-actions {
-  margin: 0 0 var(--gap);
-}
-
 .gallery-bar {
   display: flex;
   flex-wrap: wrap;

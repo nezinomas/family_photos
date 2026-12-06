@@ -454,8 +454,25 @@ def test_clearing_the_filters_keeps_the_order(member_client):
         reverse("photos:gallery"), {"tvarka": "naujausios"}
     ).content.decode()
 
-    assert 'class="filters__reset" href="/?tvarka=naujausios"' in content
+    assert 'filters__reset" href="/?tvarka=naujausios"' in content
     assert "filters__reset" not in alone
+
+
+def test_clear_is_a_quiet_button_beside_show(member_client):
+    content = member_client.get(
+        reverse("photos:gallery"), {"paieska": "Ona"}
+    ).content.decode()
+
+    assert 'class="button button--quiet filters__reset"' in content
+
+
+def test_an_empty_submitted_form_offers_no_clear(member_client):
+    PhotoFactory(number=1)
+    empty = {"paieska": "", "decade": "", "person": "", "place": ""}
+
+    content = member_client.get(reverse("photos:gallery"), empty).content.decode()
+
+    assert "filters__reset" not in content
 
 
 @pytest.mark.mariadb

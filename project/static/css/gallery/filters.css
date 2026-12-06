@@ -21,12 +21,6 @@
   font-weight: 500;
 }
 
-.filters__reset {
-  align-self: center;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
 .filters__check {
   display: inline-flex;
   gap: 0.5rem;

@@ -45,6 +45,43 @@
   margin: 0 0 0 auto;
 }
 
+/* Upload photos: an accent link beside the site's name; on a phone a labelled pill
+   floating at the bottom right, above the photos, within reach of the thumb. The
+   page's bottom padding keeps it off the last row of prints. */
+.site-upload {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  &:hover {
+    filter: brightness(1.1);
+  }
+
+  @media (max-width: 47.5rem) {
+    position: fixed;
+    z-index: 20;
+    right: var(--gap);
+    bottom: calc(var(--gap) + env(safe-area-inset-bottom));
+    min-height: var(--control);
+    padding: 0 1.1rem;
+    border-radius: 999px;
+    box-shadow: var(--shadow-lift);
+    font-size: 0.95rem;
+  }
+}
+
+.site-upload__plus {
+  font-size: 1.2em;
+  line-height: 1;
+}
+
 .site-nav__user {
   color: var(--muted);
   font-size: 0.875rem;
