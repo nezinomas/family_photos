@@ -30,7 +30,7 @@ jobs:
       - run: git -c core.quotePath=false log --numstat --format= --no-renames --diff-filter=d HEAD | sh .githooks/family-data.sh
       # mysqlclient builds from source on Linux
       - run: sudo apt-get update && sudo apt-get install -y libmariadb-dev pkg-config
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2   # setup-uv has no floating v10 tag
       # uv takes Python from .python-version
       - run: uv sync --locked --extra dev
       # settings read .conf; the tests take the database from DB_HOST
