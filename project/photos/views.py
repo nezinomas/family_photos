@@ -26,10 +26,12 @@ from .forms import (
     GalleryFilterForm,
     PersonMergeForm,
     PhotoForm,
+    PhotoMergeForm,
 )
 from .models import Batch, Person, Photo, Place, Revision, Tag
 from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import ArchiveUnpack, UploadError
+from .services.duplicates import PhotoMerge, lookalikes
 from .services.person_merge import PersonMerge
 from .services.revisions import RevisionRecord, RevisionRestore
 
@@ -148,6 +150,7 @@ class PhotoPage(GenericModelView):
             next=following,
             keep_previous=_keep_toward(self.request, previous),
             keep_next=_keep_toward(self.request, following),
+            lookalikes=lookalikes(self.object) if self.request.user.is_staff else [],
             close=_return_to(self.request) or reverse("photos:gallery"),
             keep=_keep(self.request),
             **kwargs,
@@ -250,6 +253,47 @@ class Restore(StaffOnlyMixin, GenericModelView):
     def post(self, request, number, pk):
         RevisionRestore.run(self.get_object(), request.user)
         return redirect("photos:photo", number=number)
+
+
+class PhotoMergeView(StaffOnlyMixin, GenericModelView):
+    """A duplicate merged into the photo it copies; the lookalikes are offered."""
+
+    template_name = "photos/merge.html"
+    queryset = Photo.objects.all()
+    lookup_field = "number"
+    context_object_name = "photo"
+
+    def get(self, request, number):
+        self.object = self.get_object()
+        like = lookalikes(self.object)
+        form = PhotoMergeForm(
+            photo=self.object, initial={"kept": next(iter(like), None)}
+        )
+        return self._render(form, like)
+
+    def post(self, request, number):
+        self.object = self.get_object()
+        form = PhotoMergeForm(request.POST, photo=self.object)
+        if not form.is_valid():
+            response = self._render(form, lookalikes(self.object))
+            response.status_code = 400
+            return response
+        kept = form.cleaned_data["kept"]
+        if not PhotoMerge.run(kept, self.object, request.user):
+            messages.error(request, _("One of the two photos is hidden."))
+            return redirect("photos:photo_merge", number=number)
+        return redirect("photos:photo", number=kept.number)
+
+    def _render(self, form, like: list[int]):
+        photos = Photo.objects.filter(number__in=like).only(
+            "number", "front_thumb", "back_thumb"
+        )
+        order = {number: i for i, number in enumerate(like)}
+        return self.render_to_response(
+            self.get_context_data(
+                form=form, lookalikes=sorted(photos, key=lambda p: order[p.number])
+            )
+        )
 
 
 class PersonPage(GenericModelView):

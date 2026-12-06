@@ -1,0 +1,256 @@
+import pytest
+from django.core.management import call_command
+from django.urls import reverse
+from PIL import Image
+
+from ..models import Comment, Photo, Revision
+from ..services.archive_import import ArchiveImport
+from ..services.duplicates import difference_hash
+from . import archive
+from .factories import CommentFactory, PhotoFactory, PlaceFactory, TagFactory
+
+pytestmark = pytest.mark.django_db
+
+
+def import_scenes(root, scenes: dict[int, tuple[int, float]]):
+    """Import photos whose fronts are made-up scenes: number → (seed, scale)."""
+    archive.build(root, [archive.row(number) for number in scenes])
+    for number, (seed, scale) in scenes.items():
+        archive.scene(root / "enhanced" / f"{number:04d}_front.jpg", seed, scale)
+    return ArchiveImport.run(root)
+
+
+def hash_of(seed, scale=1.0, tmp_path=None):
+    path = archive.scene(tmp_path / f"{seed}-{scale}.jpg", seed, scale)
+    with Image.open(path) as img:
+        return difference_hash(img)
+
+
+# the hash
+
+
+def test_a_front_gets_a_64_bit_hash_as_16_hex_digits(tmp_path):
+    import_scenes(tmp_path / "a", {1: (1, 1.0)})
+
+    front_hash = Photo.objects.get().front_hash
+    assert len(front_hash) == 16
+    int(front_hash, 16)
+
+
+def test_a_photo_without_a_front_has_no_hash(tmp_path):
+    rows = [archive.row(4, front="", status="back without front")]
+    ArchiveImport.run(archive.build(tmp_path / "a", rows))
+
+    assert Photo.objects.get().front_hash == ""
+
+
+def test_the_hash_is_recomputed_when_a_reimport_replaces_the_front(tmp_path):
+    root = tmp_path / "a"
+    import_scenes(root, {1: (1, 1.0)})
+    first = Photo.objects.get().front_hash
+
+    archive.scene(root / "enhanced" / "0001_front.jpg", seed=2)
+    ArchiveImport.run(root)
+
+    assert Photo.objects.get().front_hash not in ("", first)
+
+
+def test_hash_fronts_fills_photos_imported_before_hashes(tmp_path, media_root):
+    import_scenes(tmp_path / "a", {1: (1, 1.0)})
+    imported = Photo.objects.get().front_hash
+    Photo.objects.update(front_hash="")
+
+    call_command("hash_fronts")
+
+    assert Photo.objects.get().front_hash == imported
+
+
+# the warning
+
+
+def test_importing_a_smaller_copy_of_a_front_warns_it_looks_like_that_photo(
+    tmp_path,
+):
+    report = import_scenes(tmp_path / "a", {1: (1, 1.0), 2: (1, 0.9)})
+
+    assert "0002: Panaši į 0001" in report.notices()
+
+
+def test_a_copy_imported_later_looks_like_the_photo_already_there(tmp_path):
+    import_scenes(tmp_path / "a", {1: (1, 1.0)})
+
+    report = import_scenes(tmp_path / "b", {2: (1, 0.9)})
+
+    assert "0002: Panaši į 0001" in report.notices()
+
+
+def test_unrelated_photos_give_no_warning(tmp_path):
+    report = import_scenes(tmp_path / "a", {1: (1, 1.0), 2: (2, 1.0), 3: (3, 1.0)})
+
+    assert not [n for n in report.notices() if "Panaši" in n]
+
+
+def test_a_hidden_photo_is_not_named_as_a_lookalike(tmp_path):
+    import_scenes(tmp_path / "a", {1: (1, 1.0)})
+    Photo.objects.update(hidden_at="2026-12-01T00:00Z")
+
+    report = import_scenes(tmp_path / "b", {2: (1, 0.9)})
+
+    assert not [n for n in report.notices() if "Panaši" in n]
+
+
+def test_the_photo_page_tells_an_administrator_which_photo_it_looks_like(
+    staff_client, tmp_path
+):
+    front_hash = hash_of(5, tmp_path=tmp_path)
+    PhotoFactory(number=1, front_hash=front_hash)
+    PhotoFactory(number=2, front_hash=hash_of(5, 0.9, tmp_path=tmp_path))
+    PhotoFactory(number=3, front_hash=hash_of(6, tmp_path=tmp_path))
+
+    staff_page = staff_client.get(reverse("photos:photo", args=[2])).content.decode()
+
+    assert "Panaši į" in staff_page
+    assert reverse("photos:photo", args=[1]) in staff_page
+    assert reverse("photos:photo_merge", args=[2]) in staff_page
+
+
+def test_members_are_not_told_about_lookalikes(client, member, tmp_path):
+    PhotoFactory(number=1, front_hash=hash_of(5, tmp_path=tmp_path))
+    PhotoFactory(number=2, front_hash=hash_of(5, 0.9, tmp_path=tmp_path))
+    client.force_login(member)
+
+    page = client.get(reverse("photos:photo", args=[2])).content.decode()
+
+    assert "Panaši į" not in page
+
+
+# the merge
+
+
+def merge(client, number, kept):
+    return client.post(reverse("photos:photo_merge", args=[number]), {"kept": kept})
+
+
+def test_merging_moves_tags_comments_and_revisions_and_hides_the_duplicate(
+    staff_client, staff
+):
+    kept = PhotoFactory(number=1)
+    other = PhotoFactory(number=2)
+    TagFactory(photo=kept, person__name="Ona", position_note="")
+    TagFactory(photo=other, person__name="Ona", position_note="kairėje")
+    TagFactory(photo=other, person__name="Jonas", position_note="")
+    CommentFactory(photo=other)
+    Revision.objects.create(photo=other, snapshot={"year": None})
+
+    response = merge(staff_client, 2, kept=1)
+
+    assert response.status_code == 302
+    assert response["Location"] == reverse("photos:photo", args=[1])
+    assert sorted(kept.tags.values_list("person__name", "position_note")) == [
+        ("Jonas", ""),
+        ("Ona", "kairėje"),
+    ]
+    assert Comment.objects.get().photo == kept
+    assert not other.revisions.exists()
+    assert kept.revisions.filter(snapshot={"year": None}).exists()
+    assert kept.revisions.filter(author=staff).exists()
+    other.refresh_from_db()
+    assert other.hidden_at is not None
+    assert Photo.objects.count() == 2
+
+
+def test_the_kept_photos_note_wins(staff_client):
+    kept = PhotoFactory(number=1)
+    TagFactory(photo=kept, person__name="Ona", position_note="centre")
+    TagFactory(photo=PhotoFactory(number=2), person__name="Ona", position_note="kairė")
+
+    merge(staff_client, 2, kept=1)
+
+    assert list(kept.tags.values_list("position_note", flat=True)) == ["centre"]
+
+
+def test_the_merge_screen_offers_the_lookalike(staff_client, tmp_path):
+    PhotoFactory(number=1, front_hash=hash_of(5, tmp_path=tmp_path))
+    PhotoFactory(number=2, front_hash=hash_of(5, 0.9, tmp_path=tmp_path))
+
+    response = staff_client.get(reverse("photos:photo_merge", args=[2]))
+
+    content = response.content.decode()
+    assert "Sujungti su" in content
+    assert 'value="1"' in content
+
+
+@pytest.mark.parametrize("kept", ["2", "99", ""])
+def test_a_photo_merges_only_into_another_existing_photo(staff_client, kept):
+    PhotoFactory(number=2)
+
+    response = merge(staff_client, 2, kept=kept)
+
+    assert response.status_code == 400
+    assert Photo.objects.get().hidden_at is None
+
+
+def test_a_photo_does_not_merge_into_a_hidden_one(staff_client):
+    PhotoFactory(number=1, hidden_at="2026-12-01T00:00Z")
+    PhotoFactory(number=2)
+
+    assert merge(staff_client, 2, kept=1).status_code == 400
+
+
+def test_a_member_gets_403_on_merge(member_client):
+    PhotoFactory(number=1)
+    PhotoFactory(number=2)
+
+    assert merge(member_client, 2, kept=1).status_code == 403
+    assert member_client.get(reverse("photos:photo_merge", args=[2])).status_code == 403
+    assert Photo.objects.filter(hidden_at__isnull=False).count() == 0
+
+
+def test_a_merge_with_no_new_tags_keeps_the_moved_history_under_its_own_entry(
+    staff_client, staff
+):
+    kept = PhotoFactory(number=1, year=1956)
+    other = PhotoFactory(number=2)
+    Revision.objects.create(photo=other, snapshot={"year": 1960})
+
+    merge(staff_client, 2, kept=1)
+
+    newest, moved = kept.revisions.all()
+    assert (newest.author, newest.snapshot["year"]) == (staff, 1956)
+    assert moved.snapshot == {"year": 1960}
+
+
+def test_a_shown_photo_does_not_merge_into_one_members_cannot_see(staff_client):
+    PhotoFactory(number=1, published=False)
+    PhotoFactory(number=2)
+
+    assert merge(staff_client, 2, kept=1).status_code == 400
+
+
+def test_a_hidden_photo_is_not_merged_again(staff_client):
+    PhotoFactory(number=1)
+    hidden_at = "2026-12-01T00:00Z"
+    other = PhotoFactory(number=2, hidden_at=hidden_at)
+    CommentFactory(photo=other)
+
+    response = merge(staff_client, 2, kept=1)
+
+    assert response["Location"] == reverse("photos:photo_merge", args=[2])
+    assert Comment.objects.get().photo == other
+
+
+def test_the_duplicates_details_fill_what_the_kept_photo_lacks(staff_client):
+    kept = PhotoFactory(number=1, description="Vestuvės")
+    PhotoFactory(
+        number=2, year=1962, year_precision="about", place=PlaceFactory(name="Biržai")
+    )
+
+    merge(staff_client, 2, kept=1)
+
+    kept.refresh_from_db()
+    assert (kept.year, kept.year_precision, kept.place.name, kept.description) == (
+        1962,
+        "about",
+        "Biržai",
+        "Vestuvės",
+    )

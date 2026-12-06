@@ -114,6 +114,8 @@ class Photo(models.Model):
     back = models.ImageField(blank=True)
     back_web = models.ImageField(blank=True)
     back_thumb = models.ImageField(blank=True)
+    # a difference hash of the front, 16 hex digits; empty when there is no front
+    front_hash = models.CharField(max_length=16, blank=True, default="")
     web_width = models.PositiveIntegerField(default=0)
     web_height = models.PositiveIntegerField(default=0)
     width_cm = models.FloatField(default=0.0)

@@ -22,6 +22,7 @@ from django.utils.translation import gettext as _
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from ..models import Batch, Photo
+from .duplicates import closest, difference_hash
 
 Precision = Photo.YearPrecision
 
@@ -64,6 +65,8 @@ class ImportReport:
     no_enhanced: list[int] = field(default_factory=list)
     no_enhanced_back: list[int] = field(default_factory=list)
     not_replaced: list[int] = field(default_factory=list)
+    # (number, the number of the photo it looks like)
+    lookalikes: list[tuple[int, int]] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
     def summary(self) -> str:
@@ -91,6 +94,9 @@ class ImportReport:
             text % {"numbers": ", ".join(f"{n:04d}" for n in numbers)}
             for numbers, text in kinds
             if numbers
+        ] + [
+            f"{number:04d}: " + _("Looks like %(number)s") % {"number": f"{like:04d}"}
+            for number, like in self.lookalikes
         ]
 
 
@@ -129,12 +135,15 @@ class Derived:
     web: bytes
     thumb: bytes
     web_size: tuple[int, int]
+    front_hash: str
 
 
 @dataclass
 class ArchiveImport:
     root: Path
     report: ImportReport = field(default_factory=ImportReport)
+    # photos whose front this import brought in, new or replaced
+    new_fronts: set[int] = field(default_factory=set)
 
     @classmethod
     def run(cls, root: Path) -> ImportReport:
@@ -148,6 +157,7 @@ class ArchiveImport:
 
         for row in rows:
             self._import_row(row, existing)
+            self._warn_lookalike(row, existing)
 
     def _read_manifest(self) -> list[dict]:
         manifest = self.root / "manifest.csv"
@@ -189,6 +199,21 @@ class ArchiveImport:
             return
 
         self.report.created.append(number)
+
+    def _warn_lookalike(self, row: dict, existing: dict[int, Photo]) -> None:
+        """Name the shown photo a front just brought in looks like."""
+        label = row["id"].strip()
+        number = int(label) if label.isdigit() else None
+        if number not in self.new_fronts or number not in existing:
+            return
+        photo = existing[number]
+        others = (
+            (other.number, other.front_hash)
+            for other in existing.values()
+            if other.number != number and other.hidden_at is None
+        )
+        if like := closest(photo.front_hash, others):
+            self.report.lookalikes.append((number, like[0]))
 
     def _enhanced_paths(self, row: dict) -> dict[str, str] | None:
         """enhanced/ paths of the sides the scanner made a touched-up copy of,
@@ -278,6 +303,7 @@ class ArchiveImport:
                 ],
                 "web_width",
                 "web_height",
+                "front_hash",
             ]
         )
         # An original whose suffix changed is left under its old name until
@@ -332,6 +358,7 @@ class ArchiveImport:
             web=self._jpeg(web, 85),
             thumb=self._jpeg(thumb, 80),
             web_size=web.size,
+            front_hash=difference_hash(upright),
         )
 
     def _inside(self, relative: str) -> Path:
@@ -355,8 +382,7 @@ class ArchiveImport:
         except ValueError:
             return 0.0
 
-    @staticmethod
-    def _attach(photo: Photo, side: str, derived: Derived) -> None:
+    def _attach(self, photo: Photo, side: str, derived: Derived) -> None:
         """Save a side's files under their plain names, replacing what is there,
         so a re-import keeps the names the photo already points to."""
         folder = f"photos/{photo.label}"
@@ -369,6 +395,9 @@ class ArchiveImport:
             default_storage.delete(f"{folder}/{name}")
             saved = default_storage.save(f"{folder}/{name}", ContentFile(data))
             setattr(photo, attr, saved)
+        if side == "front":
+            photo.front_hash = derived.front_hash
+            self.new_fronts.add(photo.number)
 
     def _batch(self, row: dict) -> Batch:
         number = self._int(row["batch"], _("bad batch number"))

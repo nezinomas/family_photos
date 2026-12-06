@@ -45,6 +45,12 @@
       <dt>{% translate "Number" %}</dt><dd>{{ photo.label }}</dd>
     </dl>
     {% if photo.notes %}<p class="photo__notes">{{ photo.notes|linebreaksbr }}</p>{% endif %}
+    {% if user.is_staff %}
+    <p class="photo__lookalikes">
+      {% for like in lookalikes %}<a class="photo__lookalike" href="{% url 'photos:photo' like %}">{% blocktranslate with number=like|stringformat:"04d" %}Looks like {{ number }}{% endblocktranslate %}</a>{% endfor %}
+      <a class="button button--quiet button--small" href="{% url 'photos:photo_merge' photo.number %}">{% translate "Merge into" %}…</a>
+    </p>
+    {% endif %}
 
     <p class="photo__actions">
       <a class="button" href="{% url 'photos:photo_edit' photo.number %}{{ keep }}">{% translate "Add what you know" %}</a>

@@ -160,6 +160,21 @@
   font-size: 0.9rem;
 }
 
+/* For administrators: what it looks like, and the way to merge. */
+.photo__lookalikes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.photo__lookalike {
+  color: var(--accent);
+  font-weight: 500;
+}
+
 .photo__actions {
   display: flex;
   flex-wrap: wrap;

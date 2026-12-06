@@ -41,14 +41,20 @@ class RevisionRecord:
     author: User
     before: dict[int, dict]
     baselines: list[Revision]
+    always: bool = False
 
     @classmethod
     @contextmanager
-    def around(cls, photos: QuerySet, author: User) -> Iterator[None]:
+    def around(
+        cls, photos: QuerySet, author: User, always: bool = False
+    ) -> Iterator[None]:
+        """Record the change made inside; with `always`, a revision on each photo
+        even when its details stay the same."""
         with transaction.atomic():
             # locked, so two first edits at once do not both write a baseline
             ids = list(photos.select_for_update().values_list("pk", flat=True))
-            record = cls(author, snapshots(Photo.objects.filter(pk__in=ids)), [])
+            before = snapshots(Photo.objects.filter(pk__in=ids))
+            record = cls(author, before, [], always)
             record._write_baselines()
             yield
             record._write()
@@ -69,9 +75,15 @@ class RevisionRecord:
 
     def _write(self):
         after = snapshots(Photo.objects.filter(pk__in=self.before))
-        changed = {pk for pk, details in self.before.items() if after[pk] != details}
-        unchanged = {row.photo_id for row in self.baselines} - changed
-        Revision.objects.filter(photo__in=unchanged).delete()
+        changed = {
+            pk
+            for pk, details in self.before.items()
+            if self.always or after[pk] != details
+        }
+        # only the baselines: the change may have brought other revisions (a merge)
+        Revision.objects.filter(
+            pk__in=[row.pk for row in self.baselines if row.photo_id not in changed]
+        ).delete()
         # a baseline the change rewrote to its own result (a merge) says nothing
         same = [
             row.pk

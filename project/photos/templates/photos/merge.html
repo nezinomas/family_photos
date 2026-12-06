@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Merge into" %} · {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
+{% block body_class %}page-merge{% endblock body_class %}
+
+{% block content %}
+<nav class="photo-nav" aria-label="{% translate 'Other photos' %}">
+  <a class="photo-nav__back" href="{% url 'photos:photo' photo.number %}"><span aria-hidden="true">←</span> {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}</a>
+</nav>
+
+<h1 class="page-title">{% blocktranslate with label=photo.label %}Merge photo {{ label }}{% endblocktranslate %}</h1>
+
+<div class="merge">
+  <figure class="merge__print">
+    <img src="{{ photo.cover_thumb.url }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
+    <figcaption>{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}</figcaption>
+  </figure>
+  {% for like in lookalikes %}
+  <figure class="merge__print">
+    <a href="{% url 'photos:photo' like.number %}"><img src="{{ like.cover_thumb.url }}" alt="{% blocktranslate with label=like.label %}Photo {{ label }}{% endblocktranslate %}"></a>
+    <figcaption>{% blocktranslate with number=like.label %}Looks like {{ number }}{% endblocktranslate %}</figcaption>
+  </figure>
+  {% empty %}
+  <p class="merge__none">{% translate "No photo looks like this one." %}</p>
+  {% endfor %}
+</div>
+
+<form class="merge__form panel" method="post">
+  {% csrf_token %}
+  {% include "includes/form_fields.html" %}
+  <button class="button" type="submit">{% translate "Merge into" %}</button>
+</form>
+{% endblock content %}

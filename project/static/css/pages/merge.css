@@ -1,0 +1,39 @@
+/* Merging a duplicate: the print beside the ones it looks like, then the number to keep. */
+.merge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--gap) * 1.5);
+  align-items: start;
+  margin-bottom: calc(var(--gap) * 2);
+}
+
+.merge__print {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 12rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+
+  img {
+    width: 100%;
+    height: auto;
+    padding: var(--print-border);
+    background: var(--paper);
+    box-shadow: var(--shadow-print);
+  }
+
+  @media (max-width: 47.5rem) {
+    width: calc(50% - var(--gap));
+  }
+}
+
+.merge__none {
+  align-self: center;
+  color: var(--muted);
+}
+
+.merge__form {
+  max-width: 32rem;
+}

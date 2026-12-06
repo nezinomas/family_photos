@@ -750,6 +750,31 @@ msgstr "Įrašykite, kas čia yra."
 msgid "Merge persons"
 msgstr "Sujungti asmenis"
 
+msgid "Looks like %(number)s"
+msgstr "Panaši į %(number)s"
+
+msgid "Merge into"
+msgstr "Sujungti su"
+
+msgid "Merge photo %(label)s"
+msgstr "Sujungti nuotrauką %(label)s"
+
+msgid ""
+"The number of the photo to keep. Tags, comments and history move there, and "
+"this photo is hidden."
+msgstr ""
+"Paliekamos nuotraukos numeris. Žymos, komentarai ir istorija pereina į ją, o "
+"ši nuotrauka paslepiama."
+
+msgid "Give the number of another photo members can see."
+msgstr "Įrašykite kitos nuotraukos, kurią mato nariai, numerį."
+
+msgid "One of the two photos is hidden."
+msgstr "Viena iš dviejų nuotraukų paslėpta."
+
+msgid "No photo looks like this one."
+msgstr "Panašių nuotraukų nerasta."
+
 msgid "This is me"
 msgstr "Tai aš"
 

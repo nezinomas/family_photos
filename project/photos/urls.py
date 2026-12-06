@@ -17,6 +17,11 @@ urlpatterns = [
         name="restore",
     ),
     path(
+        "nuotrauka/<int:number>/sujungti/",
+        views.PhotoMergeView.as_view(),
+        name="photo_merge",
+    ),
+    path(
         "nuotrauka/<int:number>/komentaras/",
         views.CommentCreate.as_view(),
         name="comment",

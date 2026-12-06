@@ -151,6 +151,33 @@ class PersonMergeForm(forms.Form):
         self.fields["other"].queryset = Person.objects.exclude(pk=person.pk)
 
 
+class PhotoMergeForm(forms.Form):
+    kept = forms.IntegerField(
+        label=_("Merge into"),
+        min_value=1,
+        help_text=_(
+            "The number of the photo to keep. Tags, comments and history move "
+            "there, and this photo is hidden."
+        ),
+    )
+
+    def __init__(self, *args, photo, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.photo = photo
+
+    def clean_kept(self):
+        others = Photo.objects.exclude(pk=self.photo.pk).filter(hidden_at__isnull=True)
+        if self.photo.published:
+            # members' tags and comments must not move out of their sight
+            others = others.filter(published=True)
+        kept = others.filter(number=self.cleaned_data["kept"]).first()
+        if kept is None:
+            raise forms.ValidationError(
+                _("Give the number of another photo members can see.")
+            )
+        return kept
+
+
 class ArchiveUploadForm(forms.Form):
     archive = forms.FileField(label=_("Archive zip file"))
 
