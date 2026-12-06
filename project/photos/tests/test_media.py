@@ -44,6 +44,8 @@ def test_a_member_gets_a_published_photo(member_client, stored):
         "photos/../photos/0001/front_web.jpg",
         "other/file.jpg",
         "photos/abc/front.jpg",
+        # a digit int() cannot read
+        "photos/²/front.jpg",
     ],
 )
 def test_a_member_gets_nothing_else(member_client, stored, path):

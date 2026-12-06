@@ -751,7 +751,8 @@ def _may_see(user, path: str) -> bool:
         return False
     if parts[0] == "batches":
         return user.is_staff
-    if parts[0] != "photos" or not parts[1].isdigit():
+    # plain ASCII digits: int() cannot read "²", which isdigit() lets through
+    if parts[0] != "photos" or not (parts[1].isascii() and parts[1].isdigit()):
         return False
     if parts[2].casefold() == "previous" and not user.is_staff:
         return False
