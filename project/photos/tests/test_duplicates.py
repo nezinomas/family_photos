@@ -1,3 +1,5 @@
+import io
+
 import pytest
 from django.core.management import call_command
 from django.db import connection
@@ -294,6 +296,30 @@ def test_a_merge_costs_the_same_for_2_shared_people_as_for_6(staff):
             TagFactory(photo=other, person=person, position_note="kairėje")
         with CaptureQueriesContext(connection) as queries:
             PhotoMerge.run(kept, other, staff)
+        return len(queries)
+
+    assert count(2) == count(6)
+
+
+def test_hash_fronts_names_a_photo_whose_front_file_is_gone(media_root):
+    PhotoFactory(number=3, front_hash="")
+    err = io.StringIO()
+
+    call_command("hash_fronts", stderr=err, stdout=io.StringIO())
+
+    assert err.getvalue() == "0003: no file photos/0003/front.jpg\n"
+
+
+def test_hash_fronts_costs_the_same_queries_for_2_photos_as_for_6(tmp_path, media_root):
+    def count(photos: int) -> int:
+        import_scenes(
+            tmp_path / f"a{photos}",
+            {n: (n, 1.0) for n in range(1, photos + 1)},
+        )
+        Photo.objects.update(front_hash="")
+        with CaptureQueriesContext(connection) as queries:
+            call_command("hash_fronts", stdout=io.StringIO())
+        Photo.objects.all().delete()
         return len(queries)
 
     assert count(2) == count(6)

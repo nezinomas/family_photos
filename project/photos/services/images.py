@@ -26,11 +26,16 @@ class Derived:
     front_hash: str
 
 
+def upright_rgb(img: Image.Image) -> Image.Image:
+    """An image turned the way its EXIF says, in RGB: how every side is read."""
+    return ImageOps.exif_transpose(img).convert("RGB")
+
+
 def derive(data: bytes, suffix: str) -> Derived:
     """An image's web and thumb copies and front hash; OSError when it is no image."""
     with Image.open(io.BytesIO(data)) as img:
         img.load()
-        upright = ImageOps.exif_transpose(img).convert("RGB")
+        upright = upright_rgb(img)
 
     web = upright.copy()
     web.thumbnail((settings.WEB_SIZE,) * 2, Image.Resampling.LANCZOS)
