@@ -112,6 +112,8 @@ def test_a_second_run_imports_only_new_rows(tmp_path):
     [
         ({"status": "lost"}, "0005: nežinoma būsena lost"),
         ({"id": "abc"}, "abc: netinkamas numeris"),
+        ({"id": "²"}, "²: netinkamas numeris"),
+        ({"id": "٠٠٠٥"}, "٠٠٠٥: netinkamas numeris"),
         ({"front": "", "back": ""}, "0005: nėra nei priekio, nei nugarėlės"),
     ],
 )
@@ -345,6 +347,39 @@ def test_an_unchanged_reimport_changes_nothing(tmp_path, media_root):
 
     after = {p: p.stat().st_mtime_ns for p in media_root.rglob("*") if p.is_file()}
     assert (report.updated, report.skipped, after) == ([], [1], before)
+
+
+def test_a_reimport_that_brings_the_back_takes_the_manifests_status(tmp_path):
+    rows = [archive.row(5, back="", status="front only")]
+    root = archive.build(tmp_path / "a", rows)
+    ArchiveImport.run(root)
+    archive.build(root, [archive.row(5)])
+
+    report = ArchiveImport.run(root)
+
+    photo = Photo.objects.get()
+    assert (report.updated, photo.status, bool(photo.back)) == ([5], "ok", True)
+
+
+def test_a_reimport_that_only_changes_the_status_takes_it(tmp_path):
+    root = archive.build(tmp_path / "a", [archive.row(5, status="back missing")])
+    ArchiveImport.run(root)
+    archive.build(root, [archive.row(5)], images=False)
+
+    report = ArchiveImport.run(root)
+
+    assert (report.updated, Photo.objects.get().status) == ([5], "ok")
+
+
+def test_a_back_only_photo_takes_a_new_status_alone(tmp_path):
+    rows = [archive.row(4, front="", status="back missing")]
+    root = archive.build(tmp_path / "a", rows)
+    ArchiveImport.run(root)
+    archive.build(root, [archive.row(4, front="", status="back without front")])
+
+    report = ArchiveImport.run(root)
+
+    assert (report.updated, Photo.objects.get().status) == ([4], "back without front")
 
 
 def test_a_number_held_by_an_upload_is_not_replaced(tmp_path, capsys):

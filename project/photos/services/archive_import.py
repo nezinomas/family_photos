@@ -53,6 +53,11 @@ class ArchiveError(Exception):
     pass
 
 
+def is_number(label: str) -> bool:
+    """ASCII digits only: "²" passes isdigit() but int() refuses it."""
+    return label.isascii() and label.isdigit()
+
+
 class RowError(Exception):
     pass
 
@@ -232,7 +237,7 @@ class ArchiveImport:
             if row["back"].strip() and "back" not in paths:
                 self.report.no_enhanced_back.append(number)
             if number in existing:
-                self._update(existing[number], paths)
+                self._update(existing[number], row, paths)
                 return
             existing[number] = self._create(number, row, paths)
         except RowError as e:
@@ -247,7 +252,7 @@ class ArchiveImport:
     def _warn_lookalike(self, row: dict, existing: dict[int, Photo]) -> None:
         """Name the shown photo a front just brought in looks like."""
         label = row["id"].strip()
-        number = int(label) if label.isdigit() else None
+        number = int(label) if is_number(label) else None
         if number not in self.new_fronts or number not in existing:
             return
         photo = existing[number]
@@ -281,14 +286,19 @@ class ArchiveImport:
 
     @staticmethod
     def _number(label: str) -> int:
-        if not label.isdigit():
+        if not is_number(label):
             raise RowError(_("bad number"))
         return int(label)
 
-    def _create(self, number: int, row: dict, paths: dict[str, str]) -> Photo:
+    @staticmethod
+    def _status(row: dict) -> str:
         status = row["status"].strip()
         if status not in Photo.Status.values:
             raise RowError(_("unknown status %(status)s") % {"status": status})
+        return status
+
+    def _create(self, number: int, row: dict, paths: dict[str, str]) -> Photo:
+        status = self._status(row)
 
         sides = {side: self._derive(path) for side, path in paths.items()}
         if not sides:
@@ -316,18 +326,20 @@ class ArchiveImport:
             photo.save()
         return photo
 
-    def _update(self, photo: Photo, paths: dict[str, str]) -> None:
+    def _update(self, photo: Photo, row: dict, paths: dict[str, str]) -> None:
         """Swap in each side whose enhanced file differs from the stored one,
-        keeping a copy of the old original in previous/ first. Details, tags
-        and comments stay."""
+        keeping a copy of the old original in previous/ first, and take the
+        manifest's status. Details, tags and comments stay."""
+        status = self._status(row)
         changed = {}
         for side, relative in paths.items():
             data = self._inside(relative).read_bytes()
             if not self._same(getattr(photo, side).name, data):
                 changed[side] = self._derive(relative, data)
-        if not changed:
+        if not changed and status == photo.status:
             self.report.skipped.append(photo.number)
             return
+        photo.status = status
 
         stamp = timezone.now().strftime("%Y%m%dT%H%M%S")
         for side in changed:
@@ -335,7 +347,7 @@ class ArchiveImport:
         old = {side: getattr(photo, side).name for side in changed}
         for side, derived in changed.items():
             self._attach(photo, side, derived)
-        cover = changed.get("front") or (None if photo.front else changed["back"])
+        cover = changed.get("front") or (None if photo.front else changed.get("back"))
         if cover:
             photo.web_width, photo.web_height = cover.web_size
         photo.save(
@@ -348,6 +360,7 @@ class ArchiveImport:
                 "web_width",
                 "web_height",
                 "front_hash",
+                "status",
             ]
         )
         # An original whose suffix changed is left under its old name until
