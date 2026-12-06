@@ -100,6 +100,7 @@ class PhotoModelService:
         """These photos, by number, as tiles."""
         return list(
             self.objects.filter(number__in=numbers)
+            .select_related("place")
             .only(*TILE_FIELDS)
             .order_by("number")
         )
