@@ -1,0 +1,5 @@
+<ul class="browse__chips">
+  {% for item in items %}
+  <li><a class="browse__chip" href="{{ item.href }}"{% if item.current %} aria-current="true"{% endif %}>{{ item.name }} <span class="browse__count">{{ item.count }}</span></a></li>
+  {% endfor %}
+</ul>

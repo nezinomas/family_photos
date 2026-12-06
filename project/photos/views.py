@@ -49,6 +49,8 @@ PAGE_SIZE = 60
 EAGER_TILES = 12
 # the query parameter naming the photo open in the full-screen viewer
 VIEWER_SHOWS = "rodyti"
+# people beside the prints before "Visi žmonės" folds the rest
+TOP_PEOPLE = 12
 # with ?iki=N, at most this many pages come back together
 MAX_PAGES = 10
 # decades oldest first, undated last; the photo page steps through the same order
@@ -153,6 +155,7 @@ class Gallery(GalleryListMixin, GenericView):
                 "order_toggle": toggle.urlencode(),
                 "decades": decades,
                 "decade_links": _decade_links(request.path, query, decades, decade),
+                **_browse(request.path, query, visible),
                 # a filter other than the period: a phone keeps the form open
                 "filters_in_use": valid
                 and any(
@@ -348,10 +351,7 @@ def _order(newest: bool) -> tuple:
 def _decade_links(path, query, decades, current) -> list[dict]:
     """The decade strip: All, each decade, Undated, each a link that keeps the
     other filters and the order and starts again from the first page."""
-    others = query.copy()
-    others.pop("decade", None)
-    for key, values in list(others.lists()):
-        others.setlist(key, [value for value in values if value])
+    others = _without(query, "decade")
 
     def link(value):
         chosen = others.copy()
@@ -367,6 +367,51 @@ def _decade_links(path, query, decades, current) -> list[dict]:
         {"label": label, "href": link(value).rstrip("?"), "current": value == current}
         for value, label in choices
     ]
+
+
+def _without(query, key):
+    """The query without this filter and without empty values."""
+    others = query.copy()
+    others.pop(key, None)
+    for name, values in list(others.lists()):
+        others.setlist(name, [value for value in values if value])
+    return others
+
+
+def _browse(path, query, visible) -> dict:
+    """The collections and people beside the prints: each links to its photos,
+    keeping the other filters and counted within them; the chosen one links back
+    to all. The most photographed people come first; everyone, by name, folds."""
+
+    def chips(model, key):
+        others = _without(query, key)
+        within = GalleryFilterForm(others).filter(visible)
+        current = query.get(key, "")
+        listed = Q(photos__in=within.values("pk"))
+        # the chosen one stays, with 0, so it can still be cleared
+        shown = listed | Q(pk=current) if current.isdigit() else listed
+        items = list(
+            model.objects.filter(shown)
+            .annotate(count=Count("photos", filter=listed, distinct=True))
+            .order_by("name")
+        )
+        for item in items:
+            chosen = others.copy()
+            item.current = str(item.pk) == current
+            if not item.current:
+                chosen[key] = item.pk
+            item.href = f"{path}?{chosen.urlencode()}".rstrip("?")
+        return items
+
+    people = chips(Person, "person")
+    top = sorted(people, key=lambda person: -person.count)[:TOP_PEOPLE]
+    return {
+        "browse_collections": chips(Collection, "rinkinys"),
+        "browse_top_people": top,
+        "browse_everyone": people if len(people) > len(top) else [],
+        # a phone keeps the fold open while one is chosen, so it shows
+        "browse_open": any(query.get(key) for key in ("person", "rinkinys")),
+    }
 
 
 def _decades(photos) -> list[int]:

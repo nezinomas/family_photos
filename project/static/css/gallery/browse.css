@@ -1,0 +1,126 @@
+/* Collections and people under the decades: chips that wrap, never scroll sideways.
+   On a phone they fold under one button below the decade strip; a wide screen
+   shows them open and hides the button where the browser can. */
+.browse {
+  margin-top: calc(var(--gap) * 1.5);
+
+  @media (max-width: 47.5rem) {
+    margin: var(--gap) 0 0;
+  }
+}
+
+.browse__toggle {
+  width: 100%;
+  justify-content: center;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::after {
+    content: "▾";
+    margin-left: calc(var(--gap) * 0.5);
+  }
+
+  .browse[open] > &::after {
+    content: "▴";
+  }
+}
+
+@supports selector(::details-content) {
+  @media not (max-width: 47.5rem) {
+    .browse__toggle {
+      display: none;
+    }
+
+    .browse::details-content {
+      display: block;
+      content-visibility: visible;
+    }
+  }
+}
+
+.browse__group {
+  margin-top: var(--gap);
+}
+
+.browse__title {
+  margin: 0 0 calc(var(--gap) * 0.5);
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.browse__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--gap) * 0.4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.browse__chip {
+  display: inline-flex;
+  gap: calc(var(--gap) * 0.5);
+  align-items: center;
+  min-height: var(--control);
+  padding: 0 calc(var(--gap) * 0.9);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* the chosen one: tapped again, it shows all */
+  &[aria-current="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+
+    &::after {
+      content: "✕" / "";
+    }
+
+    .browse__count {
+      color: inherit;
+    }
+  }
+}
+
+.browse__count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.browse__more {
+  margin-top: var(--gap);
+}
+
+.browse__more-toggle {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::after {
+    content: "▾";
+    margin-left: calc(var(--gap) * 0.5);
+  }
+
+  .browse__more[open] > &::after {
+    content: "▴";
+  }
+}

@@ -67,11 +67,38 @@
 </div>
 
 <div class="gallery-body">
+<div class="gallery-side">
 <nav class="decades" aria-label="{% translate 'Period' %}">
   {% for link in decade_links %}
   <a class="decades__link" href="{{ link.href }}"{% if link.current %} aria-current="true"{% endif %}>{{ link.label }}</a>
   {% endfor %}
 </nav>
+{% if browse_collections or browse_top_people %}
+<details class="browse"{% if browse_open %} open{% endif %}>
+  <summary class="button button--quiet browse__toggle">{% translate "Collections and people" %}</summary>
+  {% if browse_collections %}
+  <section class="browse__group" data-group="collections">
+    <h2 class="browse__title">{% translate "Collections" %}</h2>
+    {% include "photos/_browse_chips.html" with items=browse_collections %}
+  </section>
+  {% endif %}
+  {% if browse_top_people %}
+  <section class="browse__group" data-group="people">
+    <h2 class="browse__title">{% translate "People" %}</h2>
+    {% include "photos/_browse_chips.html" with items=browse_top_people %}
+  </section>
+  {% endif %}
+  {% if browse_everyone %}
+  <details class="browse__more">
+    <summary class="browse__more-toggle">{% blocktranslate with count=browse_everyone|length %}Everyone ({{ count }}){% endblocktranslate %}</summary>
+    <section class="browse__group" data-group="everyone">
+      {% include "photos/_browse_chips.html" with items=browse_everyone %}
+    </section>
+  </details>
+  {% endif %}
+</details>
+{% endif %}
+</div>
 
 <div class="gallery-body__photos">
 {% if earlier %}

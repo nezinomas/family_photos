@@ -1096,3 +1096,10 @@ msgstr "Kažkas nepavyko"
 
 msgid "Try again in a moment."
 msgstr "Pabandykite po akimirkos."
+
+msgid "Collections and people"
+msgstr "Rinkiniai ir žmonės"
+
+#, python-format
+msgid "Everyone (%(count)s)"
+msgstr "Visi žmonės (%(count)s)"

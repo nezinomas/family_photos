@@ -39,18 +39,33 @@
   min-width: 0;
 }
 
-.decades {
-  display: flex;
+/* the decades, then the collections and people; on a phone its parts stand alone */
+.gallery-side {
   position: sticky;
   top: var(--gap);
   grid-column: 2;
   grid-row: 1;
+  width: var(--side);
+  max-height: calc(100dvh - var(--gap) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* room for the focus ring, which the scrolling column would cut */
+  padding: calc(var(--gap) * 0.25);
+  font-size: 0.875rem;
+
+  @media (max-width: 47.5rem) {
+    display: contents;
+  }
+}
+
+.decades {
+  display: flex;
   flex-direction: column;
   align-items: stretch;
-  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 
   @media (max-width: 47.5rem) {
+    position: sticky;
     top: 0;
     z-index: 4;
     flex-direction: row;
