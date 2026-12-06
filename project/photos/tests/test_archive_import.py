@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from django.core.files.storage import FileSystemStorage
 from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -9,19 +10,29 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 from PIL import Image
 
-from ..models import Batch, Comment, Photo, year_label
-from ..services.archive_import import (
-    FIRST_PHOTO_YEAR,
-    ArchiveError,
-    ArchiveImport,
-    parse_year,
-)
+from ..models import FIRST_PHOTO_YEAR, Batch, Comment, Photo, year_label
+from ..services.archive_import import ArchiveImport
+from ..services.manifest import ArchiveError, parse_year
 from . import archive
 from .factories import CommentFactory, PersonFactory, PhotoFactory
 
 pytestmark = pytest.mark.django_db
 
 THIS_YEAR = 2026
+
+
+def disk_full_once(monkeypatch, folder: str) -> None:
+    """The disk is full for the first file written under this folder."""
+    real = FileSystemStorage._save
+    failed = []
+
+    def save(storage, name, content):
+        if name.startswith(folder) and not failed:
+            failed.append(name)
+            raise OSError("disk full")
+        return real(storage, name, content)
+
+    monkeypatch.setattr(FileSystemStorage, "_save", save)
 
 
 def test_a_batch_imports_its_photos_unpublished(tmp_path):
@@ -439,10 +450,7 @@ def test_a_storage_failure_is_a_row_error_and_the_import_goes_on(tmp_path, monke
     archive.build(root, [archive.row(1), archive.row(2)])
     archive.enhanced(root, "photos/0001_front.jpg", colour="black")
 
-    def broken(*args):
-        raise OSError("disk full")
-
-    monkeypatch.setattr(ArchiveImport, "_keep_previous", staticmethod(broken))
+    disk_full_once(monkeypatch, "photos/0001/previous/")
     report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.created, report.errors) == ([2], ["0001: disk full"])
@@ -499,12 +507,13 @@ def test_a_file_of_another_kind_is_reported_as_missing(tmp_path):
     )
 
 
-def test_a_size_that_is_not_a_number_comes_in_as_0(tmp_path):
+def test_a_size_that_is_not_a_number_comes_in_as_0_and_is_named(tmp_path):
     root = archive.build(tmp_path / "a", [archive.row(1, width_cm="10,2")])
 
-    ArchiveImport.run(root, archive.NOW)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert Photo.objects.get().width_cm == 0.0
+    assert report.notices() == ["0001: nepavyko perskaityti width_cm: 10,2"]
 
 
 def test_a_scan_time_with_its_offset_is_kept(tmp_path):
@@ -516,12 +525,13 @@ def test_a_scan_time_with_its_offset_is_kept(tmp_path):
     assert Batch.objects.get().scanned_at == datetime(2026, 12, 1, 16, 30, tzinfo=UTC)
 
 
-def test_a_scan_time_that_cannot_be_read_is_the_import_time(tmp_path):
+def test_a_scan_time_that_cannot_be_read_is_the_import_time_and_is_named(tmp_path):
     root = archive.build(tmp_path / "a", [archive.row(1, scanned_at="vakar")])
 
-    ArchiveImport.run(root, archive.NOW)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert Batch.objects.get().scanned_at == archive.NOW
+    assert report.notices() == ["0001: nepavyko perskaityti scanned_at: vakar"]
 
 
 def test_the_copies_take_the_sizes_the_settings_give(tmp_path, media_root, settings):
@@ -558,20 +568,21 @@ def test_a_year_after_this_one_is_kept_as_a_note():
     assert parse_year("2027", 2026) == (None, "exact", "Metai iš skenavimo: 2027")
 
 
+def test_a_lone_photo_that_fails_leaves_no_batch(tmp_path, monkeypatch):
+    root = archive.build(tmp_path / "a", [archive.row(1)])
+
+    disk_full_once(monkeypatch, "photos/0001/")
+    ArchiveImport.run(root, archive.NOW)
+
+    assert not Batch.objects.exists()
+
+
 def test_a_new_batch_rolled_back_with_its_first_photo_is_made_again(
     tmp_path, monkeypatch
 ):
     root = archive.build(tmp_path / "a", [archive.row(1), archive.row(2)])
-    attach = ArchiveImport._attach
-    failed = []
 
-    def disk_full_once(self, photo, side, derived):
-        if not failed:
-            failed.append(photo.number)
-            raise OSError("disk full")
-        attach(self, photo, side, derived)
-
-    monkeypatch.setattr(ArchiveImport, "_attach", disk_full_once)
+    disk_full_once(monkeypatch, "photos/0001/")
     report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.created, report.errors) == ([2], ["0001: disk full"])

@@ -4,14 +4,17 @@ import re
 import pytest
 from django.core.management import call_command
 from django.db import connection
+from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
 from PIL import Image
 
 from ..models import Comment, Photo, Revision
 from ..services.archive_import import ArchiveImport
-from ..services.duplicates import closest, difference_hash
+from ..services.duplicates import FrontIndex, closest, difference_hash
 from ..services.photo_merge import PhotoMerge
 from . import archive
 from .factories import (
@@ -108,6 +111,29 @@ def test_a_hidden_photo_is_not_named_as_a_lookalike(tmp_path):
     Photo.objects.update(hidden_at="2026-12-01T00:00Z")
 
     report = import_scenes(tmp_path / "b", {2: (1, 0.9)})
+
+    assert not [n for n in report.notices() if "Panaši" in n]
+
+
+def test_a_replaced_front_that_now_looks_like_another_is_named(tmp_path):
+    root = tmp_path / "a"
+    import_scenes(root, {1: (1, 1.0), 2: (2, 1.0)})
+    archive.scene(root / "enhanced" / "0002_front.jpg", seed=1, scale=0.9)
+
+    report = ArchiveImport.run(root, archive.NOW)
+
+    assert "0002: Panaši į 0001" in report.notices()
+
+
+def test_a_hidden_photo_given_a_new_front_is_not_named_as_a_lookalike(tmp_path):
+    root = tmp_path / "a"
+    import_scenes(root, {1: (1, 1.0)})
+    Photo.objects.update(hidden_at="2026-12-01T00:00Z")
+    archive.build(root, [archive.row(1), archive.row(2)])
+    archive.scene(root / "enhanced" / "0001_front.jpg", seed=3)
+    archive.scene(root / "enhanced" / "0002_front.jpg", seed=3, scale=0.9)
+
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert not [n for n in report.notices() if "Panaši" in n]
 
@@ -341,3 +367,34 @@ def test_hash_fronts_names_a_front_that_is_no_image_and_hashes_the_rest(
 
     assert err.getvalue() == "0002: not an image photos/0002/front.jpg\n"
     assert Photo.objects.get(number=1).front_hash != ""
+
+
+@settings(max_examples=200)
+@given(
+    hashes=st.lists(st.integers(0, 2**64 - 1), max_size=30),
+    near=st.lists(st.integers(0, 63), max_size=12),
+    most=st.integers(0, 64),
+)
+@example(hashes=[0, 1, 3], near=[], most=1)
+@example(hashes=[0, 2**64 - 1], near=[], most=64)
+def test_the_index_finds_every_front_a_full_comparison_finds(hashes, near, most):
+    # a front a few bits from the first, so near ones are not left to chance
+    if hashes:
+        nearby = hashes[0]
+        for bit in near:
+            nearby ^= 1 << bit
+        hashes.append(nearby)
+    fronts = [(number, f"{value:016x}") for number, value in enumerate(hashes, 1)]
+    with override_settings(DUPLICATE_THRESHOLD=most):
+        index = FrontIndex(fronts)
+        found = {number: index.like(front, number) for number, front in fronts}
+
+    def near_by_hand(number, value):
+        gaps = [
+            ((value ^ other).bit_count(), n)
+            for n, other in enumerate(hashes, 1)
+            if n != number and (value ^ other).bit_count() <= most
+        ]
+        return [n for _, n in sorted(gaps)]
+
+    assert found == {n: near_by_hand(n, value) for n, value in enumerate(hashes, 1)}

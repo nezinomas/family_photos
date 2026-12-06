@@ -105,9 +105,9 @@ class PhotoModelService:
             .order_by("number")
         )
 
-    def front_hashes(self) -> list[tuple[int, int, str]]:
-        """(pk, number, front hash) of each photo, in one query."""
-        return list(self.objects.values_list("pk", "number", "front_hash"))
+    def front_hashes(self) -> list[tuple[int, str]]:
+        """(number, front hash) of each photo, in one query."""
+        return list(self.objects.values_list("number", "front_hash"))
 
     def thumbs(self, numbers: list[int]) -> list[Photo]:
         """These photos with their thumbnails, in the order the numbers come."""

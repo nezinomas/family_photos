@@ -3,7 +3,8 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from ...services.archive_import import ArchiveError, ArchiveImport
+from ...services.archive_import import ArchiveImport
+from ...services.manifest import ArchiveError
 
 
 class Command(BaseCommand):

@@ -164,6 +164,10 @@ msgstr "Nepakeista, numeris priklauso įkeltai nuotraukai: %(numbers)s"
 msgid "Year from scanning: %(text)s"
 msgstr "Metai iš skenavimo: %(text)s"
 
+#, python-format
+msgid "could not read %(column)s: %(text)s"
+msgstr "nepavyko perskaityti %(column)s: %(text)s"
+
 #: .\photos\services\archive_import.py:116
 msgid "manifest.csv not found"
 msgstr "Nerastas manifest.csv"

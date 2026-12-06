@@ -27,7 +27,6 @@ from .models import Batch, Comment, Person, Photo, Tag
 from .navigation import keep, keep_toward, return_to
 from .numbers import numbers_in
 from .query import NEWEST, ORDER, UPLOADED
-from .services.archive_import import ArchiveError
 from .services.archive_unpack import UploadError
 from .services.archive_upload import ArchiveUpload
 from .services.duplicates import lookalikes
@@ -36,6 +35,7 @@ from .services.gallery import (
     NothingToAppendError,
     ViewerPhotos,
 )
+from .services.manifest import ArchiveError
 from .services.media_access import MediaAccess
 from .services.member_upload import MemberUpload
 from .services.model_services import (
