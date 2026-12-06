@@ -7,7 +7,8 @@ from PIL import Image
 
 from ..models import Comment, Photo, Revision
 from ..services.archive_import import ArchiveImport
-from ..services.duplicates import PhotoMerge, closest, difference_hash
+from ..services.duplicates import closest, difference_hash
+from ..services.photo_merge import PhotoMerge
 from . import archive
 from .factories import (
     CommentFactory,

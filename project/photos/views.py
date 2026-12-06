@@ -27,8 +27,9 @@ from .forms import (
 from .models import Batch, Comment, Person, Photo, Tag
 from .navigation import keep, keep_toward, return_to
 from .services.archive_import import ArchiveError
-from .services.archive_upload import ArchiveUpload, UploadError
-from .services.duplicates import PhotoMerge, lookalikes
+from .services.archive_unpack import UploadError
+from .services.archive_upload import ArchiveUpload
+from .services.duplicates import lookalikes
 from .services.gallery import (
     GalleryPage,
     NothingToAppendError,
@@ -46,6 +47,7 @@ from .services.model_services import (
 )
 from .services.person_claim import ClaimRefusedError, PersonClaim
 from .services.person_merge import PersonMerge
+from .services.photo_merge import PhotoMerge
 from .services.publishing import BatchPublication, PhotoVisibility
 from .services.revisions import RevisionRecord, RevisionRestore
 from .services.tag_removal import TagRemoval

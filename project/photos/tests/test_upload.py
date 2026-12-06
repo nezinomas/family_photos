@@ -8,8 +8,8 @@ from PIL import Image
 from pillow_heif import register_heif_opener
 
 from ..forms import MultipleFileField
-from ..models import Batch, Photo
-from ..services import photo_upload
+from ..models import UPLOADS_BATCH, Batch, Photo
+from ..services import photo_file, photo_upload
 from ..services.archive_import import ArchiveImport
 from . import archive
 from .factories import PhotoFactory
@@ -85,7 +85,7 @@ def test_uploads_are_shown_at_once_in_the_members_batch(member_client):
 
     photo = Photo.objects.get()
     assert photo.published and photo.hidden_at is None and photo.shown_at
-    assert photo.batch == Batch.objects.get(number=photo_upload.UPLOADS_BATCH)
+    assert photo.batch == Batch.objects.get(number=UPLOADS_BATCH)
     assert member_client.get(reverse("photos:photo", args=[9001])).status_code == 200
 
 
@@ -95,7 +95,7 @@ def test_the_next_upload_takes_the_next_number(member_client):
     upload(member_client, jpeg("green"))
 
     assert list(Photo.objects.values_list("number", flat=True)) == [12, 9001, 9002]
-    assert Batch.objects.filter(number=photo_upload.UPLOADS_BATCH).count() == 1
+    assert Batch.objects.filter(number=UPLOADS_BATCH).count() == 1
 
 
 def test_a_number_taken_meanwhile_is_tried_once_more(member_client, monkeypatch):
@@ -311,7 +311,7 @@ def test_the_uploads_batch_is_named_for_administrators(member_client, staff_clie
 
     review = staff_client.get(reverse("photos:review")).content.decode()
     batch = staff_client.get(
-        reverse("photos:batch", args=[photo_upload.UPLOADS_BATCH])
+        reverse("photos:batch", args=[UPLOADS_BATCH])
     ).content.decode()
 
     assert "Narių įkeltos" in review
@@ -326,7 +326,7 @@ def test_exif_too_big_for_a_segment_keeps_only_the_orientation():
     exif[GPS] = {1: "N"}
 
     kept = Image.Exif()
-    kept.load(photo_upload._exif_bytes(exif))
+    kept.load(photo_file._exif_bytes(exif))
 
     assert dict(kept) == {0x0112: 6}
 
@@ -418,7 +418,7 @@ def test_exif_too_big_without_an_orientation_keeps_nothing():
     exif[0x010E] = "x" * 70_000  # a description no JPEG segment can hold
 
     kept = Image.Exif()
-    kept.load(photo_upload._exif_bytes(exif))
+    kept.load(photo_file._exif_bytes(exif))
 
     assert dict(kept) == {}
 
@@ -433,13 +433,13 @@ def test_exif_too_big_without_an_orientation_keeps_nothing():
 )
 def test_a_broken_jpeg_is_refused(data, error):
     with pytest.raises(ValueError, match=error):
-        photo_upload._jpeg_without_location(data)
+        photo_file._jpeg_without_location(data)
 
 
 def test_a_fill_byte_is_dropped_and_a_standalone_marker_kept():
     sent = jpeg()
     # a fill byte, then TEM, a marker with no length
-    kept = photo_upload._jpeg_without_location(sent[:2] + b"\xff\xff\x01" + sent[2:])
+    kept = photo_file._jpeg_without_location(sent[:2] + b"\xff\xff\x01" + sent[2:])
 
     assert kept.startswith(b"\xff\xd8\xff\x01\xff")
 
@@ -448,7 +448,7 @@ def test_a_scan_runs_past_stuffed_bytes_and_restart_markers():
     scan = b"\xff\xda\x00\x04ab" + b"\x12\xff\x00\x34\xff\xd0\x56"
     data = b"\xff\xd8" + scan + b"\xff\xd9"
 
-    assert photo_upload._jpeg_without_location(data) == data
+    assert photo_file._jpeg_without_location(data) == data
 
 
 def test_one_file_or_none_comes_back_as_a_list():

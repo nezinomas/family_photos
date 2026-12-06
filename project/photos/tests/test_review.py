@@ -12,7 +12,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from ..models import Photo
-from ..services.archive_upload import ArchiveUnpack, UploadError
+from ..services.archive_unpack import ArchiveUnpack, UploadError
 from . import archive
 from .factories import BatchFactory, PhotoFactory
 
