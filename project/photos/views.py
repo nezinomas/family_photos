@@ -8,10 +8,9 @@ from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect
 from django.urls import reverse
-from django.views import View
-from django.views.decorators.http import require_POST
+from vanilla import GenericModelView, GenericView, UpdateView
 
 from ..users.views import StaffOnlyMixin
 from .forms import (
@@ -29,32 +28,35 @@ PAGE_SIZE = 60
 MEDIA_MAX_AGE = 24 * 60 * 60
 
 
-def gallery(request):
-    visible = Photo.objects.visible_to(request.user)
-    filters = GalleryFilterForm(request.GET)
-    photos = filters.filter(visible).only(
-        "number",
-        "front_thumb",
-        "back_thumb",
-        "web_width",
-        "web_height",
-        "year",
-        "year_approximate",
-    )
-    page = Paginator(photos, PAGE_SIZE).get_page(request.GET.get("page"))
-    query = request.GET.copy()
-    query.pop("page", None)
+class Gallery(GenericView):
+    template_name = "photos/gallery.html"
 
-    context = {
-        "page": page,
-        "filters": filters,
-        "decades": _decades(visible),
-        "undated": UNDATED,
-        "people": Person.objects.filter(photos__in=visible).distinct(),
-        "places": Place.objects.filter(photos__in=visible).distinct(),
-        "query": query.urlencode(),
-    }
-    return render(request, "photos/gallery.html", context)
+    def get(self, request):
+        visible = Photo.objects.visible_to(request.user)
+        filters = GalleryFilterForm(request.GET)
+        photos = filters.filter(visible).only(
+            "number",
+            "front_thumb",
+            "back_thumb",
+            "web_width",
+            "web_height",
+            "year",
+            "year_approximate",
+        )
+        page = Paginator(photos, PAGE_SIZE).get_page(request.GET.get("page"))
+        query = request.GET.copy()
+        query.pop("page", None)
+
+        context = self.get_context_data(
+            page=page,
+            filters=filters,
+            decades=_decades(visible),
+            undated=UNDATED,
+            people=Person.objects.filter(photos__in=visible).distinct(),
+            places=Place.objects.filter(photos__in=visible).distinct(),
+            query=query.urlencode(),
+        )
+        return self.render_to_response(context)
 
 
 def _decades(photos) -> list[int]:
@@ -62,84 +64,87 @@ def _decades(photos) -> list[int]:
     return sorted({year // 10 * 10 for year in years})
 
 
-def photo(request, number):
-    visible = Photo.objects.visible_to(request.user)
-    item = get_object_or_404(
-        visible.select_related("place").prefetch_related("people"), number=number
-    )
-    return _render_photo(request, item, CommentForm())
+class PhotoPage(GenericModelView):
+    template_name = "photos/photo.html"
+    lookup_field = "number"
+    context_object_name = "photo"
 
-
-def _render_photo(request, item, comment_form, status=200):
-    visible = Photo.objects.visible_to(request.user)
-    context = {
-        "photo": item,
-        "comments": item.comments.select_related("author"),
-        "comment_form": comment_form,
-        "previous": visible.filter(number__lt=item.number).order_by("-number").first(),
-        "next": visible.filter(number__gt=item.number).first(),
-    }
-    return render(request, "photos/photo.html", context, status=status)
-
-
-class PhotoEdit(View):
-    template_name = "photos/photo_edit.html"
+    def get_queryset(self):
+        return (
+            Photo.objects.visible_to(self.request.user)
+            .select_related("place")
+            .prefetch_related("people")
+        )
 
     def get(self, request, number):
-        item = self._photo(number)
-        return render(
-            request, self.template_name, self._context(PhotoForm(instance=item))
+        self.object = self.get_object()
+        return self.render_to_response(
+            self.get_context_data(comment_form=CommentForm())
         )
+
+    def get_context_data(self, **kwargs):
+        visible = Photo.objects.visible_to(self.request.user)
+        number = self.object.number
+        return super().get_context_data(
+            comments=self.object.comments.select_related("author"),
+            previous=visible.filter(number__lt=number).order_by("-number").first(),
+            next=visible.filter(number__gt=number).first(),
+            **kwargs,
+        )
+
+
+class CommentCreate(PhotoPage):
+    http_method_names = ["post"]
 
     def post(self, request, number):
-        form = PhotoForm(request.POST, instance=self._photo(number))
+        self.object = self.get_object()
+        form = CommentForm(request.POST)
         if not form.is_valid():
-            return render(request, self.template_name, self._context(form))
+            response = self.render_to_response(self.get_context_data(comment_form=form))
+            response.status_code = 400
+            return response
 
+        form.instance.photo = self.object
+        form.instance.author = request.user
         form.save()
-        return redirect("photos:photo", number=number)
-
-    def _photo(self, number):
-        visible = Photo.objects.visible_to(self.request.user)
-        return get_object_or_404(visible, number=number)
-
-    @staticmethod
-    def _context(form):
-        return {
-            "form": form,
-            "photo": form.instance,
-            "people": Person.objects.values_list("name", flat=True),
-            "places": Place.objects.values_list("name", flat=True),
-        }
+        return redirect(reverse("photos:photo", args=[number]) + "#komentarai")
 
 
-@require_POST
-def comment(request, number):
-    item = get_object_or_404(Photo.objects.visible_to(request.user), number=number)
-    form = CommentForm(request.POST)
-    if not form.is_valid():
-        return _render_photo(request, item, form, status=400)
+class PhotoEdit(UpdateView):
+    template_name = "photos/photo_edit.html"
+    form_class = PhotoForm
+    lookup_field = "number"
+    context_object_name = "photo"
 
-    form.instance.photo = item
-    form.instance.author = request.user
-    form.save()
-    return redirect(reverse("photos:photo", args=[number]) + "#komentarai")
+    def get_queryset(self):
+        return Photo.objects.visible_to(self.request.user)
 
+    def get_success_url(self):
+        return reverse("photos:photo", args=[self.object.number])
 
-def media(request, path):
-    if not _may_see(request.user, path) or not default_storage.exists(path):
-        raise Http404
-
-    content_type = mimetypes.guess_type(path)[0] or "application/octet-stream"
-    if settings.MEDIA_ACCEL_PREFIX:
-        response = HttpResponse(content_type=content_type)
-        response["X-Accel-Redirect"] = settings.MEDIA_ACCEL_PREFIX + path
-    else:
-        response = FileResponse(
-            default_storage.open(path, "rb"), content_type=content_type
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            people=Person.objects.values_list("name", flat=True),
+            places=Place.objects.values_list("name", flat=True),
+            **kwargs,
         )
-    response["Cache-Control"] = f"private, max-age={MEDIA_MAX_AGE}"
-    return response
+
+
+class Media(GenericView):
+    def get(self, request, path):
+        if not _may_see(request.user, path) or not default_storage.exists(path):
+            raise Http404
+
+        content_type = mimetypes.guess_type(path)[0] or "application/octet-stream"
+        if settings.MEDIA_ACCEL_PREFIX:
+            response = HttpResponse(content_type=content_type)
+            response["X-Accel-Redirect"] = settings.MEDIA_ACCEL_PREFIX + path
+        else:
+            response = FileResponse(
+                default_storage.open(path, "rb"), content_type=content_type
+            )
+        response["Cache-Control"] = f"private, max-age={MEDIA_MAX_AGE}"
+        return response
 
 
 def _may_see(user, path: str) -> bool:
@@ -153,14 +158,15 @@ def _may_see(user, path: str) -> bool:
     return Photo.objects.visible_to(user).filter(number=int(parts[1])).exists()
 
 
-class Review(StaffOnlyMixin, View):
+class Review(StaffOnlyMixin, GenericView):
     template_name = "photos/review.html"
+    form_class = ArchiveUploadForm
 
     def get(self, request):
-        return self._render(ArchiveUploadForm())
+        return self._render(self.get_form())
 
     def post(self, request):
-        form = ArchiveUploadForm(request.POST, request.FILES)
+        form = self.get_form(data=request.POST, files=request.FILES)
         if not form.is_valid():
             return self._render(form)
 
@@ -191,28 +197,38 @@ class Review(StaffOnlyMixin, View):
                 ),
             ),
         )
-        return render(
-            self.request, self.template_name, {"form": form, "batches": batches}
+        return self.render_to_response(
+            self.get_context_data(form=form, batches=batches)
         )
 
 
-class BatchReview(StaffOnlyMixin, View):
+class BatchReview(StaffOnlyMixin, GenericModelView):
+    template_name = "photos/batch.html"
+    queryset = Batch.objects.all()
+    lookup_field = "number"
+    context_object_name = "batch"
+
     def get(self, request, number):
-        batch = get_object_or_404(Batch, number=number)
-        context = {"batch": batch, "photos": batch.photos.all()}
-        return render(request, "photos/batch.html", context)
+        self.object = self.get_object()
+        context = self.get_context_data(photos=self.object.photos.all())
+        return self.render_to_response(context)
 
 
-class BatchPublish(StaffOnlyMixin, View):
+class BatchPublish(StaffOnlyMixin, GenericModelView):
+    queryset = Batch.objects.all()
+    lookup_field = "number"
+
     def post(self, request, number):
-        batch = get_object_or_404(Batch, number=number)
-        batch.photos.update(published=True)
+        self.get_object().photos.update(published=True)
         return redirect("photos:batch", number=number)
 
 
-class PhotoToggle(StaffOnlyMixin, View):
+class PhotoToggle(StaffOnlyMixin, GenericModelView):
+    queryset = Photo.objects.select_related("batch")
+    lookup_field = "number"
+
     def post(self, request, number):
-        item = get_object_or_404(Photo.objects.select_related("batch"), number=number)
+        item = self.get_object()
         item.published = not item.published
         item.save(update_fields=["published"])
         return redirect("photos:batch", number=item.batch.number)
