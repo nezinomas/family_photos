@@ -389,16 +389,6 @@ class Tag(models.Model):
         merge): the kept tag's note wins, the other's fills a gap."""
         return kept or other
 
-    @staticmethod
-    def notes_by_person(rows: list[tuple[str, str]]) -> dict[Person, str]:
-        """(name, note) rows as each person once with a note; the first row
-        naming a person wins."""
-        people = Person.objects.named([name for name, _note in rows])
-        notes = {}
-        for person, (_name, note) in zip(people, rows, strict=True):
-            notes.setdefault(person, note)
-        return notes
-
 
 class Comment(models.Model):
     photo = models.ForeignKey(Photo, on_delete=models.CASCADE, related_name="comments")

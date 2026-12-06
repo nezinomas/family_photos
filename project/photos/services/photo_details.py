@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from django.db import transaction
 
-from ..models import Collection, Photo, Place, Tag
+from ..models import Collection, Person, Photo, Place
 
 
 @dataclass(frozen=True)
@@ -89,7 +89,7 @@ class PhotoDetailsSave:
         photo.save(update_fields=Photo.DETAIL_FIELDS)
 
     def _tags(self, seen: list[str]) -> None:
-        notes = Tag.notes_by_person(self.details.tags)
+        notes = _notes_by_person(self.details.tags)
         gone = self.photo.tags.filter(person__name__in=seen)
         gone.exclude(person__in=notes).delete()
         self.photo.tag(notes)
@@ -99,3 +99,13 @@ class PhotoDetailsSave:
         gone = set(Collection.objects.filter(name__in=seen)) - kept
         self.photo.collections.remove(*gone)
         self.photo.collections.add(*kept)
+
+
+def _notes_by_person(rows: list[tuple[str, str]]) -> dict[Person, str]:
+    """(name, note) rows as each person once with a note, made when missing; the
+    first row naming a person wins."""
+    people = Person.objects.named([name for name, _note in rows])
+    notes = {}
+    for person, (_name, note) in zip(people, rows, strict=True):
+        notes.setdefault(person, note)
+    return notes
