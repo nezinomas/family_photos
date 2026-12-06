@@ -134,6 +134,8 @@ class ArchiveImport:
     report: ImportReport = field(default_factory=ImportReport)
     # photos whose front this import brought in, new or replaced
     new_fronts: set[int] = field(default_factory=set)
+    # every batch by number, read once and added to as rows make new ones
+    batches: dict[int, Batch] = field(default_factory=dict)
 
     @classmethod
     def run(cls, root: Path) -> ImportReport:
@@ -144,6 +146,7 @@ class ArchiveImport:
     def _run(self) -> None:
         rows = self._read_manifest()
         existing = Photo.objects.in_bulk(field_name="number")
+        self.batches = Batch.objects.in_bulk(field_name="number")
 
         for row in rows:
             self._import_row(row, existing)
@@ -370,6 +373,8 @@ class ArchiveImport:
         number = self._int(row["batch"], _("bad batch number"))
         if number >= UPLOADS_BATCH:
             raise RowError(_("bad batch number"))
+        if number in self.batches:
+            return self.batches[number]
         batch, created = Batch.objects.get_or_create(
             number=number,
             defaults={
@@ -379,6 +384,7 @@ class ArchiveImport:
         )
         if created:
             self._attach_previews(batch)
+        self.batches[number] = batch
         return batch
 
     def _attach_previews(self, batch: Batch) -> None:

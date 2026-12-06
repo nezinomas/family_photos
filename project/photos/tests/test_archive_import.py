@@ -533,3 +533,19 @@ def test_the_copies_take_the_sizes_the_settings_give(tmp_path, media_root, setti
         for name in ("front_web", "front_thumb")
     ]
     assert sizes == [(800, 533), (120, 80)]
+
+
+def test_an_import_reads_the_batches_the_same_times_for_2_rows_as_for_6(tmp_path):
+    def batch_queries(numbers) -> int:
+        root = archive.build(
+            tmp_path / f"r{numbers[0]}",
+            [archive.row(n, batch=numbers[0]) for n in numbers],
+        )
+        with CaptureQueriesContext(connection) as queries:
+            ArchiveImport.run(root)
+        return sum(
+            '"photos_batch"' in q["sql"] or "`photos_batch`" in q["sql"]
+            for q in queries
+        )
+
+    assert batch_queries([1, 2]) == batch_queries(list(range(3, 9)))
