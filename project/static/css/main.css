@@ -1,0 +1,16 @@
+/* The look in layers, lowest first, so a gallery direction can be swapped in alone:
+   tokens      colours, faces, sizes (a direction may override these)
+   base, components, pages   the shared skin every page wears
+   gallery     the gallery's own look */
+@layer tokens, base, components, gallery, pages;
+
+@import url("tokens.css") layer(tokens);
+@import url("base.css") layer(base);
+@import url("components/header.css") layer(components);
+@import url("components/forms.css") layer(components);
+@import url("components/panel.css") layer(components);
+@import url("components/table.css") layer(components);
+@import url("gallery/filters.css") layer(gallery);
+@import url("gallery/grid.css") layer(gallery);
+@import url("pages/photo.css") layer(pages);
+@import url("pages/review.css") layer(pages);
