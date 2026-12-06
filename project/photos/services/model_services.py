@@ -4,7 +4,7 @@ from django.db.models import F, Prefetch, Q, QuerySet
 
 from ...users.models import User
 from ..models import Collection, Comment, Person, Photo, Place, Tag
-from .gallery import TILE_FIELDS, order
+from .gallery import GALLERY_ORDER, TILE_FIELDS, order
 
 
 @dataclass
@@ -64,6 +64,32 @@ class PhotoModelService:
         """(pk, number, front hash) of each photo, in one query."""
         return list(self.objects.values_list("pk", "number", "front_hash"))
 
+    def of_person(self, person: Person) -> QuerySet:
+        """The photos this person is tagged on, as tiles in the gallery's order."""
+        return (
+            self.objects.filter(tags__person=person)
+            .select_related("place")
+            .only(*TILE_FIELDS)
+            .order_by(*GALLERY_ORDER)
+        )
+
+
+@dataclass
+class PersonModelService:
+    """The persons on the photos a member may see."""
+
+    user: User
+
+    @property
+    def objects(self) -> QuerySet:
+        visible = Photo.objects.visible_to(self.user)
+        return Person.objects.filter(photos__in=visible).distinct()
+
+    @staticmethod
+    def claimed_by(person: Person) -> User | None:
+        """The member who said this person is them; None when nobody has."""
+        return User.objects.filter(person=person).first()
+
 
 @dataclass
 class CommentModelService:
@@ -75,6 +101,18 @@ class CommentModelService:
     def objects(self) -> QuerySet:
         visible = Photo.objects.visible_to(self.user)
         return Comment.objects.filter(photo__in=visible).select_related("photo")
+
+
+@dataclass
+class TagModelService:
+    """The tags on the photos a member may see."""
+
+    user: User
+
+    @property
+    def objects(self) -> QuerySet:
+        visible = Photo.objects.visible_to(self.user)
+        return Tag.objects.filter(photo__in=visible).select_related("photo")
 
 
 def _sides(photo: Photo, newest: bool) -> tuple[Q, Q]:

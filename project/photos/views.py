@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
@@ -21,7 +21,6 @@ from django.utils.http import (
 from django.utils.translation import gettext as _
 from vanilla import DeleteView, GenericModelView, GenericView, UpdateView
 
-from ..users.models import User
 from ..users.views import StaffOnlyMixin
 from .forms import (
     NEWEST,
@@ -38,16 +37,21 @@ from .services.archive_upload import ArchiveUnpack, UploadError
 from .services.duplicates import PhotoMerge, lookalikes
 from .services.gallery import (
     EAGER_TILES,
-    GALLERY_ORDER,
-    TILE_FIELDS,
     GalleryPage,
     NothingToAppendError,
     ViewerPhotos,
 )
-from .services.model_services import CommentModelService, PhotoModelService
+from .services.model_services import (
+    CommentModelService,
+    PersonModelService,
+    PhotoModelService,
+    TagModelService,
+)
+from .services.person_link import LinkRefusedError, PersonLink
 from .services.person_merge import PersonMerge
 from .services.photo_upload import MAX_BYTES
 from .services.revisions import RevisionRecord, RevisionRestore
+from .services.tag_removal import TagRemoval
 from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE
 from .services.upload_set import UploadSet
 
@@ -367,13 +371,7 @@ class PersonPage(GenericModelView):
 
     def get(self, request, pk):
         self.object = self.get_object()
-        photos = (
-            Photo.objects.visible_to(request.user)
-            .filter(tags__person=self.object)
-            .select_related("place")
-            .only(*TILE_FIELDS)
-            .order_by(*GALLERY_ORDER)
-        )
+        photos = PhotoModelService(request.user).of_person(self.object)
         # a name seen only on photos withheld from this member stays unknown
         if not request.user.is_staff and not photos.exists():
             raise Http404
@@ -381,7 +379,7 @@ class PersonPage(GenericModelView):
             photos=photos,
             eager_tiles=EAGER_TILES,
             return_to=request.get_full_path(),
-            claimed_by=User.objects.filter(person=self.object).first(),
+            claimed_by=PersonModelService.claimed_by(self.object),
             merge_form=PersonMergeForm(person=self.object)
             if request.user.is_staff
             else None,
@@ -393,27 +391,14 @@ class PersonClaim(GenericModelView):
     """ "This is me": a member links themselves to a person, or undoes it."""
 
     def get_queryset(self):
-        visible = Photo.objects.visible_to(self.request.user)
-        return Person.objects.filter(photos__in=visible).distinct()
+        return PersonModelService(self.request.user).objects
 
     def post(self, request, pk):
         person = self.get_object()
-        user = request.user
-        if "undo" in request.POST:
-            if user.person_id == person.pk:
-                user.person = None
-                user.save(update_fields=["person"])
-        elif user.person_id != person.pk:
-            # one person a member, and one member a person
-            if user.person_id or User.objects.filter(person=person).exists():
-                raise PermissionDenied
-            user.person = person
-            try:
-                with transaction.atomic():
-                    user.save(update_fields=["person"])
-            except IntegrityError:
-                # another member claimed them a moment ago
-                raise PermissionDenied from None
+        try:
+            PersonLink.run(request.user, person, undo="undo" in request.POST)
+        except LinkRefusedError:
+            raise PermissionDenied from None
         return redirect("photos:person", pk=person.pk)
 
 
@@ -445,8 +430,7 @@ class TagRemove(GenericModelView):
     context_object_name = "tag"
 
     def get_queryset(self):
-        visible = Photo.objects.visible_to(self.request.user)
-        return Tag.objects.filter(photo__in=visible).select_related("photo")
+        return TagModelService(self.request.user).objects
 
     def get_object(self):
         tag = super().get_object()
@@ -466,8 +450,7 @@ class TagRemove(GenericModelView):
 
     def post(self, request, pk):
         tag = self.get_object()
-        with RevisionRecord.around(Photo.objects.filter(pk=tag.photo_id), request.user):
-            tag.delete()
+        TagRemoval.run(tag, request.user)
         return redirect(self.back(tag))
 
 
