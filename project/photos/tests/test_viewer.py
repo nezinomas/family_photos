@@ -5,7 +5,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from .. import views
+from ..services import gallery
 from .factories import BatchFactory, CommentFactory, PhotoFactory, PlaceFactory
 
 pytestmark = pytest.mark.django_db
@@ -37,7 +37,7 @@ def test_the_list_is_the_gallery_pages_put_together(member_client, order):
     response = member_client.get(reverse("photos:viewer"), order)
 
     numbers = listed(response)
-    assert len(numbers) == views.PAGE_SIZE + 3
+    assert len(numbers) == gallery.PAGE_SIZE + 3
     assert numbers == gallery_numbers(member_client, order)
     assert numbers[-1] == 1
 
@@ -48,7 +48,7 @@ def test_the_list_follows_the_filter_and_search_and_ignores_the_page(member_clie
     PhotoFactory(number=2, place=kaunas, back="", back_web="", back_thumb="")
     PhotoFactory(number=3)
     CommentFactory(photo=PhotoFactory(number=4), text="Kaune prie upės")
-    for _ in range(views.PAGE_SIZE):
+    for _ in range(gallery.PAGE_SIZE):
         PhotoFactory(place=kaunas, year=1950)
 
     response = member_client.get(
@@ -56,7 +56,7 @@ def test_the_list_follows_the_filter_and_search_and_ignores_the_page(member_clie
     )
 
     numbers = listed(response)
-    assert len(numbers) == views.PAGE_SIZE + 2
+    assert len(numbers) == gallery.PAGE_SIZE + 2
     assert 1 in numbers and 4 in numbers
     assert 2 not in numbers and 3 not in numbers
 

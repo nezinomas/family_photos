@@ -7,8 +7,8 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from .. import views
 from ..models import Photo
+from ..services import gallery
 from .factories import CommentFactory, PersonFactory, PhotoFactory, PlaceFactory
 
 pytestmark = pytest.mark.django_db
@@ -147,7 +147,7 @@ def test_photos_are_grouped_by_decade_undated_last(member_client):
 
 
 def test_the_undated_group_counts_all_its_photos(member_client, monkeypatch):
-    monkeypatch.setattr(views, "PAGE_SIZE", 2)
+    monkeypatch.setattr(gallery, "PAGE_SIZE", 2)
     for number in (1, 2, 3):
         PhotoFactory(number=number, year=None)
     PhotoFactory(number=4, year=1955)
@@ -252,7 +252,7 @@ def test_the_filters_offer_search_writing_and_order(member_client):
 
 @pytest.fixture()
 def two_a_page(monkeypatch):
-    monkeypatch.setattr(views, "PAGE_SIZE", 2)
+    monkeypatch.setattr(gallery, "PAGE_SIZE", 2)
 
 
 def test_newest_first_puts_later_decades_first_undated_last(member_client):
@@ -327,7 +327,7 @@ def test_a_next_page_opening_a_decade_has_its_heading(member_client, two_a_page)
 
 def test_a_next_page_costs_the_same_for_2_photos_as_for_6(member_client, monkeypatch):
     def count(per_page: int) -> int:
-        monkeypatch.setattr(views, "PAGE_SIZE", per_page)
+        monkeypatch.setattr(gallery, "PAGE_SIZE", per_page)
         Photo.objects.all().delete()
         for n in range(per_page * 2 + 1):
             PhotoFactory(year=1950 + n, place=PlaceFactory(name=f"Vieta {n}"))
@@ -374,7 +374,7 @@ def test_pages_loaded_so_far_come_back_together(member_client, two_a_page):
 
 
 def test_pages_loaded_so_far_are_capped_at_ten(member_client, monkeypatch):
-    monkeypatch.setattr(views, "PAGE_SIZE", 1)
+    monkeypatch.setattr(gallery, "PAGE_SIZE", 1)
     for number in range(1, 14):
         PhotoFactory(number=number)
 
