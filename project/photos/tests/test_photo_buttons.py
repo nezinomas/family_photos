@@ -99,15 +99,26 @@ def test_administrators_find_their_buttons_together(staff_client, member):
     assert "photo__admin" not in member
 
 
-def test_comment_edit_and_delete_are_buttons_delete_in_red(member_client, member):
+def test_comment_edit_and_delete_are_small_labelled_icons_delete_in_red(
+    member_client, member
+):
     CommentFactory(photo=PhotoFactory(number=12), author=member)
 
     content = photo_page(member_client)
 
-    assert re.search(r'<a class="button button--quiet"[^>]*>Redaguoti</a>', content)
+    actions = re.search(r'<p class="comment__actions">(.*?)</p>', content, re.S)
+    assert actions
     assert re.search(
-        r'<a class="button button--quiet button--danger"[^>]*>Ištrinti</a>', content
+        r'<a class="icon-button" href="[^"]*" aria-label="Redaguoti" '
+        r'title="Redaguoti">\s*<svg[^>]*aria-hidden="true"',
+        actions.group(1),
     )
+    assert re.search(
+        r'<a class="icon-button icon-button--danger" href="[^"]*" '
+        r'aria-label="Ištrinti" title="Ištrinti">\s*<svg[^>]*aria-hidden="true"',
+        actions.group(1),
+    )
+    assert "button--quiet" not in actions.group(1)
 
 
 def test_removing_my_tag_asks_first(member_client, member):

@@ -76,12 +76,18 @@
       <h2 class="section-title">{% translate "Comments" %}</h2>
       {% for comment in comments %}
       <article class="comment">
-        <header class="comment__meta"><span class="comment__author">{{ comment.author.display_name }}</span> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"Y-m-d H:i" }}</time>{% if comment.edited_at %} <span class="comment__edited">{% translate "(edited)" %}</span>{% endif %}</header>
-        <p>{{ comment.text|linebreaksbr }}</p>
+        <div class="comment__body">
+          <header class="comment__meta"><span class="comment__author">{{ comment.author.display_name }}</span> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"Y-m-d H:i" }}</time>{% if comment.edited_at %} <span class="comment__edited">{% translate "(edited)" %}</span>{% endif %}</header>
+          <p>{{ comment.text|linebreaksbr }}</p>
+        </div>
         {% if comment.author_id == user.pk or user.is_staff %}
         <p class="comment__actions">
-          {% if comment.author_id == user.pk %}<a class="button button--quiet" href="{% url 'photos:comment_edit' comment.pk %}{{ keep }}">{% translate "Edit" %}</a>{% endif %}
-          <a class="button button--quiet button--danger" href="{% url 'photos:comment_delete' comment.pk %}{{ keep }}">{% translate "Delete" %}</a>
+          {% if comment.author_id == user.pk %}{% translate "Edit" as edit_label %}<a class="icon-button" href="{% url 'photos:comment_edit' comment.pk %}{{ keep }}" aria-label="{{ edit_label }}" title="{{ edit_label }}">
+            <svg class="icon-button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/></svg>
+          </a>{% endif %}
+          {% translate "Delete" as delete_label %}<a class="icon-button icon-button--danger" href="{% url 'photos:comment_delete' comment.pk %}{{ keep }}" aria-label="{{ delete_label }}" title="{{ delete_label }}">
+            <svg class="icon-button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>
+          </a>
         </p>
         {% endif %}
       </article>

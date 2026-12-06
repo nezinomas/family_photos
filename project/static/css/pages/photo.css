@@ -336,17 +336,56 @@
   font-style: italic;
 }
 
-/* Edit and delete as real buttons, far enough apart that one is not pressed for
-   the other. */
-.comment__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem calc(var(--gap) * 1.5);
-  margin: 0.5rem 0 0;
+/* Text on the left; edit and delete as small icons on the right, centred on the
+   comment. Quiet on purpose, so they are not pressed by accident, but each keeps a
+   40 px target and a gap so one is not pressed for the other. */
+.comment:has(.comment__actions) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--gap);
+  align-items: center;
+}
 
-  & .button {
-    font-size: 0.9rem;
+.comment > .comment__actions {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius);
+  color: var(--muted);
+
+  &:hover,
+  &:focus-visible {
+    background: var(--stage);
+    color: var(--accent);
   }
+}
+
+.icon-button--danger {
+  color: var(--danger);
+  opacity: 0.75;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--danger);
+    opacity: 1;
+  }
+}
+
+.icon-button__icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .comment-change {
