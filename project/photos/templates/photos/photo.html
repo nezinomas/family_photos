@@ -47,6 +47,7 @@
 
     <p class="photo__actions">
       <a class="button" href="{% url 'photos:photo_edit' photo.number %}">{% translate "Add what you know" %}</a>
+      {% if user.is_staff %}<a class="button button--quiet" href="{% url 'photos:history' photo.number %}">{% translate "Change history" %}</a>{% endif %}
       {% if photo.front %}<a class="button button--quiet" href="{{ photo.front.url }}" download>{% translate "Original" %}</a>{% endif %}
       {% if photo.back %}<a class="button button--quiet" href="{{ photo.back.url }}" download>{% translate "Original of the back" %}</a>{% endif %}
     </p>

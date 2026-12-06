@@ -10,6 +10,12 @@ urlpatterns = [
     path(
         "nuotrauka/<int:number>/keisti/", views.PhotoEdit.as_view(), name="photo_edit"
     ),
+    path("nuotrauka/<int:number>/istorija/", views.History.as_view(), name="history"),
+    path(
+        "nuotrauka/<int:number>/istorija/<int:pk>/atkurti/",
+        views.Restore.as_view(),
+        name="restore",
+    ),
     path(
         "nuotrauka/<int:number>/komentaras/",
         views.CommentCreate.as_view(),

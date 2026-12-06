@@ -1,9 +1,9 @@
+import json
 from dataclasses import dataclass
 
-from django.db import transaction
-
 from ...users.models import User
-from ..models import Person, Tag
+from ..models import Person, Photo, Revision, Tag
+from .revisions import RevisionRecord
 
 
 @dataclass
@@ -14,13 +14,15 @@ class PersonMerge:
     other: Person
 
     @classmethod
-    @transaction.atomic
-    def run(cls, kept: Person, other: Person) -> bool:
-        """Merge; False when `other`'s member lost their link (both were claimed)."""
+    def run(cls, kept: Person, other: Person, author: User) -> bool:
+        """Merge, recorded as a revision on each photo `other` was on; False when
+        `other`'s member lost their link (both were claimed)."""
         merge = cls(kept, other)
-        merge._move_tags()
-        moved = merge._move_member()
-        other.delete()
+        with RevisionRecord.around(Photo.objects.filter(tags__person=other), author):
+            merge._move_tags()
+            merge._rename_in_revisions()
+            moved = merge._move_member()
+            other.delete()
         return moved
 
     def _move_tags(self):
@@ -37,6 +39,26 @@ class PersonMerge:
             tag.save(update_fields=["position_note"])
         both.delete()
         Tag.objects.filter(person=self.other).update(person=self.kept)
+
+    def _rename_in_revisions(self):
+        """Snapshots name `kept` where they named `other`, so a restore does not
+        bring the merged-away name back."""
+        # a snapshot is stored as json.dumps writes it, non-ASCII letters escaped
+        written = Revision.objects.filter(
+            snapshot__icontains=json.dumps(self.other.name)
+        )
+        revisions = list(written)
+        for revision in revisions:
+            notes = dict(revision.snapshot["tags"])
+            if self.other.name not in notes:
+                continue
+            # as on the photos: the kept person's note wins, the other's fills a gap
+            moved = notes.pop(self.other.name)
+            notes[self.kept.name] = notes.get(self.kept.name) or moved
+            revision.snapshot["tags"] = sorted(
+                [name, note] for name, note in notes.items()
+            )
+        Revision.objects.bulk_update(revisions, ["snapshot"])
 
     def _move_member(self) -> bool:
         members = User.objects.filter(person=self.other)

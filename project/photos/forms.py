@@ -125,14 +125,10 @@ class PhotoForm(forms.ModelForm):
         photo = super().save(commit=False)
         place = self.cleaned_data["place_name"]
         photo.place = Place.objects.named([place])[0] if place else None
-        photo.save()
+        # only what the form edits: an administrator may hide the photo meanwhile
+        photo.save(update_fields=["year", "year_precision", "description", "place"])
 
-        tagged = self.tagged()
-        photo.tags.exclude(person__in=tagged).delete()
-        for person, note in tagged.items():
-            Tag.objects.update_or_create(
-                photo=photo, person=person, defaults={"position_note": note}
-            )
+        photo.retag(self.tagged())
         return photo
 
 

@@ -17,3 +17,4 @@
 @import url("pages/auth.css") layer(pages);
 @import url("pages/members.css") layer(pages);
 @import url("pages/person.css") layer(pages);
+@import url("pages/history.css") layer(pages);

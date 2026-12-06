@@ -26,10 +26,11 @@ from .forms import (
     PersonMergeForm,
     PhotoForm,
 )
-from .models import Batch, Person, Photo, Place, Tag
+from .models import Batch, Person, Photo, Place, Revision, Tag
 from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import ArchiveUnpack, UploadError
 from .services.person_merge import PersonMerge
+from .services.revisions import RevisionRecord, RevisionRestore
 
 PAGE_SIZE = 60
 # tiles above the fold load at once; the rest wait until scrolled near
@@ -164,6 +165,11 @@ class PhotoEdit(UpdateView):
     def get_success_url(self):
         return reverse("photos:photo", args=[self.object.number])
 
+    def form_valid(self, form):
+        photos = Photo.objects.filter(pk=self.object.pk)
+        with RevisionRecord.around(photos, self.request.user):
+            return super().form_valid(form)
+
     def get_context_data(self, **kwargs):
         # suggestions only from photos this member may see: a name on a hidden
         # photo stays out of sight
@@ -177,6 +183,34 @@ class PhotoEdit(UpdateView):
             .values_list("name", flat=True),
             **kwargs,
         )
+
+
+class History(StaffOnlyMixin, GenericModelView):
+    """A photo's revisions, newest first, for administrators, who restore one.
+
+    Members do not see it: a name or tag someone removed stays out of their sight.
+    """
+
+    template_name = "photos/history.html"
+    queryset = Photo.objects.all()
+    lookup_field = "number"
+    context_object_name = "photo"
+
+    def get(self, request, number):
+        self.object = self.get_object()
+        revisions = self.object.revisions.select_related("author")
+        return self.render_to_response(self.get_context_data(revisions=revisions))
+
+
+class Restore(StaffOnlyMixin, GenericModelView):
+    lookup_field = "pk"
+
+    def get_queryset(self):
+        return Revision.objects.filter(photo__number=self.kwargs["number"])
+
+    def post(self, request, number, pk):
+        RevisionRestore.run(self.get_object(), request.user)
+        return redirect("photos:photo", number=number)
 
 
 class PersonPage(GenericModelView):
@@ -243,7 +277,9 @@ class PersonMergeView(StaffOnlyMixin, GenericModelView):
         form = PersonMergeForm(request.POST, person=person)
         if not form.is_valid():
             messages.error(request, form.errors["other"][0])
-        elif not PersonMerge.run(person, other := form.cleaned_data["other"]):
+        elif not PersonMerge.run(
+            person, other := form.cleaned_data["other"], request.user
+        ):
             messages.warning(
                 request,
                 _("%(name)s was linked to a member; that link is removed.")
@@ -265,7 +301,8 @@ class TagRemove(GenericModelView):
         tag = self.get_object()
         if request.user.person_id is None or tag.person_id != request.user.person_id:
             raise PermissionDenied
-        tag.delete()
+        with RevisionRecord.around(Photo.objects.filter(pk=tag.photo_id), request.user):
+            tag.delete()
         return redirect("photos:photo", number=tag.photo.number)
 
 

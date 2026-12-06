@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Change history" %} · {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
+{% block body_class %}page-history{% endblock body_class %}
+
+{% block content %}
+<nav class="photo-nav" aria-label="{% translate 'Other photos' %}">
+  <a class="photo-nav__back" href="{% url 'photos:photo' photo.number %}"><span aria-hidden="true">←</span> {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}</a>
+</nav>
+
+<div class="history">
+  <img class="history__preview" src="{{ photo.cover_thumb.url }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
+  <section>
+    <h1 class="page-title">{% translate "Change history" %}</h1>
+    {% for revision in revisions %}
+    <article class="revision{% if forloop.first %} revision--current{% endif %}">
+      <header class="revision__meta">
+        <span class="revision__author">{% if revision.author %}{{ revision.author.display_name }}{% else %}{% translate "Before the first change" %}{% endif %}</span>{% if revision.author %} · <time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"Y-m-d H:i" }}</time>{% endif %}
+        {% if forloop.first %}<span class="revision__now">{% translate "Now" %}</span>{% else %}
+        <form class="revision__restore" method="post" action="{% url 'photos:restore' photo.number revision.pk %}">{% csrf_token %}<button class="button button--quiet button--small" type="submit">{% translate "Restore" %}</button></form>{% endif %}
+      </header>
+      <dl class="facts">
+        <dt>{% translate "Year" %}</dt><dd>{{ revision.year_label }}</dd>
+        <dt>{% translate "Place" %}</dt><dd>{{ revision.snapshot.place|default:_("Unknown") }}</dd>
+        <dt>{% translate "People" %}</dt>
+        <dd class="facts__chips">{% for name, note in revision.snapshot.tags %}<span class="tag"><span class="chip">{{ name }}</span>{% if note %} <span class="tag__note">{{ note }}</span>{% endif %}</span>{% empty %}{% translate "Unknown people" %}{% endfor %}</dd>
+        {% if revision.snapshot.description %}<dt>{% translate "Description" %}</dt><dd>{{ revision.snapshot.description|linebreaksbr }}</dd>{% endif %}
+      </dl>
+    </article>
+    {% empty %}
+    <p class="history__empty">{% translate "Nobody has changed this photo's details yet." %}</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock content %}

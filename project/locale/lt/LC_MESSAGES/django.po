@@ -775,3 +775,24 @@ msgstr "Žymos persikels čia, o šis vardas bus pašalintas."
 #, python-format
 msgid "%(name)s was linked to a member; that link is removed."
 msgstr "%(name)s buvo susietas su nariu; šis ryšys pašalintas."
+
+msgid "Revision"
+msgstr "Keitimas"
+
+msgid "Revisions"
+msgstr "Keitimai"
+
+msgid "Change history"
+msgstr "Keitimų istorija"
+
+msgid "Restore"
+msgstr "Atkurti"
+
+msgid "Before the first change"
+msgstr "Prieš pirmą pakeitimą"
+
+msgid "Now"
+msgstr "Dabar"
+
+msgid "Nobody has changed this photo's details yet."
+msgstr "Šios nuotraukos duomenų dar niekas nekeitė."

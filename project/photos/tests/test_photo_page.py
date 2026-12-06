@@ -4,7 +4,8 @@ from datetime import datetime, timezone
 import pytest
 from django.urls import reverse
 
-from ..models import Comment, Person, Place, Tag
+from ..forms import PhotoForm
+from ..models import Comment, Person, Photo, Place, Tag
 from .factories import (
     CommentFactory,
     PersonFactory,
@@ -21,8 +22,10 @@ def page(client, number) -> str:
 
 
 def edit(client, number, tags=(), **fields):
-    """Post the edit form: fields as typed, tags as (name, position note) rows."""
-    data = {"tags-TOTAL_FORMS": len(tags), "tags-INITIAL_FORMS": 0, **fields}
+    """Post the edit form as a browser does: fields as typed, tags as (name,
+    position note) rows, the photo's current tags counted as the initial rows."""
+    initial = Tag.objects.filter(photo__number=number).count()
+    data = {"tags-TOTAL_FORMS": len(tags), "tags-INITIAL_FORMS": initial, **fields}
     for i, (name, note) in enumerate(tags):
         data[f"tags-{i}-name"] = name
         data[f"tags-{i}-position_note"] = note
@@ -316,3 +319,19 @@ def test_name_suggestions_leave_out_names_seen_only_on_hidden_photos(member_clie
 
     assert '<option value="Ona">' in content
     assert "Jonas" not in content
+
+
+def test_an_edit_keeps_a_hide_made_while_the_form_was_open(member):
+    photo = PhotoFactory(number=12)
+    form = PhotoForm(
+        {"year": "1956", "tags-TOTAL_FORMS": 0, "tags-INITIAL_FORMS": 0},
+        instance=photo,
+    )
+    hidden_at = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    Photo.objects.filter(pk=photo.pk).update(hidden_at=hidden_at)
+
+    assert form.is_valid()
+    form.save()
+
+    photo.refresh_from_db()
+    assert (photo.year, photo.hidden_at) == (1956, hidden_at)

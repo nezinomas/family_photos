@@ -195,6 +195,14 @@ class Photo(models.Model):
         ]
         return " · ".join(part for part in parts if part) or self.label
 
+    def retag(self, notes: dict["Person", str]):
+        """Tag exactly these people, each with its position note."""
+        self.tags.exclude(person__in=notes).delete()
+        for person, note in notes.items():
+            Tag.objects.update_or_create(
+                photo=self, person=person, defaults={"position_note": note}
+            )
+
 
 class Tag(models.Model):
     """A person on a photo; the position note says where ("second from the left")."""
@@ -232,3 +240,33 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"{self.photo} · {self.author}"
+
+
+class Revision(models.Model):
+    """A photo's details as one change left them: year, place, description, tags.
+
+    Tags are kept as person names, so a snapshot outlives the person rows it names.
+    """
+
+    photo = models.ForeignKey(Photo, on_delete=models.CASCADE, related_name="revisions")
+    # NULL is a photo's details before anyone changed them, as imported
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        related_name="revisions",
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    snapshot = models.JSONField()
+
+    class Meta:
+        ordering = ["-pk"]
+        verbose_name = _("Revision")
+        verbose_name_plural = _("Revisions")
+
+    def __str__(self):
+        return f"{self.photo} · {self.created_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def year_label(self) -> str:
+        return year_label(self.snapshot["year"], self.snapshot["year_precision"])
