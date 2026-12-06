@@ -1,0 +1,83 @@
+from dataclasses import dataclass
+
+from django.db.models import F, Prefetch, Q, QuerySet
+
+from ...users.models import User
+from ..models import Collection, Comment, Person, Photo, Place, Tag
+from .gallery import order
+
+
+@dataclass
+class PhotoModelService:
+    """The photos a member may see, and what the pages ask of them."""
+
+    user: User
+
+    @property
+    def objects(self) -> QuerySet:
+        return Photo.objects.visible_to(self.user)
+
+    def for_page(self) -> QuerySet:
+        """With the place, the tagged people and the collections the page shows."""
+        return self.objects.select_related("place").prefetch_related(
+            Prefetch("tags", queryset=Tag.objects.select_related("person")),
+            "collections",
+        )
+
+    def neighbours(self, photo: Photo, newest: bool) -> tuple[Photo | None, ...]:
+        """The photos before and after this one in the gallery's order; None at
+        either end."""
+        before, after = _sides(photo, newest)
+        backwards = F("year").asc if newest else F("year").desc
+        previous = (
+            self.objects.filter(before)
+            .order_by(backwards(nulls_first=True), "-number")
+            .first()
+        )
+        following = self.objects.filter(after).order_by(*order(newest)).first()
+        return previous, following
+
+    def names(self) -> dict:
+        """The people, places and collections on these photos, for suggestions: a
+        name on a hidden photo stays out of sight."""
+        visible = self.objects
+        return {
+            key: model.objects.filter(photos__in=visible)
+            .distinct()
+            .values_list("name", flat=True)
+            for key, model in (
+                ("people", Person),
+                ("places", Place),
+                ("collections", Collection),
+            )
+        }
+
+
+@dataclass
+class CommentModelService:
+    """The comments on the photos a member may see."""
+
+    user: User
+
+    @property
+    def objects(self) -> QuerySet:
+        visible = Photo.objects.visible_to(self.user)
+        return Comment.objects.filter(photo__in=visible).select_related("photo")
+
+
+def _sides(photo: Photo, newest: bool) -> tuple[Q, Q]:
+    """The photos before and after this one in the gallery's order."""
+    if photo.year is None:
+        undated = Q(year__isnull=True)
+        return (
+            Q(year__isnull=False) | undated & Q(number__lt=photo.number),
+            undated & Q(number__gt=photo.number),
+        )
+    same_year = Q(year=photo.year)
+    earlier, later = Q(year__lt=photo.year), Q(year__gt=photo.year)
+    if newest:
+        earlier, later = later, earlier
+    return (
+        earlier | same_year & Q(number__lt=photo.number),
+        later | Q(year__isnull=True) | same_year & Q(number__gt=photo.number),
+    )

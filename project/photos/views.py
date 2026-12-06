@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Prefetch, Q
+from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -32,7 +32,7 @@ from .forms import (
     PhotoMergeForm,
     UploadForm,
 )
-from .models import Batch, Collection, Comment, Person, Photo, Place, Revision, Tag
+from .models import Batch, Comment, Person, Photo, Revision, Tag
 from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import ArchiveUnpack, UploadError
 from .services.duplicates import PhotoMerge, closest, lookalikes
@@ -43,8 +43,8 @@ from .services.gallery import (
     GalleryPage,
     NothingToAppendError,
     ViewerPhotos,
-    order,
 )
+from .services.model_services import CommentModelService, PhotoModelService
 from .services.person_merge import PersonMerge
 from .services.photo_upload import MAX_BYTES, PhotoUpload
 from .services.revisions import RevisionRecord, RevisionRestore
@@ -196,14 +196,7 @@ class PhotoPage(GenericModelView):
     context_object_name = "photo"
 
     def get_queryset(self):
-        return (
-            Photo.objects.visible_to(self.request.user)
-            .select_related("place")
-            .prefetch_related(
-                Prefetch("tags", queryset=Tag.objects.select_related("person")),
-                "collections",
-            )
-        )
+        return PhotoModelService(self.request.user).for_page()
 
     def get(self, request, number):
         self.object = self.get_object()
@@ -212,16 +205,9 @@ class PhotoPage(GenericModelView):
         )
 
     def get_context_data(self, **kwargs):
-        visible = Photo.objects.visible_to(self.request.user)
         newest = self.request.GET.get("tvarka") == NEWEST
-        before, after = _sides(self.object, newest)
-        backwards = F("year").asc if newest else F("year").desc
-        previous = (
-            visible.filter(before)
-            .order_by(backwards(nulls_first=True), "-number")
-            .first()
-        )
-        following = visible.filter(after).order_by(*order(newest)).first()
+        photos = PhotoModelService(self.request.user)
+        previous, following = photos.neighbours(self.object, newest)
         return super().get_context_data(
             comments=self.object.comments.select_related("author"),
             previous=previous,
@@ -233,24 +219,6 @@ class PhotoPage(GenericModelView):
             keep=_keep(self.request),
             **kwargs,
         )
-
-
-def _sides(photo: Photo, newest: bool) -> tuple[Q, Q]:
-    """The photos before and after this one in the gallery's order."""
-    if photo.year is None:
-        undated = Q(year__isnull=True)
-        return (
-            Q(year__isnull=False) | undated & Q(number__lt=photo.number),
-            undated & Q(number__gt=photo.number),
-        )
-    same_year = Q(year=photo.year)
-    earlier, later = Q(year__lt=photo.year), Q(year__gt=photo.year)
-    if newest:
-        earlier, later = later, earlier
-    return (
-        earlier | same_year & Q(number__lt=photo.number),
-        later | Q(year__isnull=True) | same_year & Q(number__gt=photo.number),
-    )
 
 
 class CommentCreate(PhotoPage):
@@ -276,8 +244,7 @@ class CommentChange:
     """A comment on a photo the member may see; another's answers 403."""
 
     def get_queryset(self):
-        visible = Photo.objects.visible_to(self.request.user)
-        return Comment.objects.filter(photo__in=visible).select_related("photo")
+        return CommentModelService(self.request.user).objects
 
     def get_object(self):
         comment = super().get_object()
@@ -329,7 +296,7 @@ class PhotoEdit(UpdateView):
     context_object_name = "photo"
 
     def get_queryset(self):
-        return Photo.objects.visible_to(self.request.user)
+        return PhotoModelService(self.request.user).objects
 
     def get_success_url(self):
         return reverse("photos:photo", args=[self.object.number]) + _keep(self.request)
@@ -340,19 +307,8 @@ class PhotoEdit(UpdateView):
             return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
-        # suggestions only from photos this member may see: a name on a hidden
-        # photo stays out of sight
-        visible = Photo.objects.visible_to(self.request.user)
         return super().get_context_data(
-            people=Person.objects.filter(photos__in=visible)
-            .distinct()
-            .values_list("name", flat=True),
-            places=Place.objects.filter(photos__in=visible)
-            .distinct()
-            .values_list("name", flat=True),
-            collections=Collection.objects.filter(photos__in=visible)
-            .distinct()
-            .values_list("name", flat=True),
+            **PhotoModelService(self.request.user).names(),
             back=reverse("photos:photo", args=[self.object.number])
             + _keep(self.request),
             **kwargs,
