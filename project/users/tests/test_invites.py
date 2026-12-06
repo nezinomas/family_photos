@@ -192,5 +192,5 @@ def test_an_invite_without_a_name_is_refused(staff_client):
     response = staff_client.post(reverse("users:invites"), {"name": ""})
 
     assert response.status_code == 200
-    assert "name" in response.context["form"].errors
+    assert response.context["form"].errors["name"] == ["Šis laukas yra privalomas."]
     assert not Invite.objects.exists()

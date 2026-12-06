@@ -1,5 +1,3 @@
-import copy
-
 from django.utils.csp import CSP
 
 from .base import *
@@ -34,19 +32,6 @@ DEFAULT_FROM_EMAIL = SERVER_EMAIL = EMAIL["from"]
 # nginx serves a file only after photos:media allowed it, through this
 # internal location (see README, Deploy).
 MEDIA_ACCEL_PREFIX = "/protected-media/"
-
-
-TEMPLATES = copy.deepcopy(TEMPLATES)
-TEMPLATES[0]["APP_DIRS"] = False  # Django refuses APP_DIRS together with loaders
-TEMPLATES[0]["OPTIONS"]["loaders"] = [
-    (
-        "django.template.loaders.cached.Loader",
-        [
-            "django.template.loaders.filesystem.Loader",
-            "django.template.loaders.app_directories.Loader",
-        ],
-    ),
-]
 
 
 STORAGES = {

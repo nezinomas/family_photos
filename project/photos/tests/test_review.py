@@ -273,7 +273,7 @@ def test_a_review_post_without_an_archive_shows_the_form_again(staff_client):
     response = staff_client.post(reverse("photos:review"), {})
 
     assert response.status_code == 200
-    assert "archive" in response.context["form"].errors
+    assert response.context["form"].errors["archive"] == ["Šis laukas yra privalomas."]
 
 
 def test_a_zip_upload_names_each_bad_row(staff_client, tmp_path):
