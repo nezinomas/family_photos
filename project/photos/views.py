@@ -353,14 +353,9 @@ class PhotoMergeView(StaffOnlyMixin, GenericModelView):
         return redirect("photos:photo", number=kept.number)
 
     def _render(self, form, like: list[int]):
-        photos = Photo.objects.filter(number__in=like).only(
-            "number", "front_thumb", "back_thumb"
-        )
-        order = {number: i for i, number in enumerate(like)}
+        photos = PhotoModelService(self.request.user).thumbs(like)
         return self.render_to_response(
-            self.get_context_data(
-                form=form, lookalikes=sorted(photos, key=lambda p: order[p.number])
-            )
+            self.get_context_data(form=form, lookalikes=photos)
         )
 
 

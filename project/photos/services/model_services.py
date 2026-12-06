@@ -64,6 +64,14 @@ class PhotoModelService:
         """(pk, number, front hash) of each photo, in one query."""
         return list(self.objects.values_list("pk", "number", "front_hash"))
 
+    def thumbs(self, numbers: list[int]) -> list[Photo]:
+        """These photos with their thumbnails, in the order the numbers come."""
+        photos = self.objects.filter(number__in=numbers).only(
+            "number", "front_thumb", "back_thumb"
+        )
+        place = {number: i for i, number in enumerate(numbers)}
+        return sorted(photos, key=lambda photo: place[photo.number])
+
     def of_person(self, person: Person) -> QuerySet:
         """The photos this person is tagged on, as tiles in the gallery's order."""
         return (
