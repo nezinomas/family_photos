@@ -23,7 +23,7 @@ def _denied(command: str) -> bool:
 
 
 @pytest.mark.parametrize(
-    "command, denied",
+    ("command", "denied"),
     [
         pytest.param("python manage.py shell", True, id="bare_python"),
         pytest.param("cd x && pytest -q", True, id="bare_pytest"),

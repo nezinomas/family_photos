@@ -32,7 +32,7 @@ FIELDS = [
 ]
 
 
-def image(path: Path, size=(2400, 1600), colour="gray") -> None:
+def image(path: Path, size=(600, 400), colour="gray") -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.new("RGB", size, colour).save(path)
 

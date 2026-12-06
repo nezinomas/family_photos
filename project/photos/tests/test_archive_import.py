@@ -53,7 +53,10 @@ def test_a_batch_imports_its_photos_unpublished(tmp_path):
     ]
 
 
-def test_a_photo_keeps_its_original_and_gets_smaller_copies(tmp_path, media_root):
+def test_a_photo_keeps_its_original_and_gets_copies_the_settings_size(
+    tmp_path, media_root, settings
+):
+    settings.WEB_SIZE, settings.THUMB_SIZE = 300, 90
     root = archive.build(tmp_path / "a", [archive.row(7)])
 
     ArchiveImport.run(root, archive.NOW)
@@ -64,12 +67,12 @@ def test_a_photo_keeps_its_original_and_gets_smaller_copies(tmp_path, media_root
         for name in ("front", "front_web", "front_thumb", "back_web")
     }
     assert sizes == {
-        "front": (2400, 1600),
-        "front_web": (1600, 1067),
-        "front_thumb": (480, 320),
-        "back_web": (1600, 1067),
+        "front": (600, 400),
+        "front_web": (300, 200),
+        "front_thumb": (90, 60),
+        "back_web": (300, 200),
     }
-    assert (photo.web_width, photo.web_height) == (1600, 1067)
+    assert (photo.web_width, photo.web_height) == (300, 200)
     assert photo.front.name == "photos/0007/front.jpg"
 
 
@@ -534,20 +537,6 @@ def test_a_scan_time_that_cannot_be_read_is_the_import_time_and_is_named(tmp_pat
 
     assert Batch.objects.get().scanned_at == archive.NOW
     assert report.notices() == ["0001: nepavyko perskaityti scanned_at: vakar"]
-
-
-def test_the_copies_take_the_sizes_the_settings_give(tmp_path, media_root, settings):
-    settings.WEB_SIZE, settings.THUMB_SIZE = 800, 120
-    root = archive.build(tmp_path / "a", [archive.row(7)])
-
-    ArchiveImport.run(root, archive.NOW)
-
-    photo = Photo.objects.get()
-    sizes = [
-        Image.open(media_root / getattr(photo, name).name).size
-        for name in ("front_web", "front_thumb")
-    ]
-    assert sizes == [(800, 533), (120, 80)]
 
 
 def test_an_import_reads_the_batches_the_same_times_for_2_rows_as_for_6(tmp_path):
