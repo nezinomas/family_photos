@@ -179,7 +179,11 @@ class Invites(StaffOnlyMixin, GenericView):
 
     def _render(self, form: InviteForm) -> HttpResponse:
         rows = InviteModelService.rows(timezone.now())
-        return self.render_to_response(self.get_context_data(form=form, rows=rows))
+        return self.render_to_response(
+            self.get_context_data(
+                form=form, rows=rows, valid_days=settings.INVITE_VALID_DAYS
+            )
+        )
 
 
 class InviteSignup(GenericModelView):
@@ -290,4 +294,8 @@ class MemberLoginLink(StaffOnlyMixin, GenericModelView):
         member = self.object = self.get_object()
         path = reverse("users:login_link", args=[LoginLinkIssue.run(member)])
         link = site_url(path)
-        return self.render_to_response(self.get_context_data(member=member, link=link))
+        return self.render_to_response(
+            self.get_context_data(
+                member=member, link=link, valid_days=settings.LOGIN_LINK_VALID_DAYS
+            )
+        )

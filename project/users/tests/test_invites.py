@@ -241,3 +241,15 @@ def test_on_a_phone_each_cell_names_its_column(staff_client):
 
     assert re.findall(r'<td data-label="([^"]+)">', page) == ["Nuoroda", "Būsena"]
     assert '<th><span class="visually-hidden">Veiksmai</span></th>' in page
+
+
+@pytest.mark.parametrize(
+    ("days", "said"),
+    [(7, "per 7 dienas"), (14, "per 14 dienų"), (21, "per 21 dieną")],
+)
+def test_the_page_says_how_long_an_invite_lasts(staff_client, settings, days, said):
+    settings.INVITE_VALID_DAYS = days
+
+    page = staff_client.get(reverse("users:invites")).content.decode()
+
+    assert f"Ja galima pasinaudoti vieną kartą {said}." in page

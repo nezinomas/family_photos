@@ -236,3 +236,17 @@ def test_an_unknown_login_links_page_says_it_expired(client):
 
     assert response.status_code == 410
     assert "users/login_link_expired.html" in [t.name for t in response.templates]
+
+
+@pytest.mark.parametrize(
+    ("days", "said"),
+    [(7, "7 dienas"), (10, "10 dienų"), (1, "1 dieną")],
+)
+def test_the_new_link_says_how_long_it_lasts(
+    staff_client, member, settings, days, said
+):
+    settings.LOGIN_LINK_VALID_DAYS = days
+
+    response = staff_client.post(reverse("users:member_login_link", args=[member.pk]))
+
+    assert f"Ji veikia vieną kartą, {said}, ir rodoma tik dabar." in response.text

@@ -8,7 +8,7 @@
 
 <section class="panel">
   <h2 class="panel__title">{{ member.display_name }}</h2>
-  <p class="panel__lead">{% translate "Send this link to the member. It works once, within 7 days; it is shown only now." %}</p>
+  <p class="panel__lead">{% blocktranslate count days=valid_days %}Send this link to the member. It works once, within {{ days }} day; it is shown only now.{% plural %}Send this link to the member. It works once, within {{ days }} days; it is shown only now.{% endblocktranslate %}</p>
   {% translate "Login link" as label %}{% include "includes/copy_link.html" with link=link label=label %}
 </section>
 <a class="button button--quiet" href="{% url 'users:members' %}">{% translate "Back to members" %}</a>
