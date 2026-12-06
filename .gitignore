@@ -21,6 +21,9 @@ htmlcov/
 # family data never enters this public repo
 OldPhotosArchive/
 /manifest.csv
+*.[sS][qQ][lL]
+*.[cC][sS][vV]
+*.[dD][uU][mM][pP]
 .conf.*
 /.plans/
 *.zip
