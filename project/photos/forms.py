@@ -1,6 +1,5 @@
 import re
 import unicodedata
-from datetime import date
 
 from django import forms
 from django.conf import settings
@@ -94,8 +93,10 @@ class PhotoForm(forms.ModelForm):
 
     field_order = ["year", "year_precision", "place_name", "description"]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, this_year: int, **kwargs):
         super().__init__(*args, **kwargs)
+        # the clock is read by the view, where the request starts
+        self.this_year = this_year
         # an older form or a cleared year sends none: an exact year
         self.fields["year_precision"].required = False
         photo = self.instance
@@ -137,7 +138,7 @@ class PhotoForm(forms.ModelForm):
 
     def clean_year(self):
         year = self.cleaned_data["year"]
-        last = date.today().year
+        last = self.this_year
         if year is not None and not FIRST_PHOTO_YEAR <= year <= last:
             raise forms.ValidationError(
                 _("Year must be between %(first)s and %(last)s."),

@@ -246,6 +246,10 @@ class PhotoEdit(UpdateView):
     def get_queryset(self):
         return PhotoModelService(self.request.user).objects
 
+    def get_form(self, data=None, files=None, **kwargs):
+        year = timezone.localdate().year
+        return super().get_form(data, files, this_year=year, **kwargs)
+
     def get_success_url(self):
         return reverse("photos:photo", args=[self.object.number]) + keep(self.request)
 

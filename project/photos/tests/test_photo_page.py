@@ -363,6 +363,7 @@ def test_an_edit_keeps_a_hide_made_while_the_form_was_open(member):
     form = PhotoForm(
         QueryDict("year=1956&tags-TOTAL_FORMS=0&tags-INITIAL_FORMS=0"),
         instance=photo,
+        this_year=2026,
     )
     hidden_at = datetime(2026, 12, 1, tzinfo=timezone.utc)
     Photo.objects.filter(pk=photo.pk).update(hidden_at=hidden_at)
@@ -512,3 +513,13 @@ def test_an_empty_comment_is_refused_on_the_photo_page(member_client):
     assert response.status_code == 400
     assert "photos/photo.html" in [t.name for t in response.templates]
     assert not Comment.objects.exists()
+
+
+def test_a_year_after_the_one_the_form_is_given_is_refused():
+    form = PhotoForm(
+        QueryDict("year=1956&tags-TOTAL_FORMS=0&tags-INITIAL_FORMS=0"),
+        instance=PhotoFactory(),
+        this_year=1955,
+    )
+
+    assert form.errors["year"] == ["Metai turi būti tarp 1839 ir 1955."]

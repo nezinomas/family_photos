@@ -10,7 +10,7 @@ import csv
 import hashlib
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 
 from django.core.files.base import ContentFile
@@ -102,8 +102,9 @@ class ImportReport:
         ]
 
 
-def parse_year(text: str) -> tuple[int | None, str, str]:
-    """(year, precision, note) from the manifest's free-text year column.
+def parse_year(text: str, this_year: int) -> tuple[int | None, str, str]:
+    """(year, precision, note) from the manifest's free-text year column; no
+    year after this_year is one.
 
     The year stays None when the text is empty or not understood; text not
     understood is kept as a note so nothing typed at the scanner is lost.
@@ -121,7 +122,7 @@ def parse_year(text: str) -> tuple[int | None, str, str]:
     ]
     for pattern, precision in forms:
         if (match := pattern.match(text)) and (
-            FIRST_PHOTO_YEAR <= int(match.group(1)) <= date.today().year
+            FIRST_PHOTO_YEAR <= int(match.group(1)) <= this_year
         ):
             return int(match.group(1)), precision, ""
 
@@ -131,6 +132,8 @@ def parse_year(text: str) -> tuple[int | None, str, str]:
 @dataclass
 class ArchiveImport:
     root: Path
+    # the moment the import started: every row reads the clock here
+    now: datetime
     report: ImportReport = field(default_factory=ImportReport)
     # photos whose front this import brought in, new or replaced
     new_fronts: set[int] = field(default_factory=set)
@@ -139,7 +142,7 @@ class ArchiveImport:
 
     @classmethod
     def run(cls, root: Path) -> ImportReport:
-        importer = cls(Path(root).resolve())
+        importer = cls(Path(root).resolve(), timezone.now())
         importer._run()
         return importer.report
 
@@ -251,7 +254,8 @@ class ArchiveImport:
         if not sides:
             raise RowError(_("neither front nor back"))
 
-        year, precision, year_note = parse_year(row.get("year", ""))
+        this_year = timezone.localtime(self.now).year
+        year, precision, year_note = parse_year(row.get("year", ""), this_year)
         notes = "\n".join(t for t in [row.get("notes", "").strip(), year_note] if t)
         cover = sides.get("front") or sides["back"]
 
@@ -288,7 +292,7 @@ class ArchiveImport:
             return
         photo.status = status
 
-        stamp = timezone.now().strftime("%Y%m%dT%H%M%S")
+        stamp = self.now.strftime("%Y%m%dT%H%M%S")
         for side in changed:
             self._keep_previous(photo, side, stamp)
         old = {side: getattr(photo, side).name for side in changed}
@@ -405,12 +409,11 @@ class ArchiveImport:
         except ValueError as e:
             raise RowError(error) from e
 
-    @staticmethod
-    def _scanned_at(text: str) -> datetime:
+    def _scanned_at(self, text: str) -> datetime:
         try:
             moment = datetime.fromisoformat(text.strip())
         except ValueError:
-            return timezone.now()
+            return self.now
         if timezone.is_naive(moment):
             return timezone.make_aware(moment)
         return moment
