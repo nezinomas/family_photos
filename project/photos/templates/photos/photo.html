@@ -6,10 +6,10 @@
 
 {% block content %}
 <nav class="photo-nav" aria-label="{% translate 'Other photos' %}">
-  <a class="photo-nav__back" href="{% url 'photos:gallery' %}">{% translate "All photos" %}</a>
+  <a class="photo-nav__back" href="{% url 'photos:gallery' %}">← {% translate "All photos" %}</a>
   <span class="photo-nav__steps">
-    {% if previous %}<a class="photo-nav__link" rel="prev" href="{% url 'photos:photo' previous.number %}">{% translate "Previous photo" %}</a>{% endif %}
-    {% if next %}<a class="photo-nav__link" rel="next" href="{% url 'photos:photo' next.number %}">{% translate "Next photo" %}</a>{% endif %}
+    {% if previous %}<a class="button button--quiet button--small" rel="prev" href="{% url 'photos:photo' previous.number %}">{% translate "Previous photo" %}</a>{% endif %}
+    {% if next %}<a class="button button--quiet button--small" rel="next" href="{% url 'photos:photo' next.number %}">{% translate "Next photo" %}</a>{% endif %}
   </span>
 </nav>
 
@@ -17,17 +17,19 @@
   <figure class="flip" data-flip>
     {% if photo.flips %}
     <button class="flip__card" type="button" aria-pressed="false" aria-label="{% translate 'Turn the photo over' %}">
-      <img class="flip__face flip__face--front" src="{{ photo.front_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, front{% endblocktranslate %}">
-      <img class="flip__face flip__face--back" src="{{ photo.back_web.url }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, back{% endblocktranslate %}">
+      <img class="flip__face flip__face--front" src="{{ photo.front_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, front{% endblocktranslate %}">
+      <img class="flip__face flip__face--back" src="{{ photo.back_web.url }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, back{% endblocktranslate %}">
     </button>
     <figcaption class="flip__hint">{% translate "Click the photo to see its back." %}</figcaption>
     {% else %}
-    <img class="flip__still" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
+    <img class="flip__still" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
     <figcaption class="flip__hint">{% if photo.front_web %}{% translate "The back was not scanned." %}{% else %}{% translate "We have only the back." %}{% endif %}</figcaption>
     {% endif %}
   </figure>
 
   <div class="photo__details">
+    <h1 class="photo__title">{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}</h1>
+
     {% if photo.transcription %}
     <section class="transcription">
       <h2 class="section-title">{% translate "Writing on the back" %}</h2>
@@ -39,8 +41,8 @@
       <dt>{% translate "Year" %}</dt><dd class="facts__year">{{ photo.year_label }}</dd>
       <dt>{% translate "Place" %}</dt><dd>{% if photo.place %}<a href="{% url 'photos:gallery' %}?place={{ photo.place.pk }}">{{ photo.place.name }}</a>{% else %}{% translate "Unknown" %}{% endif %}</dd>
       <dt>{% translate "People" %}</dt>
-      <dd>
-        {% for person in photo.people.all %}<a href="{% url 'photos:gallery' %}?person={{ person.pk }}">{{ person.name }}</a>{% if not forloop.last %}, {% endif %}
+      <dd class="facts__chips">
+        {% for person in photo.people.all %}<a class="chip" href="{% url 'photos:gallery' %}?person={{ person.pk }}">{{ person.name }}</a>
         {% empty %}{% translate "Unknown people" %}{% endfor %}
       </dd>
       <dt>{% translate "Number" %}</dt><dd>{{ photo.label }}</dd>

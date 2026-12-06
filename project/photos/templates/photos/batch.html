@@ -14,8 +14,8 @@
 
 {% if batch.front_preview or batch.back_preview %}
 <div class="previews">
-  {% if batch.front_preview %}<a href="{{ batch.front_preview.url }}"><img class="previews__image" src="{{ batch.front_preview.url }}" alt="{% translate 'Scan of the fronts' %}"></a>{% endif %}
-  {% if batch.back_preview %}<a href="{{ batch.back_preview.url }}"><img class="previews__image" src="{{ batch.back_preview.url }}" alt="{% translate 'Scan of the backs' %}"></a>{% endif %}
+  {% if batch.front_preview %}<a href="{{ batch.front_preview.url }}"><img class="previews__image" src="{{ batch.front_preview.url }}" decoding="async" alt="{% translate 'Scan of the fronts' %}"></a>{% endif %}
+  {% if batch.back_preview %}<a href="{{ batch.back_preview.url }}"><img class="previews__image" src="{{ batch.back_preview.url }}" decoding="async" alt="{% translate 'Scan of the backs' %}"></a>{% endif %}
 </div>
 {% endif %}
 
@@ -23,8 +23,8 @@
   {% for photo in photos %}
   <li class="review-card review-card--{% if photo.published %}shown{% else %}hidden{% endif %}" data-photo="{{ photo.number }}" data-state="{% if photo.published %}shown{% else %}hidden{% endif %}">
     <a class="review-card__sides" href="{% url 'photos:photo' photo.number %}">
-      {% if photo.front_thumb %}<img src="{{ photo.front_thumb.url }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, front{% endblocktranslate %}">{% endif %}
-      {% if photo.back_thumb %}<img src="{{ photo.back_thumb.url }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, back{% endblocktranslate %}">{% endif %}
+      {% if photo.front_thumb %}<img src="{{ photo.front_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" loading="lazy" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, front{% endblocktranslate %}">{% endif %}
+      {% if photo.back_thumb %}<img src="{{ photo.back_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" loading="lazy" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, back{% endblocktranslate %}">{% endif %}
     </a>
     <p class="review-card__meta">{{ photo.label }} · <span class="review-card__status">{{ photo.get_status_display }}</span></p>
     <form method="post" action="{% url 'photos:photo_toggle' photo.number %}">

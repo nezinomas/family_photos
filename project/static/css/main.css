@@ -14,3 +14,4 @@
 @import url("gallery/grid.css") layer(gallery);
 @import url("pages/photo.css") layer(pages);
 @import url("pages/review.css") layer(pages);
+@import url("pages/auth.css") layer(pages);

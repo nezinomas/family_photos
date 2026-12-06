@@ -1,17 +1,14 @@
-{% extends "base.html" %}
+{% extends "auth.html" %}
 {% load i18n %}
 
 {% block title %}{% translate "Invite" %} · {% translate "Family photos" %}{% endblock title %}
-{% block body_class %}page-narrow{% endblock body_class %}
 
-{% block content %}
-<section class="panel">
-  <h1 class="panel__title">{% translate "Welcome" %}</h1>
-  <p class="panel__lead">{% translate "Make your login to the family photo archive." %}</p>
-  <form method="post">
-    {% csrf_token %}
-    {% include "includes/form_fields.html" %}
-    <button class="button" type="submit">{% translate "Create and log in" %}</button>
-  </form>
-</section>
-{% endblock content %}
+{% block auth %}
+<h1 class="auth__title">{% translate "Welcome" %}</h1>
+<p class="auth__lead">{% translate "Make your login to the family photo archive." %}</p>
+<form class="auth__fields" method="post">
+  {% csrf_token %}
+  {% include "includes/form_fields.html" %}
+  <button class="button button--wide" type="submit">{% translate "Create and log in" %}</button>
+</form>
+{% endblock auth %}

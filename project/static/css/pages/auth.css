@@ -1,0 +1,104 @@
+/* Login and invite: a few prints on a pale table beside a narrow form. */
+.page-auth .site-main {
+  max-width: none;
+  padding: 0;
+}
+
+.auth {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 100vh;
+}
+
+.auth__art {
+  display: flex;
+  flex: 1 1 26rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 16rem;
+  position: relative;
+  padding: calc(var(--gap) * 3);
+  background: var(--stage);
+}
+
+.auth__print {
+  display: block;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 8px solid var(--paper);
+  background: radial-gradient(ellipse at 50% 40%, var(--print-light), var(--print-dark));
+  box-shadow: var(--shadow-print);
+}
+
+/* The three prints share one box so they keep their places at any width. */
+.auth__art::before {
+  content: "";
+  display: block;
+  width: 21rem;
+  height: 18.5rem;
+}
+
+.auth__print--1 {
+  width: 13.75rem;
+  height: 10.3rem;
+  transform: translate(calc(-50% - 3.5rem), calc(-50% - 3rem)) rotate(-6deg);
+}
+
+.auth__print--2 {
+  width: 11.25rem;
+  height: 14.4rem;
+  transform: translate(calc(-50% + 3.5rem), calc(-50% - 1.5rem)) rotate(4deg);
+}
+
+.auth__print--3 {
+  width: 12.5rem;
+  height: 8.75rem;
+  transform: translate(calc(-50% - 0.5rem), calc(-50% + 4.5rem)) rotate(-1deg);
+}
+
+.auth__form {
+  display: flex;
+  flex: 1 1 30rem;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(var(--gap) * 3) calc(var(--gap) * 2);
+
+  > * {
+    width: 100%;
+    max-width: 24rem;
+    margin-inline: auto;
+  }
+}
+
+.auth__brand {
+  margin-block: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.auth__title {
+  margin-block: 1.75rem 0;
+  font-size: 2.25rem;
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.auth__lead {
+  margin-block: 0.75rem 1.75rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* On a phone the form stands alone. */
+@media (max-width: 47.5rem) {
+  .auth__art {
+    display: none;
+  }
+
+  .auth__form {
+    padding: calc(var(--gap) * 2) var(--gap);
+  }
+}

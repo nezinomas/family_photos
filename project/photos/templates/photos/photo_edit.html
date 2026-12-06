@@ -6,7 +6,7 @@
 
 {% block content %}
 <div class="edit">
-  <img class="edit__preview" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
+  <img class="edit__preview" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
   <section class="panel">
     <h1 class="panel__title">{% translate "What do you know about this photo?" %}</h1>
     <form method="post">

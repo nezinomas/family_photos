@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block body_class %}page-auth{% endblock body_class %}
+
+{% block content %}
+<div class="auth">
+  <div class="auth__art" aria-hidden="true">
+    <span class="auth__print auth__print--1"></span>
+    <span class="auth__print auth__print--2"></span>
+    <span class="auth__print auth__print--3"></span>
+  </div>
+  <section class="auth__form">
+    <p class="auth__brand">{% translate "Family photos" %}</p>
+    {% block auth %}{% endblock auth %}
+  </section>
+</div>
+{% endblock content %}

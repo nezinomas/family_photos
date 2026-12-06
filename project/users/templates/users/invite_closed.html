@@ -1,13 +1,10 @@
-{% extends "base.html" %}
+{% extends "auth.html" %}
 {% load i18n %}
 
 {% block title %}{% translate "The invite is no longer valid" %} · {% translate "Family photos" %}{% endblock title %}
-{% block body_class %}page-narrow{% endblock body_class %}
 
-{% block content %}
-<section class="panel">
-  <h1 class="panel__title">{% translate "The invite is no longer valid" %}</h1>
-  <p class="panel__lead">{% translate "This link has been used already or has expired. Ask for a new invite." %}</p>
-  <a class="button" href="{% url 'users:login' %}">{% translate "Log in" %}</a>
-</section>
-{% endblock content %}
+{% block auth %}
+<h1 class="auth__title">{% translate "The invite is no longer valid" %}</h1>
+<p class="auth__lead">{% translate "This link has been used already or has expired. Ask for a new invite." %}</p>
+<a class="button button--wide" href="{% url 'users:login' %}">{% translate "Log in" %}</a>
+{% endblock auth %}

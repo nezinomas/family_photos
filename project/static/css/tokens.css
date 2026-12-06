@@ -42,6 +42,8 @@
   /* Print paper: the border round a front, and the card stock of a back. */
   --paper: #f6f1e6;
   --paper-back: #efe7d6;
+  --print-light: #d6c3a0;
+  --print-dark: #a88b66;
 
   --face: "Manrope", system-ui, sans-serif;
 
