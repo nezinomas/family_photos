@@ -9,8 +9,6 @@ from .revisions import RevisionRecord
 class TagRemoval:
     """A tag taken off its photo, recorded as a revision of the photo."""
 
-    tag: Tag
-
     @classmethod
     def run(cls, tag: Tag, author: User) -> None:
         with RevisionRecord.around(Photo.objects.filter(pk=tag.photo_id), author):
