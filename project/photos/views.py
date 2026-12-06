@@ -46,6 +46,7 @@ from .services.model_services import (
 )
 from .services.person_claim import ClaimRefusedError, PersonClaim
 from .services.person_merge import PersonMerge
+from .services.photo_details import PhotoDetails
 from .services.photo_merge import PhotoMerge
 from .services.publishing import BatchPublication, PhotoVisibility
 from .services.revisions import RevisionRestore
@@ -240,7 +241,8 @@ class PhotoEdit(UpdateView):
 
     def get_form(self, data=None, files=None, **kwargs):
         year = timezone.localdate().year
-        return super().get_form(data, files, this_year=year, **kwargs)
+        stored = PhotoDetails.of(self.object)
+        return super().get_form(data, files, this_year=year, stored=stored, **kwargs)
 
     def get_success_url(self):
         return reverse("photos:photo", args=[self.object.number]) + keep(self.request)
@@ -299,9 +301,9 @@ class PhotoMergeView(StaffOnlyMixin, GenericModelView):
     def get(self, request, number):
         self.object = self.get_object()
         like = lookalikes(self.object)
-        form = PhotoMergeForm(
-            photo=self.object, initial={"kept": next(iter(like), None)}
-        )
+        # the closest lookalike offered first
+        offered = {"kept": like[0]} if like else {}
+        form = PhotoMergeForm(photo=self.object, initial=offered)
         return self._render(form, like)
 
     def post(self, request, number):

@@ -39,8 +39,11 @@ def test_one_name_gives_its_row_made_when_missing():
     assert (place.name, Place.objects.one("Kaunas")) == ("Kaunas", place)
 
 
-def test_no_name_gives_no_place():
-    assert Place.objects.one("") is None
+def test_no_name_makes_no_place():
+    with pytest.raises(ValueError, match="a name is needed"):
+        Place.objects.one("")
+
+    assert not Place.objects.exists()
 
 
 def queries(action) -> int:

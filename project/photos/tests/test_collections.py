@@ -299,3 +299,14 @@ def test_the_edit_form_sends_the_collections_it_opened_with(member_client):
     ).content.decode()
 
     assert '<input type="hidden" name="collections_before" value="Vasara">' in content
+
+
+def test_a_collection_name_too_long_saves_nothing(member_client):
+    photo = PhotoFactory(number=12, year=1956)
+    too_long = "K" * (Collection._meta.get_field("name").max_length + 1)
+
+    response = edit_collections(member_client, 12, [too_long], year="1960")
+
+    photo.refresh_from_db()
+    assert (response.status_code, photo.year, collections_of(photo)) == (200, 1956, [])
+    assert "iš nedaugiau kaip 120 ženklų" in response.content.decode()

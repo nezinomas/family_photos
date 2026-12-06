@@ -19,6 +19,21 @@ class PhotoDetails:
     collections: list[str]
 
     @classmethod
+    def of(cls, photo: Photo) -> "PhotoDetails":
+        """A photo's details as stored, its people in the order they were tagged."""
+        return cls(
+            year=photo.year,
+            year_precision=photo.year_precision,
+            description=photo.description,
+            place=photo.place.name if photo.place_id else "",
+            tags=[
+                (tag.person.name, tag.position_note)
+                for tag in photo.tags.select_related("person")
+            ],
+            collections=[c.name for c in photo.collections.all()],
+        )
+
+    @classmethod
     def from_snapshot(cls, snapshot: dict) -> "PhotoDetails":
         return cls(
             year=snapshot["year"],
@@ -68,7 +83,8 @@ class PhotoDetailsSave:
         photo.year = details.year
         photo.year_precision = details.year_precision
         photo.description = details.description
-        photo.place = Place.objects.one(details.place)
+        # no name: the place is not known
+        photo.place = Place.objects.one(details.place) if details.place else None
         # only these: an administrator may hide the photo meanwhile
         photo.save(update_fields=Photo.DETAIL_FIELDS)
 

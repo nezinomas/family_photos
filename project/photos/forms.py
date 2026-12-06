@@ -92,48 +92,42 @@ class PhotoForm(forms.ModelForm):
 
     field_order = ["year", "year_precision", "place_name", "description"]
 
-    def __init__(self, *args, this_year: int, **kwargs):
+    def __init__(self, *args, this_year: int, stored: PhotoDetails, **kwargs):
+        """`stored`: the photo's details as saved, read by the view."""
         super().__init__(*args, **kwargs)
         # the clock is read by the view, where the request starts
         self.this_year = this_year
         # an older form or a cleared year sends none: an exact year
         self.fields["year_precision"].required = False
-        photo = self.instance
-        if photo.place_id:
-            self.initial["place_name"] = photo.place.name
+        self.initial["place_name"] = stored.place
         # the rows' starting values only for the page: a sent row compared with
         # values saved since would count as unchanged and be skipped
-        tags = list(photo.tags.select_related("person"))
-        self.tags_before = [tag.person.name for tag in tags]
+        self.tags_before = [name for name, _note in stored.tags]
         self.tags = TagRows(
             self.data or None,
             prefix=TAGS,
             initial=None
             if self.is_bound
-            else [
-                {"name": tag.person.name, "position_note": tag.position_note}
-                for tag in tags
-            ],
+            else [{"name": name, "position_note": note} for name, note in stored.tags],
         )
         # a form sent without the rows (opened before they existed) leaves the
         # photo's collections as they are
         sent = f"{COLLECTIONS}-TOTAL_FORMS" in self.data
-        self.collections_before = [c.name for c in photo.collections.all()]
+        self.collections_before = stored.collections
         self.collection_rows = CollectionRows(
             self.data if sent else None,
             prefix=COLLECTIONS,
             initial=None
             if self.is_bound
-            else [{"name": name} for name in self.collections_before],
+            else [{"name": name} for name in stored.collections],
         )
 
     def is_valid(self):
-        rows = self.collection_rows
-        return (
-            super().is_valid()
-            & self.tags.is_valid()
-            & (not rows.is_bound or rows.is_valid())
-        )
+        # every part checked, so each shows its own errors
+        parts = [super().is_valid(), self.tags.is_valid()]
+        if self.collection_rows.is_bound:
+            parts.append(self.collection_rows.is_valid())
+        return all(parts)
 
     def clean_year(self):
         year = self.cleaned_data["year"]
@@ -214,31 +208,23 @@ class PersonMergeForm(forms.Form):
 
 
 class PhotoMergeForm(forms.Form):
-    kept = forms.IntegerField(
+    kept = forms.ModelChoiceField(
+        Photo.objects.none(),
+        to_field_name="number",
         label=_("Merge into"),
-        min_value=1,
         help_text=_(
             "The number of the photo to keep. Tags, comments and history move "
             "there, and this photo is hidden."
         ),
+        widget=forms.NumberInput(attrs={"min": 1}),
+        error_messages={
+            "invalid_choice": _("Give the number of another photo members can see.")
+        },
     )
 
     def __init__(self, *args, photo, **kwargs):
         super().__init__(*args, **kwargs)
-        self.photo = photo
-
-    def clean_kept(self):
-        others = Photo.objects.not_hidden()
-        if self.photo.published:
-            # members' tags and comments must not move out of their sight
-            others = Photo.objects.shown()
-        others = others.exclude(pk=self.photo.pk)
-        kept = others.filter(number=self.cleaned_data["kept"]).first()
-        if kept is None:
-            raise forms.ValidationError(
-                _("Give the number of another photo members can see.")
-            )
-        return kept
+        self.fields["kept"].queryset = Photo.objects.kept_for(photo)
 
 
 class ArchiveUploadForm(forms.Form):
@@ -355,22 +341,26 @@ class UploadForm(forms.Form):
                 errors.append(f"{upload.name}: {e.messages[0]}")
         return sides
 
-    def clean_front(self):
-        upload = self.cleaned_data["front"]
-        return self._read(upload) if upload else None
+    def clean_front(self) -> dict[str, Derived]:
+        return self._chosen("front")
 
-    def clean_back(self):
-        upload = self.cleaned_data["back"]
-        return self._read(upload) if upload else None
+    def clean_back(self) -> dict[str, Derived]:
+        return self._chosen("back")
+
+    def _chosen(self, side: str) -> dict[str, Derived]:
+        """The side chosen one by one, read, by its name; none when no file was."""
+        upload = self.cleaned_data[side]
+        return {side: self._read(upload)} if upload else {}
 
     def clean(self):
         data = super().clean()
         if self.errors:
             return data
         photos = list(data["files"])
-        if data["front"]:
-            photos.append({side: data[side] for side in Photo.SIDES if data[side]})
-        elif data["back"]:
+        sides = data["front"] | data["back"]
+        if "front" in sides:
+            photos.append(sides)
+        elif sides:
             self.add_error("front", _("Choose the front too."))
         elif not photos:
             raise forms.ValidationError(_("Choose at least one photo."))

@@ -219,13 +219,32 @@ def test_the_merge_screen_offers_the_lookalike(staff_client, tmp_path):
     assert re.search(r'<input type="number" name="kept" value="1"', content)
 
 
-@pytest.mark.parametrize("kept", ["2", "99", ""])
+REFUSED = "Įrašykite kitos nuotraukos, kurią mato nariai, numerį."
+
+
+def refused(response) -> tuple[int, bool]:
+    return response.status_code, REFUSED in response.content.decode()
+
+
+@pytest.mark.parametrize("kept", ["2", "99", "abc"])
 def test_a_photo_merges_only_into_another_existing_photo(staff_client, kept):
     PhotoFactory(number=2)
 
     response = merge(staff_client, 2, kept=kept)
 
-    assert response.status_code == 400
+    assert refused(response) == (400, True)
+    assert Photo.objects.get().hidden_at is None
+
+
+def test_a_merge_needs_the_number_of_the_photo_kept(staff_client):
+    PhotoFactory(number=2)
+
+    response = merge(staff_client, 2, kept="")
+
+    assert (
+        response.status_code,
+        "Šis laukas yra privalomas" in response.content.decode(),
+    ) == (400, True)
     assert Photo.objects.get().hidden_at is None
 
 
@@ -233,7 +252,7 @@ def test_a_photo_does_not_merge_into_a_hidden_one(staff_client):
     PhotoFactory(number=1, hidden_at="2026-12-01T00:00Z")
     PhotoFactory(number=2)
 
-    assert merge(staff_client, 2, kept=1).status_code == 400
+    assert refused(merge(staff_client, 2, kept=1)) == (400, True)
 
 
 def test_a_member_gets_403_on_merge(member_client):
@@ -263,7 +282,7 @@ def test_a_shown_photo_does_not_merge_into_one_members_cannot_see(staff_client):
     PhotoFactory(number=1, published=False)
     PhotoFactory(number=2)
 
-    assert merge(staff_client, 2, kept=1).status_code == 400
+    assert refused(merge(staff_client, 2, kept=1)) == (400, True)
 
 
 def test_a_hidden_photo_is_not_merged_again(staff_client):

@@ -11,7 +11,7 @@ from django.urls import reverse
 from ...users.tests.factories import UserFactory
 from ..forms import PhotoForm
 from ..models import Collection, Comment, Person, Photo, Place, Tag
-from ..services.photo_details import PhotoDetailsSave
+from ..services.photo_details import PhotoDetails, PhotoDetailsSave
 from .factories import (
     CommentFactory,
     PersonFactory,
@@ -365,6 +365,7 @@ def test_an_edit_keeps_a_hide_made_while_the_form_was_open(member):
         QueryDict("year=1956&tags-TOTAL_FORMS=0&tags-INITIAL_FORMS=0"),
         instance=photo,
         this_year=2026,
+        stored=PhotoDetails.of(photo),
     )
     hidden_at = datetime(2026, 12, 1, tzinfo=timezone.utc)
     Photo.objects.filter(pk=photo.pk).update(hidden_at=hidden_at)
@@ -517,10 +518,12 @@ def test_an_empty_comment_is_refused_on_the_photo_page(member_client):
 
 
 def test_a_year_after_the_one_the_form_is_given_is_refused():
+    photo = PhotoFactory()
     form = PhotoForm(
         QueryDict("year=1956&tags-TOTAL_FORMS=0&tags-INITIAL_FORMS=0"),
-        instance=PhotoFactory(),
+        instance=photo,
         this_year=1955,
+        stored=PhotoDetails.of(photo),
     )
 
     assert form.errors["year"] == ["Metai turi būti tarp 1839 ir 1955."]

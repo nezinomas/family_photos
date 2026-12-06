@@ -46,9 +46,10 @@ class NameQuerySet(models.QuerySet):
         return [rows.get(_key(name)) or self.get(_same(name)) for name in names]
 
     def one(self, name: str):
-        """The row for this name, made when missing; None for no name (an unknown
-        place)."""
-        return self.named([name])[0] if name else None
+        """The row for this name, made when missing."""
+        if not name:
+            raise ValueError("a name is needed")
+        return self.named([name])[0]
 
     def _found(self, names: list[str]) -> dict:
         same = Q()
@@ -170,6 +171,13 @@ class PhotoQuerySet(models.QuerySet):
     def shown(self):
         """Photos members see: published and not hidden."""
         return self.not_hidden().filter(published=True)
+
+    def kept_for(self, merged: "Photo"):
+        """The photos `merged` may be merged into: another one not hidden, and for
+        a published photo a published one, so members' tags and comments stay in
+        their sight."""
+        others = self.shown() if merged.published else self.not_hidden()
+        return others.exclude(pk=merged.pk)
 
     def visible_to(self, user):
         if user.is_staff:
