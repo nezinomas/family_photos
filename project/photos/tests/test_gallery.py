@@ -7,6 +7,8 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from .. import query
+from ..forms import GalleryFilterForm
 from ..models import Photo
 from .factories import CommentFactory, PersonFactory, PhotoFactory, PlaceFactory
 
@@ -523,3 +525,18 @@ def test_a_comment_keeps_the_order_for_the_next_photo(member_client):
     content = member_client.get("/nuotrauka/1/?tvarka=naujausios").content.decode()
 
     assert 'action="/nuotrauka/1/komentaras/?tvarka=naujausios"' in content
+
+
+def test_the_filter_form_reads_the_keys_its_page_sends():
+    sent = {query.DECADE, query.PERSON, query.PLACE, query.COLLECTION}
+    sent |= {query.SEARCH, query.WRITING}
+
+    assert set(GalleryFilterForm.base_fields) == sent
+
+
+def test_the_search_box_takes_a_place_name_whole(member_client):
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+
+    assert re.search(
+        r'<input type="search" name="paieska"[^>]* maxlength="160">', content
+    )

@@ -18,7 +18,7 @@
   const flip = dialog.querySelector("[data-viewer-flip]");
   const page = dialog.querySelector("[data-viewer-page]");
   const steps = dialog.querySelectorAll("[data-viewer-step]");
-  const SHOW = "rodyti";
+  const SHOW = dialog.dataset.keyViewer;
   const SWIPE = 60; // px across before a swipe counts
   const EXPIRED = "expired"; // the session ended while the page was open
 
@@ -69,8 +69,8 @@
     const url = new URL(location.href);
     url.searchParams.delete(SHOW);
     if (!document.getElementById(tile)) {
-      url.searchParams.delete("page");
-      url.searchParams.set("iki", Math.ceil((index + 1) / Number(dialog.dataset.pageSize)));
+      url.searchParams.delete(dialog.dataset.keyPage);
+      url.searchParams.set(dialog.dataset.keyLoaded, Math.ceil((index + 1) / Number(dialog.dataset.pageSize)));
     }
     return `${url.pathname}${url.search}#${tile}`;
   };
@@ -115,7 +115,7 @@
         .replace("%(n)s", at + 1)
         .replace("%(total)s", photos.length);
       const join = photo.page.includes("?") ? "&" : "?";
-      page.href = `${photo.page}${join}next=${encodeURIComponent(returnTo(photo))}`;
+      page.href = `${photo.page}${join}${dialog.dataset.keyNext}=${encodeURIComponent(returnTo(photo))}`;
       stage.classList.remove("viewer__stage--loading");
     };
     next.onload = () => settle(true);

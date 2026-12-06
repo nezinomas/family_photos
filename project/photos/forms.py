@@ -1,24 +1,25 @@
 import re
-import unicodedata
 
 from django import forms
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
-from .models import FIRST_PHOTO_YEAR, Collection, Comment, Person, Photo, Place, Tag
+from .models import (
+    FIRST_PHOTO_YEAR,
+    Collection,
+    Comment,
+    Person,
+    Photo,
+    Place,
+    Tag,
+    decade_of,
+    tidy_name,
+)
+from .query import UNDATED
 from .services.images import Derived
 from .services.photo_details import PhotoDetails, Seen
 from .services.photo_file import NotAPhotoError, read
 from .services.upload_pairing import FilePairing
-
-UNDATED = "be-datos"
-NEWEST = "naujausios"
-SEARCH_LENGTH = Place._meta.get_field("name").max_length
-
-
-def clean_name(text: str) -> str:
-    # composed letters, so a pasted "O" + accent is the same name as a typed "Ó"
-    return unicodedata.normalize("NFC", re.sub(r"\s+", " ", text).strip())
 
 
 class TagRowForm(forms.Form):
@@ -36,10 +37,10 @@ class TagRowForm(forms.Form):
     )
 
     def clean_name(self):
-        return clean_name(self.cleaned_data["name"])
+        return tidy_name(self.cleaned_data["name"])
 
     def clean_position_note(self):
-        return clean_name(self.cleaned_data["position_note"])
+        return tidy_name(self.cleaned_data["position_note"])
 
     def clean(self):
         data = super().clean()
@@ -67,7 +68,7 @@ class CollectionRowForm(forms.Form):
     )
 
     def clean_name(self):
-        return clean_name(self.cleaned_data["name"])
+        return tidy_name(self.cleaned_data["name"])
 
 
 # the same rows as the people's, so tag_rows.js adds and strikes them out too
@@ -152,7 +153,7 @@ class PhotoForm(forms.ModelForm):
             precision = Photo.YearPrecision.EXACT
         elif precision == Photo.YearPrecision.DECADE:
             # a decade is stored as its first year: 1965 → the 1960s
-            data["year"] = year // 10 * 10
+            data["year"] = decade_of(year)
             if data["year"] < FIRST_PHOTO_YEAR:
                 self.add_error(
                     "year_precision", _("The first photos were taken after 1839.")
@@ -161,7 +162,7 @@ class PhotoForm(forms.ModelForm):
         return data
 
     def clean_place_name(self):
-        return clean_name(self.cleaned_data["place_name"])
+        return tidy_name(self.cleaned_data["place_name"])
 
     def details(self) -> PhotoDetails:
         """What the member left in the form, for PhotoDetailsSave."""

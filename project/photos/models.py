@@ -1,3 +1,6 @@
+import re
+import unicodedata
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
@@ -7,6 +10,17 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from .numbers import label
+
+
+def tidy_name(text: str) -> str:
+    """A name as typed, its spaces collapsed and its letters composed, so a
+    pasted "O" + accent is the same name as a typed "Ó"."""
+    return unicodedata.normalize("NFC", re.sub(r"\s+", " ", text).strip())
+
+
+def decade_of(year: int) -> int:
+    """The first year of a year's decade: 1965 → 1960."""
+    return year // 10 * 10
 
 
 class NameQuerySet(models.QuerySet):
@@ -144,7 +158,7 @@ def year_label(year: int | None, precision: str) -> str:
     if precision == Photo.YearPrecision.ABOUT:
         return gettext("about %(year)s") % {"year": year}
     if precision == Photo.YearPrecision.DECADE:
-        return gettext("%(decade)ss") % {"decade": year // 10 * 10}
+        return gettext("%(decade)ss") % {"decade": decade_of(year)}
     return str(year)
 
 
@@ -304,7 +318,7 @@ class Photo(models.Model):
     def decade_label(self) -> str:
         if self.year is None:
             return gettext("Undated")
-        return str(self.year // 10 * 10)
+        return str(decade_of(self.year))
 
     @property
     def year_label(self) -> str:

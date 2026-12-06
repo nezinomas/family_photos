@@ -39,7 +39,7 @@
 
     <dl class="facts">
       <dt>{% translate "Year" %}</dt><dd class="facts__year">{{ photo.year_label }}</dd>
-      <dt>{% translate "Place" %}</dt><dd>{% if photo.place %}<a href="{% url 'photos:gallery' %}?place={{ photo.place.pk }}">{{ photo.place.name }}</a>{% else %}{% translate "Unknown" %}{% endif %}</dd>
+      <dt>{% translate "Place" %}</dt><dd>{% if photo.place %}<a href="{% url 'photos:gallery' %}?{{ keys.place }}={{ photo.place.pk }}">{{ photo.place.name }}</a>{% else %}{% translate "Unknown" %}{% endif %}</dd>
       <dt>{% translate "People" %}</dt>
       <dd class="facts__chips">
         {% for tag in photo.tags.all %}<span class="tag"><a class="chip" href="{% url 'photos:person' tag.person.pk %}">{{ tag.person.name }}</a>{% if tag.position_note %} <span class="tag__note">{{ tag.position_note }}</span>{% endif %}</span>
@@ -47,7 +47,7 @@
       </dd>
       {% with collections=photo.collections.all %}{% if collections %}
       <dt>{% translate "Collections" %}</dt>
-      <dd class="facts__chips">{% for collection in collections %}<a class="chip" href="{% url 'photos:gallery' %}?rinkinys={{ collection.pk }}">{{ collection.name }}</a>{% endfor %}</dd>
+      <dd class="facts__chips">{% for collection in collections %}<a class="chip" href="{% url 'photos:gallery' %}?{{ keys.collection }}={{ collection.pk }}">{{ collection.name }}</a>{% endfor %}</dd>
       {% endif %}{% endwith %}
       <dt>{% translate "Number" %}</dt><dd>{{ photo.label }}{% if photo.is_phone %} · {% translate "not a scan" %}{% endif %}</dd>
     </dl>

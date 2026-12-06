@@ -16,7 +16,6 @@ from vanilla import DeleteView, GenericModelView, GenericView, UpdateView
 
 from ..users.views import StaffOnlyMixin
 from .forms import (
-    NEWEST,
     ArchiveUploadForm,
     CommentForm,
     PersonMergeForm,
@@ -27,6 +26,7 @@ from .forms import (
 from .models import Batch, Comment, Person, Photo, Tag
 from .navigation import keep, keep_toward, return_to
 from .numbers import numbers_in
+from .query import NEWEST, ORDER, UPLOADED
 from .services.archive_import import ArchiveError
 from .services.archive_unpack import UploadError
 from .services.archive_upload import ArchiveUpload
@@ -90,10 +90,6 @@ class ViewerList(GenericView):
         return response
 
 
-# the photos just uploaded together, listed on the upload page to describe next
-UPLOADED = "ikelta"
-
-
 class Upload(GenericView):
     template_name = "photos/upload.html"
     form_class = UploadForm
@@ -152,7 +148,7 @@ class PhotoPage(GenericModelView):
         )
 
     def get_context_data(self, **kwargs):
-        newest = self.request.GET.get("tvarka") == NEWEST
+        newest = self.request.GET.get(ORDER) == NEWEST
         photos = PhotoModelService(self.request.user)
         previous, following = photos.neighbours(self.object, newest)
         return super().get_context_data(
