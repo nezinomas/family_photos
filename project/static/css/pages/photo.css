@@ -2,7 +2,7 @@
   display: flex;
   justify-content: space-between;
   margin-bottom: var(--gap);
-  font-family: var(--face-label);
+  font-family: var(--face);
 }
 
 .photo-nav__steps {
@@ -37,7 +37,7 @@
   display: block;
   width: auto;
   max-height: 78vh;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-print);
 }
 
 .flip__face {
@@ -51,7 +51,7 @@
   height: 100%;
   max-height: none;
   object-fit: contain;
-  background: var(--surface-dim);
+  background: var(--stage);
   transform: rotateY(180deg);
 }
 
@@ -61,7 +61,7 @@
 
 .flip__hint {
   margin-top: 0.75rem;
-  color: var(--ink-muted);
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
@@ -79,9 +79,9 @@
 .transcription {
   margin-bottom: calc(var(--gap) * 1.5);
   padding: var(--gap);
-  border-left: 3px solid var(--hair);
+  border-left: 3px solid var(--line-strong);
   background: var(--surface);
-  color: var(--ink-muted);
+  color: var(--muted);
 }
 
 .transcription p {
@@ -95,8 +95,8 @@
   margin: 0 0 var(--gap);
 
   dt {
-    color: var(--ink-muted);
-    font: 600 0.8rem/1.6 var(--face-label);
+    color: var(--muted);
+    font: 600 0.8rem/1.6 var(--face);
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -107,7 +107,7 @@
 }
 
 .photo__notes {
-  color: var(--ink-muted);
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
@@ -124,7 +124,7 @@
 
 .comment {
   padding: 0.75rem 0;
-  border-bottom: 1px solid var(--hair);
+  border-bottom: 1px solid var(--line-strong);
 
   p {
     margin: 0.25rem 0 0;
@@ -132,7 +132,7 @@
 }
 
 .comment__meta {
-  color: var(--ink-muted);
+  color: var(--muted);
   font-size: 0.85rem;
 }
 
@@ -142,7 +142,7 @@
 }
 
 .comments__empty {
-  color: var(--ink-muted);
+  color: var(--muted);
 }
 
 .edit {
@@ -157,5 +157,5 @@
 }
 
 .edit__preview {
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-print);
 }

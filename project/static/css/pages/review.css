@@ -8,7 +8,7 @@
 .previews__image {
   max-height: 14rem;
   width: auto;
-  border: 1px solid var(--hair);
+  border: 1px solid var(--line-strong);
 }
 
 .review-cards {
@@ -31,7 +31,7 @@
 }
 
 .review-card--hidden {
-  border-top-color: var(--ink-faint);
+  border-top-color: var(--muted);
 }
 
 .review-card__sides {

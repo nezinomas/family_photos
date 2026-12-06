@@ -2,7 +2,7 @@
    light table, timeline, magazine or mystery game) replaces this file. */
 .gallery-count {
   margin: 0 0 var(--gap);
-  color: var(--ink-muted);
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
@@ -35,19 +35,19 @@
 .gallery__image {
   display: block;
   width: 100%;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-print);
   transition: transform 0.15s;
 }
 
 .gallery__caption {
   display: block;
   margin-top: 0.35rem;
-  color: var(--ink-muted);
-  font: 0.85rem/1.2 var(--face-label);
+  color: var(--muted);
+  font: 0.85rem/1.2 var(--face);
 }
 
 .gallery__empty {
-  color: var(--ink-muted);
+  color: var(--muted);
 }
 
 .pager {
@@ -55,5 +55,5 @@
   gap: var(--gap);
   justify-content: center;
   margin-top: calc(var(--gap) * 2);
-  font-family: var(--face-label);
+  font-family: var(--face);
 }

@@ -2,19 +2,25 @@
   width: 100%;
   border-collapse: collapse;
   background: var(--surface);
+  font-size: 0.9rem;
 
   th,
   td {
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--hair);
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--line);
     text-align: left;
     vertical-align: middle;
   }
 
   th {
-    background: var(--surface-dim);
-    font: 600 0.8rem/1.2 var(--face-label);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    border-bottom-color: var(--line-strong);
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 500;
   }
+}
+
+/* A wide table scrolls in its own box on a phone instead of widening the page. */
+.table-scroll {
+  overflow-x: auto;
 }

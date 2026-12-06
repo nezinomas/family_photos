@@ -13,8 +13,8 @@
 .filters__label {
   display: block;
   margin-bottom: 0.25rem;
-  color: var(--ink-muted);
-  font: 600 0.8rem/1.2 var(--face-label);
+  color: var(--muted);
+  font: 600 0.8rem/1.2 var(--face);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }

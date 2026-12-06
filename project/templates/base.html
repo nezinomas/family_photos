@@ -12,19 +12,21 @@
   <body class="{% block body_class %}{% endblock body_class %}">
     {% if user.is_authenticated %}
     <header class="site-header">
-      <a class="site-header__name" href="{% url 'photos:gallery' %}">{% translate "Family photos" %}</a>
-      <nav class="site-nav">
-        <a class="site-nav__link" href="{% url 'photos:gallery' %}">{% translate "Photos" %}</a>
-        {% if user.is_staff %}
-        <a class="site-nav__link" href="{% url 'photos:review' %}">{% translate "Review" %}</a>
-        <a class="site-nav__link" href="{% url 'users:invites' %}">{% translate "Invites" %}</a>
-        {% endif %}
-        <form class="site-nav__logout" method="post" action="{% url 'users:logout' %}">
-          {% csrf_token %}
-          <span class="site-nav__user">{{ user.display_name }}</span>
-          <button class="button button--quiet" type="submit">{% translate "Log out" %}</button>
-        </form>
-      </nav>
+      <div class="site-header__inner">
+        <a class="site-header__name" href="{% url 'photos:gallery' %}">{% translate "Family photos" %}</a>
+        <nav class="site-nav">
+          <a class="site-nav__link" href="{% url 'photos:gallery' %}">{% translate "Photos" %}</a>
+          {% if user.is_staff %}
+          <a class="site-nav__link" href="{% url 'photos:review' %}">{% translate "Review" %}</a>
+          <a class="site-nav__link" href="{% url 'users:invites' %}">{% translate "Invites" %}</a>
+          {% endif %}
+          <form class="site-nav__logout" method="post" action="{% url 'users:logout' %}">
+            {% csrf_token %}
+            <span class="site-nav__user">{{ user.display_name }}</span>
+            <button class="button button--quiet button--small" type="submit">{% translate "Log out" %}</button>
+          </form>
+        </nav>
+      </div>
     </header>
     {% endif %}
 

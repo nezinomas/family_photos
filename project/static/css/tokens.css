@@ -21,29 +21,35 @@
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Every colour, face and size the skin reads. Templates and other partials use
-   only these custom properties, never a literal. */
+/* Every colour, face and size the skin reads (K1 "Šiaurės šviesa"). Templates and
+   other files use only these custom properties, never a literal. */
 :root {
-  /* Cool archive grey and graphite ink; one vermilion signal, used sparingly
-     (focus, the primary button, an error). */
-  --ink: #1b1e23;
-  --ink-muted: #5a606b;
-  --ink-faint: #8d939d;
-  --ground: #e9ebee;
+  /* Northern light: pale ground, white surfaces, blue-black ink, one blue accent. */
+  --bg: #f6f8fb;
   --surface: #ffffff;
-  --surface-dim: #d9dce1;
-  --hair: #c6cad1;
-  --signal: #c8442c;
-  --signal-ink: #ffffff;
-  --ok: #2f6b3d;
+  --stage: #eef2f8;
+  --ink: #142033;
+  --muted: #566175;
+  --line: #e1e6ee;
+  --line-strong: #d3dae5;
+  --accent: #2350d8;
+  --accent-soft: #e6ecfc;
+  --on-accent: #ffffff;
+  --danger: #b42318;
+  --ok: #1f7a4d;
   --warn: #8a5a00;
 
-  --face-text: "Manrope", system-ui, sans-serif;
-  --face-label: "Manrope", system-ui, sans-serif;
+  /* Print paper: the border round a front, and the card stock of a back. */
+  --paper: #f6f1e6;
+  --paper-back: #efe7d6;
 
-  --radius: 4px;
+  --face: "Manrope", system-ui, sans-serif;
+
+  --radius: 6px;
   --gap: 1rem;
-  --page-width: 72rem;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12);
+  --control: 2.75rem;
+  --page-width: 85rem;
+  --shadow-print: 0 1px 2px rgb(20 32 51 / 0.12), 0 6px 14px -8px rgb(20 32 51 / 0.3);
+  --shadow-lift: 0 10px 30px -10px rgb(20 32 51 / 0.35);
   --flip-time: 0.7s;
 }

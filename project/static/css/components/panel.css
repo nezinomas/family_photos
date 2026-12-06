@@ -1,17 +1,42 @@
+/* Panel, list and empty state: shared blocks for the pages later Stages add. */
 .panel {
   margin-bottom: calc(var(--gap) * 1.5);
   padding: calc(var(--gap) * 1.5);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
 .panel__title {
   margin: 0 0 0.5rem;
-  font: 600 1.35rem/1.2 var(--face-label);
+  font-size: 1.35rem;
+  font-weight: 300;
+  letter-spacing: -0.02em;
 }
 
 .panel__lead {
   margin: 0 0 var(--gap);
-  color: var(--ink-muted);
+  color: var(--muted);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem var(--gap);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.empty {
+  margin: 0;
+  padding: calc(var(--gap) * 2) 0;
+  color: var(--muted);
 }
