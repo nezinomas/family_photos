@@ -15,8 +15,8 @@ settings. MySQL/MariaDB in production, SQLite is fine locally.
   photo page (`/nuotrauka/<n>/`), the review pages (`/perziura/`, staff only), the
   archive import, and `/media/…`, which checks the login before any file is sent.
 
-Staff (`is_staff`) see unpublished photos, review batches and make invites. Django
-admin is at `/valdymas/` for clean-up (merging people, deleting comments).
+Staff (`is_staff`) see unpublished photos, review batches and make invites. There is
+no Django admin site; the first administrator is made with `createadmin`.
 
 ## Getting started
 
@@ -27,7 +27,7 @@ cp .conf___TEMPLATE .conf          # fill in [django] and [database]
 uv sync --all-extras
 git config core.hooksPath .githooks   # commit and push refuse family data; ruff on commit
 uv run python manage.py migrate
-uv run python manage.py createsuperuser
+uv run python manage.py createadmin <username>   # once, on an empty database
 cd sass && npm run css             # builds project/static/css/main.min.css
 ```
 
