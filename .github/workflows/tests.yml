@@ -42,7 +42,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libmariadb-dev pkg-config
       - uses: astral-sh/setup-uv@v10.4.2   # setup-uv has no floating v10 tag
       # uv takes Python from .python-version
-      - run: uv sync --locked --extra dev
+      - run: uv sync --locked   # the dev group comes by default
       # settings read .conf, which needs a [database]; testing.py replaces it with
       # MariaDB from DB_HOST, so this one is never opened
       - run: |

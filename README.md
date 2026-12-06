@@ -24,7 +24,7 @@ no Django admin site; the first administrator is made with `createadmin`.
 git clone https://github.com/nezinomas/family_photos.git
 cd family_photos
 cp .conf___TEMPLATE .conf          # fill in [django] and [database]
-uv sync --all-extras
+uv sync                            # a server: uv sync --no-dev --extra production
 git config core.hooksPath .githooks   # commit and push refuse family data; ruff on commit
 uv run python manage.py migrate
 uv run python manage.py createadmin <username>   # once, on an empty database

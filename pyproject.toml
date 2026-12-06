@@ -13,17 +13,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = [
-    "django-debug-toolbar>=4.4.6",
-    "django-extensions>=4.1",
-    "hypothesis>=6.170.29",
-    "pytest>=8.3.3",
-    "pytest-django>=4.9.0",
-    "pytest-factoryboy>=2.7.0",
-    "pytest-randomly>=3.16.0",
-    "pytest-xdist>=3.6.1",
-    "ruff>=0.13.0",
-]
 production = [
     "gunicorn>=23.0.0",
 ]
@@ -74,6 +63,16 @@ ignore = [
 ]
 
 [dependency-groups]
+# dev and test tools only: `uv sync --no-dev` (production) leaves them out
 dev = [
+    "django-debug-toolbar>=4.4.6",
+    "django-extensions>=4.1",
+    "hypothesis>=6.170.29",
+    "pytest>=8.3.3",
+    "pytest-django>=4.9.0",
+    "pytest-factoryboy>=2.7.0",
+    "pytest-randomly>=3.16.0",
+    "pytest-xdist>=3.6.1",
+    "ruff>=0.13.0",
     "playwright>=1.65.3",
 ]

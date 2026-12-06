@@ -114,10 +114,16 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+production = [
+    { name = "gunicorn" },
+]
+
+[package.dev-dependencies]
 dev = [
     { name = "django-debug-toolbar" },
     { name = "django-extensions" },
     { name = "hypothesis" },
+    { name = "playwright" },
     { name = "pytest" },
     { name = "pytest-django" },
     { name = "pytest-factoryboy" },
@@ -125,37 +131,31 @@ dev = [
     { name = "pytest-xdist" },
     { name = "ruff" },
 ]
-production = [
-    { name = "gunicorn" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "playwright" },
-]
 
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=6.0.7" },
-    { name = "django-debug-toolbar", marker = "extra == 'dev'", specifier = ">=4.4.6" },
-    { name = "django-extensions", marker = "extra == 'dev'", specifier = ">=4.1" },
     { name = "django-vanilla-views", specifier = ">=3.0.0" },
     { name = "gunicorn", marker = "extra == 'production'", specifier = ">=23.0.0" },
-    { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.170.29" },
     { name = "mysqlclient", specifier = ">=2.2.8" },
     { name = "pillow", specifier = ">=12.3.0" },
     { name = "pillow-heif", specifier = ">=1.9.0" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3.3" },
-    { name = "pytest-django", marker = "extra == 'dev'", specifier = ">=4.9.0" },
-    { name = "pytest-factoryboy", marker = "extra == 'dev'", specifier = ">=2.7.0" },
-    { name = "pytest-randomly", marker = "extra == 'dev'", specifier = ">=3.16.0" },
-    { name = "pytest-xdist", marker = "extra == 'dev'", specifier = ">=3.6.1" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.13.0" },
 ]
-provides-extras = ["dev", "production"]
+provides-extras = ["production"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "playwright", specifier = ">=1.65.3" }]
+dev = [
+    { name = "django-debug-toolbar", specifier = ">=4.4.6" },
+    { name = "django-extensions", specifier = ">=4.1" },
+    { name = "hypothesis", specifier = ">=6.170.29" },
+    { name = "playwright", specifier = ">=1.65.3" },
+    { name = "pytest", specifier = ">=8.3.3" },
+    { name = "pytest-django", specifier = ">=4.9.0" },
+    { name = "pytest-factoryboy", specifier = ">=2.7.0" },
+    { name = "pytest-randomly", specifier = ">=3.16.0" },
+    { name = "pytest-xdist", specifier = ">=3.6.1" },
+    { name = "ruff", specifier = ">=0.13.0" },
+]
 
 [[package]]
 name = "greenlet"
