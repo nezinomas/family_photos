@@ -99,6 +99,8 @@ TEMPLATES = [
 
 
 MIDDLEWARE = [
+    # first, so it marks the answers the others make too (redirects, 404)
+    "project.config.middleware.PrivateResponses",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

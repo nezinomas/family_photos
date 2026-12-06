@@ -84,6 +84,23 @@ def test_anonymous_gets_the_login_page(client, stored):
     assert get(client, "photos/0001/front_web.jpg").status_code == 302
 
 
+@pytest.mark.parametrize(
+    "who, path, status",
+    [
+        ("client", "photos/0001/front_web.jpg", 302),
+        ("member_client", "photos/0002/front_web.jpg", 404),
+    ],
+)
+def test_a_refusal_is_not_for_a_cdn_to_keep(request, stored, who, path, status):
+    # Cloudflare keeps a .jpg address's redirect 20 minutes and its 404 three when
+    # the answer says nothing, and would hand it to members in place of the image
+    PhotoFactory(number=1, front_web=stored("photos/0001/front_web.jpg"))
+
+    response = get(request.getfixturevalue(who), path)
+
+    assert (response.status_code, response["Cache-Control"]) == (status, "private")
+
+
 def test_production_hands_the_file_to_nginx(member_client, stored, settings):
     settings.MEDIA_ACCEL_PREFIX = "/protected-media/"
     PhotoFactory(number=1, front_web=stored("photos/0001/front_web.jpg"))
