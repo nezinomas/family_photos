@@ -1036,6 +1036,9 @@ msgstr "%(n)s iš %(total)s"
 msgid "Photo not available."
 msgstr "Nuotrauka nepasiekiama."
 
+msgid "The photos could not be loaded. Check the connection and try again."
+msgstr "Nuotraukų nepavyko įkelti. Patikrinkite ryšį ir bandykite dar kartą."
+
 msgid "Collection"
 msgstr "Rinkinys"
 

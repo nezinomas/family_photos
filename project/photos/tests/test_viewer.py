@@ -139,6 +139,18 @@ def test_a_tile_has_its_link_and_a_separate_viewer_button(member_client):
     assert 'src="/static/js/viewer.js"' in content
 
 
+def test_the_viewer_carries_its_alt_text_and_its_failure_in_lithuanian(member_client):
+    PhotoFactory(number=3)
+
+    content = member_client.get(reverse("photos:gallery")).text
+
+    assert 'data-alt="Nuotrauka %(label)s"' in content
+    assert (
+        'data-failed="Nuotraukų nepavyko įkelti. Patikrinkite ryšį ir bandykite dar kartą."'
+        in content
+    )
+
+
 def test_the_photo_page_has_a_viewer_button(member_client):
     PhotoFactory(number=3)
 
