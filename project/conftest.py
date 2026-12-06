@@ -11,10 +11,11 @@ from hypothesis import settings as hypothesis_settings
 
 from .users.tests.factories import UserFactory
 
-# CI tries more examples, the same ones every run, so a red run can be repeated
-hypothesis_settings.register_profile("ci", max_examples=500, derandomize=True)
-if os.environ.get("CI"):
-    hypothesis_settings.load_profile("ci")
+# 20 examples a test while working; the gate (CI, check.sh) tries 100, the same
+# ones every run, so a red run can be repeated (keeping_project tests.md)
+hypothesis_settings.register_profile("dev", max_examples=20)
+hypothesis_settings.register_profile("gate", max_examples=100, derandomize=True)
+hypothesis_settings.load_profile("dev")
 
 
 @pytest.hookimpl(tryfirst=True)

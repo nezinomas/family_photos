@@ -37,7 +37,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2   # setup-uv has no floating v10 tag
       # uv takes Python from .python-version
       - run: uv sync --locked --extra dev
-      # settings read .conf; the tests take the database from DB_HOST
+      # settings read .conf, which needs a [database]; testing.py replaces it with
+      # MariaDB from DB_HOST, so this one is never opened
       - run: |
           cat > .conf <<'EOF'
           [django]
@@ -53,5 +54,5 @@ jobs:
           EOF
       - run: uv run ruff check project .claude
       - run: uv run ruff format --check project .claude
-      - run: uv run pytest -n auto
+      - run: uv run pytest -n auto --hypothesis-profile=gate
       - run: uv run pytest .claude/hooks -q -p no:django -o addopts=""
