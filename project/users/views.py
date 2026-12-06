@@ -15,6 +15,7 @@ from vanilla import GenericModelView, GenericView
 
 from .forms import DigestForm, InviteForm, ProfileForm, SignupForm
 from .models import Invite, LoginLink, User
+from .services.digest_choice import DigestChoice
 from .services.invites import (
     InviteAcceptance,
     InviteClosedError,
@@ -108,20 +109,12 @@ class Profile(GenericView):
 class DigestOptIn(GenericView):
     # no password: the news goes only to the address the profile already holds
     def post(self, request):
-        user = request.user
-        was_in = user.wants_digest
-        form = DigestForm(data=request.POST, instance=user)
-        form.is_valid()  # a checkbox is always valid; this sets user.wants_digest
-        fields = ["wants_digest"]
-        if not user.email:
+        if not request.user.email:
             # nowhere to send it; the page offers no checkbox without an address
             return redirect("users:profile")
-        if user.wants_digest and not was_in:
-            # the first letter carries what is new from here, not since signing up
-            user.digest_sent_at = timezone.now()
-            fields.append("digest_sent_at")
-        # only what changed: a digest run may have just moved digest_sent_at
-        user.save(update_fields=fields)
+        form = DigestForm(data=request.POST)
+        form.is_valid()  # a checkbox is always valid
+        DigestChoice.run(request.user, form.cleaned_data["wants_digest"])
         messages.success(request, _("Saved."))
         return redirect("users:profile")
 
