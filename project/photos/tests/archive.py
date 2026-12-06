@@ -75,7 +75,8 @@ def build(root: Path, rows: list[dict], images: bool = True) -> Path:
                     image(root / r[side])
                     enhanced(root, r[side])
         for batch in {r["batch"] for r in rows}:
-            image(root / "raw" / f"batch_{int(batch):04d}" / "front_preview.jpg")
+            for side in ("front", "back"):
+                image(root / "raw" / f"batch_{int(batch):04d}" / f"{side}_preview.jpg")
 
     return root
 

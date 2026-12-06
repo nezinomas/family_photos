@@ -1,9 +1,12 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.fields.files import FieldFile
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+
+from .numbers import label
 
 
 class NameQuerySet(models.QuerySet):
@@ -123,7 +126,11 @@ class Batch(models.Model):
     def __str__(self):
         if self.is_uploads:
             return gettext("Members' uploads")
-        return f"{self.number:04d}"
+        return self.label
+
+    @property
+    def label(self) -> str:
+        return label(self.number)
 
     @property
     def is_uploads(self) -> bool:
@@ -236,12 +243,41 @@ class Photo(models.Model):
 
     @property
     def label(self) -> str:
-        return f"{self.number:04d}"
+        return label(self.number)
 
     @property
     def folder(self) -> str:
         """Where its files are stored."""
         return f"photos/{self.label}"
+
+    def original(self, side: str) -> FieldFile:
+        """The stored original of one side."""
+        match side:
+            case "front":
+                return self.front
+            case "back":
+                return self.back
+        raise ValueError(side)
+
+    def set_side(self, side: str, original: str, web: str, thumb: str) -> None:
+        """Point one side at its stored files."""
+        match side:
+            case "front":
+                self.front, self.front_web, self.front_thumb = original, web, thumb
+            case "back":
+                self.back, self.back_web, self.back_thumb = original, web, thumb
+            case _:
+                raise ValueError(side)
+
+    @staticmethod
+    def side_fields(side: str) -> list[str]:
+        """The columns set_side writes, for save(update_fields=…)."""
+        match side:
+            case "front":
+                return ["front", "front_web", "front_thumb"]
+            case "back":
+                return ["back", "back_web", "back_thumb"]
+        raise ValueError(side)
 
     @property
     def cover_thumb(self):

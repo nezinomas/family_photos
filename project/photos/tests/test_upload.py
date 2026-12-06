@@ -58,7 +58,7 @@ def upload(client, front: bytes, name="IMG_0001.jpg", back: bytes = b"", **field
 
 
 def stored(photo: Photo, side="front") -> bytes:
-    with getattr(photo, side).open("rb") as f:
+    with photo.original(side).open("rb") as f:
         return f.read()
 
 

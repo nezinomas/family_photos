@@ -109,6 +109,7 @@ def test_extract_keeps_enhanced_and_skips_the_untouched_and_full_scans(tmp_path)
         "enhanced/0001_back.jpg",
         "enhanced/0001_front.jpg",
         "manifest.csv",
+        "raw/batch_0001/back_preview.jpg",
         "raw/batch_0001/front_preview.jpg",
     ]
 

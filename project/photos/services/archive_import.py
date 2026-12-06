@@ -284,7 +284,7 @@ class ArchiveImport:
         changed = {}
         for side, relative in paths.items():
             data = self._inside(relative).read_bytes()
-            if not self._same(getattr(photo, side).name, data):
+            if not self._same(photo.original(side).name, data):
                 changed[side] = self._derived(relative, data)
         if not changed and status == photo.status:
             self.report.skipped.append(photo.number)
@@ -294,7 +294,7 @@ class ArchiveImport:
         stamp = self.now.strftime("%Y%m%dT%H%M%S")
         for side in changed:
             self._keep_previous(photo, side, stamp)
-        old = {side: getattr(photo, side).name for side in changed}
+        old = {side: photo.original(side).name for side in changed}
         for side, derived in changed.items():
             self._attach(photo, side, derived)
         # the side the gallery shows: the front, or the back of a back-only photo
@@ -303,11 +303,7 @@ class ArchiveImport:
             photo.web_width, photo.web_height = changed[cover].web_size
         photo.save(
             update_fields=[
-                *[
-                    f"{side}{part}"
-                    for side in changed
-                    for part in ("", "_web", "_thumb")
-                ],
+                *[name for side in changed for name in Photo.side_fields(side)],
                 "web_width",
                 "web_height",
                 "front_hash",
@@ -317,7 +313,7 @@ class ArchiveImport:
         # An original whose suffix changed is left under its old name until
         # the row points at the new one.
         for side, name in old.items():
-            if name and name != getattr(photo, side).name:
+            if name and name != photo.original(side).name:
                 default_storage.delete(name)
         self.report.updated.append(photo.number)
 
@@ -336,7 +332,7 @@ class ArchiveImport:
     @staticmethod
     def _keep_previous(photo: Photo, side: str, stamp: str) -> None:
         """Copy the old original to previous/; it stays in place until replaced."""
-        old = getattr(photo, side).name
+        old = photo.original(side).name
         if not old or not default_storage.exists(old):
             return
         name = f"{photo.folder}/previous/{stamp}-{side}{PurePosixPath(old).suffix}"
@@ -390,15 +386,18 @@ class ArchiveImport:
         return batch
 
     def _attach_previews(self, batch: Batch) -> None:
-        folder = self.root / "raw" / f"batch_{batch.number:04d}"
-        for side in Photo.SIDES:
-            preview = folder / f"{side}_preview.jpg"
-            if not preview.is_file():
-                continue
-            name = f"batches/{batch.number:04d}/{side}_preview.jpg"
-            saved = default_storage.save(name, ContentFile(preview.read_bytes()))
-            setattr(batch, f"{side}_preview", saved)
+        batch.front_preview = self._preview(batch, "front")
+        batch.back_preview = self._preview(batch, "back")
         batch.save()
+
+    def _preview(self, batch: Batch, side: str) -> str:
+        """The scanner's preview of a batch's side, stored; "" when it made none."""
+        name = f"{side}_preview.jpg"
+        preview = self.root / "raw" / f"batch_{batch.label}" / name
+        if not preview.is_file():
+            return ""
+        stored = f"batches/{batch.label}/{name}"
+        return default_storage.save(stored, ContentFile(preview.read_bytes()))
 
     @staticmethod
     def _int(text: str, error: str) -> int:

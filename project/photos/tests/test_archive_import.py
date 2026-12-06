@@ -33,7 +33,10 @@ def test_a_batch_imports_its_photos_unpublished(tmp_path):
     batch = Batch.objects.get()
     assert report.created == [1, 2]
     assert (batch.number, batch.with_backs) == (1, True)
-    assert batch.front_preview.name == "batches/0001/front_preview.jpg"
+    assert (batch.front_preview.name, batch.back_preview.name) == (
+        "batches/0001/front_preview.jpg",
+        "batches/0001/back_preview.jpg",
+    )
     assert list(Photo.objects.values_list("number", "published")) == [
         (1, False),
         (2, False),

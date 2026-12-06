@@ -14,3 +14,8 @@ def numbers_in(text: str, most: int) -> list[int]:
     is no number is left out."""
     parts = text.split(",")[:most]
     return [int(n) for n in parts if is_number(n) and len(n) <= NUMBER_DIGITS]
+
+
+def label(number: int) -> str:
+    """A photo's or a batch's number as the archive writes it: 0042."""
+    return f"{number:04d}"
