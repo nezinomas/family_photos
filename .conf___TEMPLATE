@@ -10,7 +10,6 @@ NAME = "database name"
 USER = "user"
 PASSWORD = "password"
 ENGINE = "django.db.backends.mysql"
-DEFAULT-CHARACTER-SET = "utf8mb4"
 CONN_MAX_AGE = 600
 
 # optional in development (mail goes to the console); production needs both
