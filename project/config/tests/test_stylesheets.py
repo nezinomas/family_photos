@@ -66,3 +66,14 @@ def test_every_form_control_takes_the_page_face_and_ink():
 
     assert rule, "base.css has no rule for every form control"
     assert re.findall(r"(color|font): inherit;", rule.group(1)) == ["color", "font"]
+
+
+def test_the_screen_reader_only_class_is_a_base_rule():
+    """Every page uses it, not only those with prints."""
+    found = [
+        path.relative_to(CSS).as_posix()
+        for path in sorted(CSS.rglob("*.css"))
+        if re.search(r"^\.visually-hidden \{", path.read_text(encoding="utf-8"), re.M)
+    ]
+
+    assert found == ["base.css"]
