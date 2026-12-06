@@ -336,6 +336,16 @@ def test_photo_0000_is_a_lookalike_like_any_other():
     assert Lookalikes.run(photo) == [0]
 
 
+def test_asking_the_index_leaves_it_as_it_was():
+    index = FrontIndex([(1, "0" * 16)])
+    before = dict(index.buckets)
+
+    index.like("f" * 16, 2)
+    index.remove(3)
+
+    assert index.buckets == before
+
+
 def test_a_photo_without_a_front_hash_looks_like_nothing():
     assert closest(9, "", [(1, "0" * 16)]) == []
 

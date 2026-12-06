@@ -77,7 +77,9 @@ class FrontIndex:
         if not front_hash:
             return []
         value = int(front_hash, 16)
-        candidates = set().union(*(self.buckets[key] for key in self._keys(value)))
+        candidates = set().union(
+            *(self.buckets.get(key, ()) for key in self._keys(value))
+        )
         candidates.discard(number)
         near = [
             (gap, other)
