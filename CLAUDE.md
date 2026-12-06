@@ -11,7 +11,6 @@ HTML in Python, query count does not grow with the data.
 ```
 bash .claude/scripts/check.sh      # ruff, suite, hook tests, family-data check
 uv run pytest -n auto
-cd sass && npm run css
 ```
 
 ## Rules here
@@ -24,6 +23,8 @@ cd sass && npm run css
 - Every media file goes through `photos:media`, which checks login and publishing.
   Never serve `MEDIA_ROOT` directly.
 - Photos imported from the scanner start unpublished; only staff publish.
-- Styling: colours and faces only in `sass/sass/_tokens.scss`; the gallery's look
-  lives in `sass/sass/gallery/` so a design direction can replace it alone.
+- Styling: plain CSS in `project/static/css/` (custom properties, native nesting,
+  cascade layers; no Sass, npm or build step). Colours, faces and sizes only in
+  `tokens.css`; the gallery's look lives in `gallery/` so a direction can replace it
+  alone. No mono font anywhere.
 - Commit only when asked; no `Co-Authored-By` or other attribution lines.

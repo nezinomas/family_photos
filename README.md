@@ -4,7 +4,7 @@ A private, invite-only archive of scanned family photos. Relatives log in, flip 
 photo over to see its scanned back, and add the year, people, place and the
 transcribed writing. UI in Lithuanian (English msgids, `project/locale/lt`).
 
-Stack mirrors `keeping`: Python 3.13, Django 6, `uv`, pytest, ruff, SASS, `.conf`
+Stack mirrors `keeping`: Python 3.13, Django 6, `uv`, pytest, ruff, plain CSS, `.conf`
 settings. MySQL/MariaDB in production, SQLite is fine locally.
 
 ## Apps
@@ -28,7 +28,6 @@ uv sync --all-extras
 git config core.hooksPath .githooks   # commit and push refuse family data; ruff on commit
 uv run python manage.py migrate
 uv run python manage.py createadmin <username>   # once, on an empty database
-cd sass && npm run css             # builds project/static/css/main.min.css
 ```
 
 Tests and lint: `bash .claude/scripts/check.sh` (ruff, the suite, the hook tests and
@@ -82,8 +81,10 @@ Do not add a `location /media/` block. Back up both the database and `MEDIA_ROOT
 
 ## Styling
 
-`sass/sass/_tokens.scss` holds every colour, face and size; `gallery/_grid.scss`
-is a placeholder gallery that the chosen design direction replaces.
+Plain CSS, no build step: `project/static/css/main.css` imports each file into a
+cascade layer (`tokens, base, components, gallery, pages`). `tokens.css` holds
+every colour, face and size; `gallery/` is the gallery's own look. Manrope is
+self-hosted under `project/static/fonts/` (the CSP allows fonts from the site only).
 
 ## Privacy
 
