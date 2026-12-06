@@ -30,7 +30,11 @@
   }
 }
 
-.review-card--hidden {
+.review-card[data-state="waiting"] {
+  border-top-style: dashed;
+}
+
+.review-card[data-state="hidden"] {
   border-top-color: var(--muted);
 }
 

@@ -1,4 +1,5 @@
 import re
+from datetime import datetime, timezone
 
 import pytest
 from django.urls import reverse
@@ -63,6 +64,18 @@ def test_an_unpublished_photo_is_hidden_from_members(member_client):
     response = member_client.get(reverse("photos:photo", args=[12]))
 
     assert response.status_code == 404
+
+
+def test_a_hidden_photo_is_skipped_by_members_and_seen_by_staff(member_client, staff):
+    for number in (3, 12):
+        PhotoFactory(number=number)
+    PhotoFactory(number=8, hidden_at=datetime(2026, 12, 1, tzinfo=timezone.utc))
+
+    content = page(member_client, 12)
+    member_client.force_login(staff)
+
+    assert re.search(r'rel="prev" href="/nuotrauka/3/"', content)
+    assert member_client.get(reverse("photos:photo", args=[8])).status_code == 200
 
 
 def test_neighbours_link_to_the_previous_and_next_photo(member_client):

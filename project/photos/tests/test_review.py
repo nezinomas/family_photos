@@ -1,9 +1,14 @@
+import importlib
 import io
 import re
 import zipfile
+from datetime import datetime, timezone
 
 import pytest
+from django.apps import apps as django_apps
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from ..models import Photo
@@ -120,14 +125,17 @@ def test_publishing_a_batch_shows_all_its_photos(staff_client):
     ]
 
 
-@pytest.mark.parametrize("before, after", [(True, False), (False, True)])
-def test_one_photo_can_be_shown_or_hidden(staff_client, before, after):
-    photo = PhotoFactory(number=1, published=before)
+SHOWN_AT = datetime(2026, 12, 1, tzinfo=timezone.utc)
+
+
+@pytest.mark.parametrize("hidden_at, hidden", [(None, True), (SHOWN_AT, False)])
+def test_one_photo_can_be_hidden_or_shown_again(staff_client, hidden_at, hidden):
+    photo = PhotoFactory(number=1, hidden_at=hidden_at)
 
     response = staff_client.post(reverse("photos:photo_toggle", args=[1]))
 
     photo.refresh_from_db()
-    assert photo.published == after
+    assert (photo.hidden_at is not None, photo.published) == (hidden, True)
     assert response.url == reverse("photos:batch", args=[photo.batch.number])
 
 
@@ -135,12 +143,105 @@ def test_batch_page_shows_each_photo_and_its_state(staff_client):
     batch = BatchFactory(number=4)
     PhotoFactory(number=1, batch=batch, status=Photo.Status.BACK_MISSING)
     PhotoFactory(number=2, batch=batch, published=False)
+    PhotoFactory(number=3, batch=batch, hidden_at=SHOWN_AT)
 
     content = staff_client.get(reverse("photos:batch", args=[4])).content.decode()
 
     cards = re.findall(
-        r'data-photo="(\d+)" data-state="(\w+)".*?class="review-card__status">([^<]+)<',
+        r'data-photo="(\d+)" data-state="(\w+)".*?'
+        r'class="review-card__status">([^<]+)<.*?<button[^>]*>([^<]+)<',
         content,
         re.S,
     )
-    assert cards == [("1", "shown", "Trūksta nugarėlės"), ("2", "hidden", "Gerai")]
+    assert cards == [
+        ("1", "shown", "Trūksta nugarėlės", "Slėpti"),
+        ("2", "waiting", "Gerai", "Slėpti"),
+        ("3", "hidden", "Gerai", "Rodyti"),
+    ]
+
+
+def test_a_photo_hidden_before_publishing_stays_hidden(staff_client, member):
+    PhotoFactory(number=1, batch=BatchFactory(number=4), published=False)
+    staff_client.post(reverse("photos:photo_toggle", args=[1]))
+
+    staff_client.post(reverse("photos:batch_publish", args=[4]))
+
+    staff_client.force_login(member)
+    assert staff_client.get(reverse("photos:photo", args=[1])).status_code == 404
+
+
+def test_publishing_records_when_each_photo_is_first_shown(staff_client):
+    batch = BatchFactory(number=4)
+    PhotoFactory(number=1, batch=batch, published=False)
+    PhotoFactory(number=2, batch=batch, shown_at=SHOWN_AT)
+    PhotoFactory(number=3, batch=batch, published=False, hidden_at=SHOWN_AT)
+
+    staff_client.post(reverse("photos:batch_publish", args=[4]))
+    first = dict(Photo.objects.values_list("number", "shown_at"))
+    staff_client.post(reverse("photos:batch_publish", args=[4]))
+
+    assert dict(Photo.objects.values_list("number", "shown_at")) == first
+    assert first[1] not in (None, SHOWN_AT)
+    assert (first[2], first[3]) == (SHOWN_AT, None)
+
+
+def test_showing_a_hidden_published_photo_records_when_first_shown(staff_client):
+    photo = PhotoFactory(number=1, hidden_at=SHOWN_AT)
+
+    staff_client.post(reverse("photos:photo_toggle", args=[1]))
+
+    photo.refresh_from_db()
+    assert photo.shown_at is not None
+
+
+def test_showing_a_hidden_unpublished_photo_does_not_show_it(staff_client):
+    photo = PhotoFactory(number=1, published=False, hidden_at=SHOWN_AT)
+
+    staff_client.post(reverse("photos:photo_toggle", args=[1]))
+
+    photo.refresh_from_db()
+    assert (photo.hidden_at, photo.shown_at) == (None, None)
+
+
+def test_review_counts_hidden_photos_as_not_shown(staff_client):
+    PhotoFactory(number=1, batch=BatchFactory(number=1))
+    PhotoFactory(number=2, batch=BatchFactory(number=1), hidden_at=SHOWN_AT)
+
+    content = staff_client.get(reverse("photos:review")).content.decode()
+
+    assert re.search(r'class="review__hidden">(\d+)<', content)[1] == "1"
+
+
+def test_the_migration_keeps_photos_withdrawn_from_a_published_batch_hidden():
+    migration = importlib.import_module(
+        "project.photos.migrations.0003_hidden_at_shown_at"
+    )
+    shown = BatchFactory(number=1)
+    PhotoFactory(number=1, batch=shown)
+    PhotoFactory(number=2, batch=shown, published=False)
+    PhotoFactory(number=3, batch=BatchFactory(number=2), published=False)
+
+    migration.split_hidden_from_published(django_apps, None)
+
+    rows = {
+        number: (published, hidden_at is not None, shown_at == shown.imported_at)
+        for number, published, hidden_at, shown_at in Photo.objects.values_list(
+            "number", "published", "hidden_at", "shown_at"
+        )
+    }
+    assert rows == {
+        1: (True, False, True),
+        2: (True, True, False),
+        3: (False, False, False),
+    }
+
+
+def test_batch_page_queries_do_not_grow_with_photos(staff_client):
+    def count(photos: int) -> int:
+        for _ in range(photos):
+            PhotoFactory(batch=BatchFactory(number=4), hidden_at=SHOWN_AT)
+        with CaptureQueriesContext(connection) as queries:
+            staff_client.get(reverse("photos:batch", args=[4]))
+        return len(queries)
+
+    assert count(2) == count(4)

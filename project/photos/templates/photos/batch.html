@@ -21,15 +21,15 @@
 
 <ul class="review-cards">
   {% for photo in photos %}
-  <li class="review-card review-card--{% if photo.published %}shown{% else %}hidden{% endif %}" data-photo="{{ photo.number }}" data-state="{% if photo.published %}shown{% else %}hidden{% endif %}">
+  <li class="review-card" data-photo="{{ photo.number }}" data-state="{% if photo.hidden_at %}hidden{% elif photo.published %}shown{% else %}waiting{% endif %}">
     <a class="review-card__sides" href="{% url 'photos:photo' photo.number %}">
       {% if photo.front_thumb %}<img src="{{ photo.front_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" loading="lazy" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, front{% endblocktranslate %}">{% endif %}
       {% if photo.back_thumb %}<img src="{{ photo.back_thumb.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" loading="lazy" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, back{% endblocktranslate %}">{% endif %}
     </a>
-    <p class="review-card__meta">{{ photo.label }} · <span class="review-card__status">{{ photo.get_status_display }}</span></p>
+    <p class="review-card__meta">{{ photo.label }} · <span class="review-card__status">{{ photo.get_status_display }}</span>{% if photo.hidden_at %} · <strong>{% translate "Hidden" %}</strong>{% endif %}</p>
     <form method="post" action="{% url 'photos:photo_toggle' photo.number %}">
       {% csrf_token %}
-      <button class="button button--quiet" type="submit">{% if photo.published %}{% translate "Hide" %}{% else %}{% translate "Show" %}{% endif %}</button>
+      <button class="button button--quiet" type="submit">{% if photo.hidden_at %}{% translate "Show" %}{% else %}{% translate "Hide" %}{% endif %}</button>
     </form>
   </li>
   {% endfor %}

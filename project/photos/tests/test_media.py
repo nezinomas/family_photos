@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import pytest
 from django.urls import reverse
 
@@ -52,6 +54,16 @@ def test_a_member_gets_nothing_else(member_client, stored, path):
     BatchFactory(front_preview=stored("batches/0001/front_preview.jpg"))
 
     assert get(member_client, path).status_code == 404
+
+
+def test_a_member_gets_no_file_of_a_hidden_photo(member_client, stored):
+    PhotoFactory(
+        number=1,
+        hidden_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
+        front_web=stored("photos/0001/front_web.jpg"),
+    )
+
+    assert get(member_client, "photos/0001/front_web.jpg").status_code == 404
 
 
 @pytest.mark.parametrize(

@@ -6,10 +6,12 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, F, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils import timezone
 from vanilla import GenericModelView, GenericView, UpdateView
 
 from ..users.views import StaffOnlyMixin
@@ -214,7 +216,10 @@ class Review(StaffOnlyMixin, GenericView):
     def _render(self, form):
         batches = Batch.objects.order_by("-number").annotate(
             total=Count("photos"),
-            hidden=Count("photos", filter=Q(photos__published=False)),
+            hidden=Count(
+                "photos",
+                filter=Q(photos__published=False) | Q(photos__hidden_at__isnull=False),
+            ),
             problems=Count(
                 "photos",
                 filter=Q(
@@ -247,7 +252,12 @@ class BatchPublish(StaffOnlyMixin, GenericModelView):
     lookup_field = "number"
 
     def post(self, request, number):
-        self.get_object().photos.update(published=True)
+        photos = self.get_object().photos
+        with transaction.atomic():
+            photos.update(published=True)
+            photos.filter(shown_at__isnull=True, hidden_at__isnull=True).update(
+                shown_at=timezone.now()
+            )
         return redirect("photos:batch", number=number)
 
 
@@ -257,6 +267,14 @@ class PhotoToggle(StaffOnlyMixin, GenericModelView):
 
     def post(self, request, number):
         item = self.get_object()
-        item.published = not item.published
-        item.save(update_fields=["published"])
+        row = Photo.objects.filter(pk=item.pk)
+        # conditional updates, so a batch published meanwhile keeps its shown_at
+        with transaction.atomic():
+            if item.hidden_at:
+                row.update(hidden_at=None)
+                row.filter(published=True, shown_at__isnull=True).update(
+                    shown_at=timezone.now()
+                )
+            else:
+                row.update(hidden_at=timezone.now())
         return redirect("photos:batch", number=item.batch.number)

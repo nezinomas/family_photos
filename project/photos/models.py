@@ -69,7 +69,7 @@ class PhotoQuerySet(models.QuerySet):
     def visible_to(self, user):
         if user.is_staff:
             return self
-        return self.filter(published=True)
+        return self.filter(published=True, hidden_at__isnull=True)
 
 
 class Photo(models.Model):
@@ -107,6 +107,10 @@ class Photo(models.Model):
     transcription = models.TextField(_("Writing on the back"), blank=True)
     notes = models.TextField(_("Notes from scanning"), blank=True)
     published = models.BooleanField(_("Shown"), default=False)
+    # NULL is a photo no administrator has withdrawn; publishing never sets it
+    hidden_at = models.DateTimeField(null=True, blank=True)
+    # NULL is a photo members have never seen
+    shown_at = models.DateTimeField(null=True, blank=True)
 
     objects = PhotoQuerySet.as_manager()
 
