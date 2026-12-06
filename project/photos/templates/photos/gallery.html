@@ -4,6 +4,8 @@
 {% block body_class %}page-gallery{% endblock body_class %}
 
 {% block content %}
+<p class="gallery-actions"><a class="button" href="{% url 'photos:upload' %}">{% translate "Upload a photo" %}</a></p>
+
 <form class="filters" method="get" role="search" aria-label="{% translate 'Filters' %}">
   <label class="filters__field">
     <span class="filters__label">{% translate "Period" %}</span>

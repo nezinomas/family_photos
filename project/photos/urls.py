@@ -6,6 +6,7 @@ app_name = "photos"
 
 urlpatterns = [
     path("", views.Gallery.as_view(), name="gallery"),
+    path("ikelti/", views.Upload.as_view(), name="upload"),
     path("nuotrauka/<int:number>/", views.PhotoPage.as_view(), name="photo"),
     path(
         "nuotrauka/<int:number>/keisti/", views.PhotoEdit.as_view(), name="photo_edit"

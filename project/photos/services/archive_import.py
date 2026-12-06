@@ -19,9 +19,9 @@ from django.core.files.storage import default_storage
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
 
-from ..models import Batch, Photo
+from ..models import UPLOADS_BATCH, Batch, Photo
 from .duplicates import closest, difference_hash
 
 Precision = Photo.YearPrecision
@@ -136,6 +136,50 @@ class Derived:
     thumb: bytes
     web_size: tuple[int, int]
     front_hash: str
+
+
+def derive(data: bytes, suffix: str) -> Derived:
+    """An image's web and thumb copies and front hash; OSError when it is no image."""
+    with Image.open(io.BytesIO(data)) as img:
+        img.load()
+        upright = ImageOps.exif_transpose(img).convert("RGB")
+
+    web = upright.copy()
+    web.thumbnail((WEB_SIZE, WEB_SIZE), Image.Resampling.LANCZOS)
+    thumb = upright.copy()
+    thumb.thumbnail((THUMB_SIZE, THUMB_SIZE), Image.Resampling.LANCZOS)
+
+    return Derived(
+        original=data,
+        suffix=suffix,
+        web=_jpeg(web, 85),
+        thumb=_jpeg(thumb, 80),
+        web_size=web.size,
+        front_hash=difference_hash(upright),
+    )
+
+
+def _jpeg(img: Image.Image, quality: int) -> bytes:
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=quality, optimize=True, progressive=True)
+    return out.getvalue()
+
+
+def attach(photo: Photo, side: str, derived: Derived) -> None:
+    """Save a side's files under their plain names, replacing what is there,
+    so a re-import keeps the names the photo already points to."""
+    folder = f"photos/{photo.label}"
+    files = {
+        side: (f"{side}{derived.suffix}", derived.original),
+        f"{side}_web": (f"{side}_web.jpg", derived.web),
+        f"{side}_thumb": (f"{side}_thumb.jpg", derived.thumb),
+    }
+    for attr, (name, data) in files.items():
+        default_storage.delete(f"{folder}/{name}")
+        saved = default_storage.save(f"{folder}/{name}", ContentFile(data))
+        setattr(photo, attr, saved)
+    if side == "front":
+        photo.front_hash = derived.front_hash
 
 
 @dataclass
@@ -341,25 +385,9 @@ class ArchiveImport:
         path = self._inside(relative)
         data = path.read_bytes() if data is None else data
         try:
-            with Image.open(io.BytesIO(data)) as img:
-                img.load()
-                upright = ImageOps.exif_transpose(img).convert("RGB")
-        except (UnidentifiedImageError, OSError) as e:
+            return derive(data, path.suffix.lower())
+        except OSError as e:
             raise RowError(_("not an image: %(path)s") % {"path": relative}) from e
-
-        web = upright.copy()
-        web.thumbnail((WEB_SIZE, WEB_SIZE), Image.Resampling.LANCZOS)
-        thumb = upright.copy()
-        thumb.thumbnail((THUMB_SIZE, THUMB_SIZE), Image.Resampling.LANCZOS)
-
-        return Derived(
-            original=data,
-            suffix=path.suffix.lower(),
-            web=self._jpeg(web, 85),
-            thumb=self._jpeg(thumb, 80),
-            web_size=web.size,
-            front_hash=difference_hash(upright),
-        )
 
     def _inside(self, relative: str) -> Path:
         path = (self.root / relative).resolve()
@@ -370,12 +398,6 @@ class ArchiveImport:
         return path
 
     @staticmethod
-    def _jpeg(img: Image.Image, quality: int) -> bytes:
-        out = io.BytesIO()
-        img.save(out, "JPEG", quality=quality, optimize=True, progressive=True)
-        return out.getvalue()
-
-    @staticmethod
     def _float(text: str) -> float:
         try:
             return float(text or 0)
@@ -383,24 +405,14 @@ class ArchiveImport:
             return 0.0
 
     def _attach(self, photo: Photo, side: str, derived: Derived) -> None:
-        """Save a side's files under their plain names, replacing what is there,
-        so a re-import keeps the names the photo already points to."""
-        folder = f"photos/{photo.label}"
-        files = {
-            side: (f"{side}{derived.suffix}", derived.original),
-            f"{side}_web": (f"{side}_web.jpg", derived.web),
-            f"{side}_thumb": (f"{side}_thumb.jpg", derived.thumb),
-        }
-        for attr, (name, data) in files.items():
-            default_storage.delete(f"{folder}/{name}")
-            saved = default_storage.save(f"{folder}/{name}", ContentFile(data))
-            setattr(photo, attr, saved)
+        attach(photo, side, derived)
         if side == "front":
-            photo.front_hash = derived.front_hash
             self.new_fronts.add(photo.number)
 
     def _batch(self, row: dict) -> Batch:
         number = self._int(row["batch"], _("bad batch number"))
+        if number >= UPLOADS_BATCH:
+            raise RowError(_("bad batch number"))
         batch, created = Batch.objects.get_or_create(
             number=number,
             defaults={

@@ -8,6 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .models import Comment, Person, Photo, Place, Tag
 from .services.archive_import import FIRST_PHOTO_YEAR
+from .services.photo_upload import MAX_BYTES, NotAPhotoError, read
 
 UNDATED = "be-datos"
 
@@ -208,3 +209,33 @@ class GalleryFilterForm(forms.Form):
         if data["place"]:
             photos = photos.filter(place=data["place"])
         return photos
+
+
+class UploadForm(forms.Form):
+    front = forms.FileField(
+        label=_("Front of the photo"),
+        widget=forms.FileInput(attrs={"accept": "image/jpeg,.heic,.heif"}),
+    )
+    back = forms.FileField(
+        label=_("Back of the photo, if something is written on it"),
+        required=False,
+        widget=forms.FileInput(attrs={"accept": "image/jpeg,.heic,.heif"}),
+    )
+    phone = forms.BooleanField(label=_("Taken with a phone"), required=False)
+
+    def clean_front(self):
+        return self._read(self.cleaned_data["front"])
+
+    def clean_back(self):
+        upload = self.cleaned_data["back"]
+        return self._read(upload) if upload else None
+
+    @staticmethod
+    def _read(upload):
+        # the size before anything is read, so a big file costs nothing more
+        if upload.size > MAX_BYTES:
+            raise forms.ValidationError(_("File is larger than 7 MB."))
+        try:
+            return read(upload.read())
+        except NotAPhotoError as e:
+            raise forms.ValidationError(_("This is not a photo file.")) from e

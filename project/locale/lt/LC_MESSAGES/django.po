@@ -854,3 +854,37 @@ msgstr "Išbraukti"
 
 msgid "Your name will be taken off photo %(label)s."
 msgstr "Jūsų vardas bus nuimtas nuo nuotraukos %(label)s."
+
+msgid "Members' uploads"
+msgstr "Narių įkeltos"
+
+msgid "Uploaded by a member"
+msgstr "Įkėlė narys"
+
+msgid "Taken with a phone"
+msgstr "Nufotografuota telefonu"
+
+msgid "Upload a photo"
+msgstr "Įkelti nuotrauką"
+
+msgid "not a scan"
+msgstr "neskenuota"
+
+msgid "Front of the photo"
+msgstr "Nuotraukos priekis"
+
+msgid "Back of the photo, if something is written on it"
+msgstr "Nuotraukos nugarėlė, jei ant jos kas nors parašyta"
+
+msgid "File is larger than 7 MB."
+msgstr "Failas didesnis nei 7 MB."
+
+msgid "This is not a photo file."
+msgstr "Tai ne nuotraukos failas."
+
+msgid ""
+"A JPEG or a phone's HEIC photo, up to 7 MB. Relatives see it at once; where "
+"it was taken is removed from the file."
+msgstr ""
+"JPEG arba telefono HEIC nuotrauka, iki 7 MB. Giminės ją pamato iš karto; "
+"vieta, kur ji nufotografuota, iš failo pašalinama."

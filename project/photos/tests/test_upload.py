@@ -1,0 +1,349 @@
+import io
+import struct
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from PIL import Image
+from pillow_heif import register_heif_opener
+
+from ..models import Batch, Photo
+from ..services import photo_upload
+from ..services.archive_import import ArchiveImport
+from . import archive
+from .factories import PhotoFactory
+
+pytestmark = pytest.mark.django_db
+
+register_heif_opener()
+
+GPS = 0x8825
+EXIF_IFD = 0x8769
+DATE_TAKEN = 0x9003
+
+
+def jpeg(colour="red", size=(800, 600), gps=False, xmp=b"") -> bytes:
+    exif = Image.Exif()
+    exif[EXIF_IFD] = {DATE_TAKEN: "1975:06:01 12:00:00"}
+    if gps:
+        exif[GPS] = {1: "N", 2: (54.0, 41.0, 12.0), 3: "E", 4: (25.0, 17.0, 3.0)}
+    out = io.BytesIO()
+    Image.new("RGB", size, colour).save(out, "JPEG", exif=exif.tobytes(), xmp=xmp)
+    return out.getvalue()
+
+
+def heic(colour="blue") -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", (640, 480), colour).save(out, "HEIF")
+    return out.getvalue()
+
+
+def upload(client, front: bytes, name="IMG_0001.jpg", back: bytes = b"", **fields):
+    data = {"front": SimpleUploadedFile(name, front), **fields}
+    if back:
+        data["back"] = SimpleUploadedFile("back.jpg", back)
+    return client.post(reverse("photos:upload"), data)
+
+
+def stored(photo: Photo, side="front") -> bytes:
+    with getattr(photo, side).open("rb") as f:
+        return f.read()
+
+
+def files_under(root) -> list:
+    return [path for path in root.rglob("*") if path.is_file()]
+
+
+def test_a_member_uploads_a_jpeg_and_gets_the_first_upload_number(member_client):
+    response = upload(member_client, jpeg())
+
+    photo = Photo.objects.get()
+    assert photo.number == 9001
+    assert response.status_code == 302
+    assert response["Location"] == reverse("photos:photo_edit", args=[9001])
+    assert photo.source == Photo.Source.UPLOAD
+    assert photo.status == Photo.Status.FRONT_ONLY
+    assert photo.front.name == "photos/9001/front.jpg"
+    assert photo.front_web and photo.front_thumb and photo.front_hash
+    assert (photo.web_width, photo.web_height) == (800, 600)
+
+
+def test_uploads_are_shown_at_once_in_the_members_batch(member_client):
+    upload(member_client, jpeg())
+
+    photo = Photo.objects.get()
+    assert photo.published and photo.hidden_at is None and photo.shown_at
+    assert photo.batch == Batch.objects.get(number=photo_upload.UPLOADS_BATCH)
+    assert member_client.get(reverse("photos:photo", args=[9001])).status_code == 200
+
+
+def test_the_next_upload_takes_the_next_number(member_client):
+    PhotoFactory(number=12)
+    upload(member_client, jpeg("red"))
+    upload(member_client, jpeg("green"))
+
+    assert list(Photo.objects.values_list("number", flat=True)) == [12, 9001, 9002]
+    assert Batch.objects.filter(number=photo_upload.UPLOADS_BATCH).count() == 1
+
+
+def test_a_number_taken_meanwhile_is_tried_once_more(member_client, monkeypatch):
+    PhotoFactory(number=9001)
+    taken = iter([9001])
+    real = photo_upload.PhotoUpload._next_number
+    monkeypatch.setattr(
+        photo_upload.PhotoUpload,
+        "_next_number",
+        staticmethod(lambda: next(taken, None) or real()),
+    )
+
+    upload(member_client, jpeg())
+
+    assert Photo.objects.filter(number=9002).exists()
+
+
+def test_a_front_and_a_back_make_a_photo_that_flips(member_client):
+    upload(member_client, jpeg("red"), back=jpeg("white"))
+
+    photo = Photo.objects.get()
+    assert photo.status == Photo.Status.OK
+    assert photo.back.name == "photos/9001/back.jpg"
+    assert photo.flips
+
+
+def test_a_heic_front_is_stored_as_jpeg(member_client):
+    upload(member_client, heic(), name="IMG_0002.HEIC")
+
+    photo = Photo.objects.get()
+    assert photo.front.name == "photos/9001/front.jpg"
+    with Image.open(io.BytesIO(stored(photo))) as img:
+        assert img.format == "JPEG"
+        assert img.size == (640, 480)
+
+
+def test_a_file_over_7_mb_is_refused_and_nothing_is_written(member_client, media_root):
+    big = jpeg() + b"\0" * (7 * 1024 * 1024 + 512 * 1024)
+
+    response = upload(member_client, big)
+
+    assert response.status_code == 200
+    assert "Failas didesnis nei 7 MB." in response.content.decode()
+    assert not Photo.objects.exists()
+    assert files_under(media_root) == []
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"Ne nuotrauka, tik tekstas.\n", b"\xff\xd8\xff\xe0 broken"],
+    ids=["text", "broken-jpeg"],
+)
+def test_a_file_that_is_not_a_photo_is_refused(member_client, media_root, content):
+    response = upload(member_client, content, name="nuotrauka.jpg")
+
+    assert response.status_code == 200
+    assert "Tai ne nuotraukos failas." in response.content.decode()
+    assert files_under(media_root) == []
+
+
+def test_a_png_is_refused(member_client):
+    out = io.BytesIO()
+    Image.new("RGB", (10, 10)).save(out, "PNG")
+
+    response = upload(member_client, out.getvalue(), name="a.jpg")
+
+    assert "Tai ne nuotraukos failas." in response.content.decode()
+
+
+def test_a_decompression_bomb_is_refused(member_client, monkeypatch):
+    # a real bomb is too big for a test; the limit is lowered instead
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)
+
+    response = upload(member_client, jpeg(size=(800, 600)))
+
+    assert "Tai ne nuotraukos failas." in response.content.decode()
+    assert not Photo.objects.exists()
+
+
+def test_a_bad_back_refuses_the_whole_upload(member_client, media_root):
+    response = upload(member_client, jpeg(), back=b"tekstas")
+
+    assert "Tai ne nuotraukos failas." in response.content.decode()
+    assert files_under(media_root) == []
+
+
+def test_the_stored_original_carries_no_location(member_client):
+    sent = jpeg(gps=True, xmp=b'<x:xmpmeta exif:GPSLatitude="54,41.2N"/>')
+
+    upload(member_client, sent)
+
+    kept = stored(Photo.objects.get())
+    with Image.open(io.BytesIO(kept)) as img:
+        exif = img.getexif()
+        assert GPS not in exif
+        assert exif.get_ifd(EXIF_IFD)[DATE_TAKEN] == "1975:06:01 12:00:00"
+        pixels = img.tobytes()
+    assert b"GPSLatitude" not in kept
+    with Image.open(io.BytesIO(sent)) as img:
+        assert img.tobytes() == pixels
+
+
+def test_a_second_image_after_the_first_is_dropped(member_client):
+    # phones append a preview or depth image after the photo (MPO); it has its own EXIF
+    upload(member_client, jpeg() + jpeg(gps=True))
+
+    kept = stored(Photo.objects.get())
+    assert kept.count(b"\xff\xd8") == 1
+    assert kept.endswith(b"\xff\xd9")
+
+
+def test_a_heic_keeps_no_location(member_client):
+    exif = Image.Exif()
+    exif[GPS] = {1: "N", 2: (54.0, 41.0, 12.0)}
+    out = io.BytesIO()
+    Image.new("RGB", (64, 48), "blue").save(out, "HEIF", exif=exif.tobytes())
+
+    upload(member_client, out.getvalue(), name="IMG.HEIC")
+
+    with Image.open(io.BytesIO(stored(Photo.objects.get()))) as img:
+        assert GPS not in img.getexif()
+
+
+def test_a_phone_photo_is_marked_not_a_scan(member_client):
+    upload(member_client, jpeg(), phone="on")
+
+    photo = Photo.objects.get()
+    assert photo.source == Photo.Source.PHONE
+    page = member_client.get(reverse("photos:photo", args=[9001])).content.decode()
+    assert "neskenuota" in page
+
+
+def test_a_scanned_upload_is_not_marked(member_client):
+    upload(member_client, jpeg())
+
+    page = member_client.get(reverse("photos:photo", args=[9001])).content.decode()
+    assert "neskenuota" not in page
+
+
+def test_a_lookalike_the_member_can_see_is_named(member_client):
+    upload(member_client, jpeg("red"))
+
+    response = upload(member_client, jpeg("red"))
+
+    messages = [str(m) for m in response.wsgi_request._messages]
+    assert messages == ["Panaši į 9001"]
+
+
+def test_a_hidden_lookalike_stays_unnamed(member_client):
+    upload(member_client, jpeg("red"))
+    Photo.objects.filter(number=9001).update(published=False)
+
+    response = upload(member_client, jpeg("red"))
+
+    assert list(response.wsgi_request._messages) == []
+
+
+def test_the_gallery_offers_the_upload(member_client):
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+
+    assert "Įkelti nuotrauką" in content
+    assert reverse("photos:upload") in content
+
+
+def test_the_upload_page_asks_for_the_front(member_client):
+    content = member_client.get(reverse("photos:upload")).content.decode()
+
+    assert 'enctype="multipart/form-data"' in content
+    assert "Nufotografuota telefonu" in content
+
+
+def test_a_visitor_is_sent_to_log_in(client):
+    response = upload(client, jpeg())
+
+    assert response.status_code == 302
+    assert not Photo.objects.exists()
+
+
+def test_a_later_import_does_not_replace_an_upload(member_client, tmp_path):
+    upload(member_client, jpeg("red"))
+    before = stored(Photo.objects.get())
+    root = archive.build(tmp_path / "a", [archive.row(9001)])
+
+    report = ArchiveImport.run(root)
+
+    assert report.not_replaced == [9001]
+    assert stored(Photo.objects.get()) == before
+
+
+def test_the_uploads_batch_is_named_for_administrators(member_client, staff_client):
+    upload(member_client, jpeg())
+
+    review = staff_client.get(reverse("photos:review")).content.decode()
+    batch = staff_client.get(
+        reverse("photos:batch", args=[photo_upload.UPLOADS_BATCH])
+    ).content.decode()
+
+    assert "Narių įkeltos" in review
+    assert '<h1 class="page-title">Narių įkeltos</h1>' in batch
+    assert "Skenuota" not in batch
+
+
+def test_exif_too_big_for_a_segment_keeps_only_the_orientation():
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    exif[0x010E] = "x" * 70_000  # a description no JPEG segment can hold
+    exif[GPS] = {1: "N"}
+
+    kept = Image.Exif()
+    kept.load(photo_upload._exif_bytes(exif))
+
+    assert dict(kept) == {0x0112: 6}
+
+
+def test_the_stored_exif_is_readable_by_other_software(member_client):
+    upload(member_client, jpeg(gps=True))
+
+    kept = stored(Photo.objects.get())
+    at = kept.index(b"\xff\xe1")
+    # the TIFF header right after "Exif\0\0", as the EXIF standard puts it
+    assert kept[at + 4 : at + 12] in (b"Exif\0\0MM", b"Exif\0\0II")
+
+
+def test_an_exif_that_cannot_be_read_is_dropped_not_refused(member_client, monkeypatch):
+    # what a maker's odd EXIF raises inside Pillow (found by flipping bytes)
+    def odd(self, *args):
+        raise struct.error("required argument is not an integer")
+
+    sent = jpeg(gps=True)
+    monkeypatch.setattr(Image.Exif, "tobytes", odd)
+
+    response = upload(member_client, sent)
+
+    assert response.status_code == 302
+    assert b"Exif" not in stored(Photo.objects.get())
+
+
+def test_a_photo_over_52_megapixels_is_refused(member_client, monkeypatch):
+    monkeypatch.setattr(photo_upload, "MAX_PIXELS", 800 * 600 - 1)
+
+    response = upload(member_client, jpeg(size=(800, 600)))
+
+    assert "Tai ne nuotraukos failas." in response.content.decode()
+
+
+def test_files_left_by_a_failed_upload_do_not_show(member_client, media_root):
+    stale = media_root / "photos" / "9001"
+    stale.mkdir(parents=True)
+    (stale / "back_web.jpg").write_bytes(jpeg("black"))
+
+    upload(member_client, jpeg())
+
+    assert not (stale / "back_web.jpg").exists()
+    assert (stale / "front.jpg").exists()
+
+
+def test_an_unknown_segment_is_left_out(member_client):
+    sent = jpeg()
+    # JPG0, a marker no image needs, holding text
+    odd = b"\xff\xf0" + (2 + 9).to_bytes(2, "big") + b"Kaunas 54"
+    upload(member_client, sent[:2] + odd + sent[2:])
+
+    assert b"Kaunas 54" not in stored(Photo.objects.get())

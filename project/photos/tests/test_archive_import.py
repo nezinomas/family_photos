@@ -382,6 +382,15 @@ def test_the_manifest_cannot_take_an_upload_number(tmp_path):
     assert (report.not_replaced, Photo.objects.exists()) == ([9002], False)
 
 
+def test_the_manifest_cannot_put_a_scan_in_the_uploads_batch(tmp_path):
+    root = archive.build(tmp_path / "a", [archive.row(5, batch=9000)])
+
+    report = ArchiveImport.run(root)
+
+    assert not Photo.objects.exists()
+    assert report.errors == ["0005: netinkamas partijos numeris"]
+
+
 def test_a_storage_failure_is_a_row_error_and_the_import_goes_on(tmp_path, monkeypatch):
     root = archive.build(tmp_path / "a", [archive.row(1)])
     ArchiveImport.run(root)

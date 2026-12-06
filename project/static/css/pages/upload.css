@@ -1,0 +1,12 @@
+/* One form, narrow enough to read on a phone and the same width on a desktop. */
+.upload {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.upload__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: var(--gap) 0 0;
+}

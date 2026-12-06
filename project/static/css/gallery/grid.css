@@ -1,5 +1,9 @@
 /* The contact sheet: prints in their own proportions with a paper border, grouped
    by decade under a heading that stays at the top while its decade scrolls by. */
+.gallery-actions {
+  margin: 0 0 var(--gap);
+}
+
 .gallery-count {
   margin: 0 0 calc(var(--gap) * 2);
   color: var(--muted);

@@ -58,6 +58,11 @@ class Place(models.Model):
         return self.name
 
 
+# Members' uploads share one batch of this number (Before Wave 1 9); a scanner
+# batch never reaches it.
+UPLOADS_BATCH = 9000
+
+
 class Batch(models.Model):
     number = models.PositiveIntegerField(unique=True)
     with_backs = models.BooleanField()
@@ -72,7 +77,13 @@ class Batch(models.Model):
         verbose_name_plural = _("Scan batches")
 
     def __str__(self):
+        if self.is_uploads:
+            return gettext("Members' uploads")
         return f"{self.number:04d}"
+
+    @property
+    def is_uploads(self) -> bool:
+        return self.number == UPLOADS_BATCH
 
 
 def year_label(year: int | None, precision: str) -> str:
@@ -105,9 +116,17 @@ class Photo(models.Model):
         BACK_MISSING = "back missing", _("Back missing")
         BACK_WITHOUT_FRONT = "back without front", _("Back without front")
 
+    class Source(models.TextChoices):
+        SCAN = "scan", _("Scanned")
+        UPLOAD = "upload", _("Uploaded by a member")
+        PHONE = "phone", _("Taken with a phone")
+
     number = models.PositiveIntegerField(unique=True)
     batch = models.ForeignKey(Batch, on_delete=models.PROTECT, related_name="photos")
     status = models.CharField(max_length=20, choices=Status.choices)
+    source = models.CharField(
+        max_length=10, choices=Source.choices, default=Source.SCAN
+    )
     front = models.ImageField(blank=True)
     front_web = models.ImageField(blank=True)
     front_thumb = models.ImageField(blank=True)
@@ -172,6 +191,10 @@ class Photo(models.Model):
     @property
     def flips(self) -> bool:
         return bool(self.front_web and self.back_web)
+
+    @property
+    def is_phone(self) -> bool:
+        return self.source == self.Source.PHONE
 
     @property
     def has_writing(self) -> bool:

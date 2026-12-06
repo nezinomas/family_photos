@@ -27,12 +27,14 @@ from .forms import (
     PersonMergeForm,
     PhotoForm,
     PhotoMergeForm,
+    UploadForm,
 )
 from .models import Batch, Comment, Person, Photo, Place, Revision, Tag
 from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import ArchiveUnpack, UploadError
-from .services.duplicates import PhotoMerge, lookalikes
+from .services.duplicates import PhotoMerge, closest, lookalikes
 from .services.person_merge import PersonMerge
+from .services.photo_upload import PhotoUpload
 from .services.revisions import RevisionRecord, RevisionRestore
 
 PAGE_SIZE = 60
@@ -83,6 +85,33 @@ class Gallery(GenericView):
             return_to=request.get_full_path(),
         )
         return self.render_to_response(context)
+
+
+class Upload(GenericView):
+    template_name = "photos/upload.html"
+    form_class = UploadForm
+
+    def get(self, request):
+        return self.render_to_response(self.get_context_data(form=self.get_form()))
+
+    def post(self, request):
+        form = self.get_form(data=request.POST, files=request.FILES)
+        if not form.is_valid():
+            return self.render_to_response(self.get_context_data(form=form))
+
+        data = form.cleaned_data
+        photo = PhotoUpload.run(data["front"], data["back"], data["phone"])
+        # only a photo this member may see is named
+        others = (
+            Photo.objects.visible_to(request.user)
+            .exclude(pk=photo.pk)
+            .values_list("number", "front_hash")
+        )
+        if like := closest(photo.front_hash, others):
+            messages.warning(
+                request, _("Looks like %(number)s") % {"number": f"{like[0]:04d}"}
+            )
+        return redirect("photos:photo_edit", number=photo.number)
 
 
 def _return_to(request) -> str:
