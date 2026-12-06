@@ -25,7 +25,7 @@
   border-top: 3px solid var(--ok);
   background: var(--surface);
 
-  form {
+  & form {
     margin: 0;
   }
 }

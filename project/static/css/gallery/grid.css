@@ -87,8 +87,8 @@
 .tile__print {
   display: block;
   position: relative;
-  padding: 6px;
-  border-radius: 2px;
+  padding: var(--print-border);
+  border-radius: var(--print-radius);
   background: var(--paper);
   box-shadow: var(--shadow-print);
 }

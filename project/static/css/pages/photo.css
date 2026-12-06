@@ -63,7 +63,7 @@
   display: block;
   width: auto;
   max-height: 72vh;
-  padding: 10px;
+  padding: var(--print-border-wide);
   background: var(--paper);
   box-shadow: var(--shadow-lift);
 }
@@ -121,7 +121,7 @@
     font-weight: 500;
   }
 
-  p {
+  & p {
     margin: 0;
   }
 }
@@ -133,7 +133,7 @@
   margin: 0;
   font-size: 0.95rem;
 
-  dt {
+  & dt {
     padding-top: 0.2rem;
     color: var(--muted);
     font-size: 0.75rem;
@@ -142,7 +142,7 @@
     text-transform: uppercase;
   }
 
-  dd {
+  & dd {
     margin: 0;
   }
 }
@@ -151,13 +151,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-}
-
-.chip {
-  padding: 0.25rem 0.65rem;
-  border-radius: var(--radius);
-  background: var(--stage);
-  font-size: 0.85rem;
 }
 
 .photo__notes {
@@ -182,7 +175,7 @@
   padding: 0.75rem 0;
   font-size: 0.9rem;
 
-  p {
+  & p {
     margin: 0.2rem 0 0;
   }
 }
@@ -217,7 +210,7 @@
 }
 
 .edit__preview {
-  padding: 8px;
+  padding: var(--print-border);
   background: var(--paper);
   box-shadow: var(--shadow-print);
 }

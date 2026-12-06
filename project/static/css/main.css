@@ -1,7 +1,7 @@
 /* The look in layers, lowest first, so a gallery direction can be swapped in alone:
-   tokens      colours, faces, sizes (a direction may override these)
-   base, components, pages   the shared skin every page wears
-   gallery     the gallery's own look */
+   tokens       colours, faces, sizes (a direction may override these)
+   base         page basics; components  shared blocks
+   gallery      the gallery's own look; pages  each other page */
 @layer tokens, base, components, gallery, pages;
 
 @import url("tokens.css") layer(tokens);

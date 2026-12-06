@@ -48,6 +48,9 @@
   --face: "Manrope", system-ui, sans-serif;
 
   --radius: 6px;
+  --print-radius: 2px;
+  --print-border: 6px;
+  --print-border-wide: 10px;
   --gap: 1rem;
   --control: 2.75rem;
   --page-width: 85rem;

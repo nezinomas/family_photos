@@ -1,4 +1,4 @@
-/* Panel, list and empty state: shared blocks for the pages later Stages add. */
+/* Panel, list, chip and empty state: shared blocks for the pages later Stages add. */
 .panel {
   margin-bottom: calc(var(--gap) * 1.5);
   padding: calc(var(--gap) * 1.5);
@@ -33,6 +33,13 @@
   justify-content: space-between;
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--line);
+}
+
+.chip {
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius);
+  background: var(--stage);
+  font-size: 0.85rem;
 }
 
 .empty {
