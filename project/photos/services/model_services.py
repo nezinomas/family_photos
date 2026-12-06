@@ -4,7 +4,7 @@ from django.db.models import F, Prefetch, Q, QuerySet
 
 from ...users.models import User
 from ..models import Collection, Comment, Person, Photo, Place, Tag
-from .gallery import order
+from .gallery import TILE_FIELDS, order
 
 
 @dataclass
@@ -51,6 +51,18 @@ class PhotoModelService:
                 ("collections", Collection),
             )
         }
+
+    def tiles(self, numbers: list[int]) -> list[Photo]:
+        """These photos, by number, as tiles."""
+        return list(
+            self.objects.filter(number__in=numbers)
+            .only(*TILE_FIELDS)
+            .order_by("number")
+        )
+
+    def front_hashes(self) -> list[tuple[int, int, str]]:
+        """(pk, number, front hash) of each photo, in one query."""
+        return list(self.objects.values_list("pk", "number", "front_hash"))
 
 
 @dataclass

@@ -35,7 +35,7 @@ from .forms import (
 from .models import Batch, Comment, Person, Photo, Revision, Tag
 from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import ArchiveUnpack, UploadError
-from .services.duplicates import PhotoMerge, closest, lookalikes
+from .services.duplicates import PhotoMerge, lookalikes
 from .services.gallery import (
     EAGER_TILES,
     GALLERY_ORDER,
@@ -46,9 +46,10 @@ from .services.gallery import (
 )
 from .services.model_services import CommentModelService, PhotoModelService
 from .services.person_merge import PersonMerge
-from .services.photo_upload import MAX_BYTES, PhotoUpload
+from .services.photo_upload import MAX_BYTES
 from .services.revisions import RevisionRecord, RevisionRestore
 from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE
+from .services.upload_set import UploadSet
 
 MEDIA_MAX_AGE = 24 * 60 * 60
 # the full-size sides are only linked to download; the copies show in the page
@@ -118,30 +119,10 @@ class Upload(GenericView):
             return self.render_to_response(self.get_context_data(form=form))
 
         data = form.cleaned_data
-        # all or none: a failure on the third photo leaves no first two to upload again
-        with transaction.atomic():
-            photos = [
-                PhotoUpload.run(front, back, data["phone"])
-                for front, back in data["photos"]
-            ]
-        # only a photo this member may see is named; one query for them all
-        others = list(
-            Photo.objects.visible_to(request.user).values_list(
-                "pk", "number", "front_hash"
-            )
-        )
-        for photo in photos:
-            rest = [(number, hash_) for pk, number, hash_ in others if pk != photo.pk]
-            if like := closest(photo.front_hash, rest):
-                like = f"{like[0]:04d}"
-                if len(photos) == 1:
-                    text = _("Looks like %(number)s") % {"number": like}
-                else:
-                    text = _("%(new)s looks like %(number)s") % {
-                        "new": photo.label,
-                        "number": like,
-                    }
-                messages.warning(request, text)
+        uploaded = UploadSet.run(data["photos"], data["phone"], request.user)
+        for text in uploaded.warnings:
+            messages.warning(request, text)
+        photos = uploaded.photos
         if len(photos) == 1:
             return redirect("photos:photo_edit", number=photos[0].number)
         numbers = ",".join(str(photo.number) for photo in photos)
@@ -153,12 +134,7 @@ class Upload(GenericView):
         # plain ASCII digits, no longer than a photo number: "²" or a run of
         # thousands of digits would not convert or not fit the column
         numbers = [int(n) for n in given if n.isascii() and n.isdigit() and len(n) <= 6]
-        return list(
-            Photo.objects.visible_to(self.request.user)
-            .filter(number__in=numbers)
-            .only(*TILE_FIELDS)
-            .order_by("number")
-        )
+        return PhotoModelService(self.request.user).tiles(numbers)
 
 
 def _return_to(request) -> str:
