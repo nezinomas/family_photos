@@ -4,7 +4,10 @@
 {% block body_class %}page-gallery{% endblock body_class %}
 
 {% block content %}
-<form class="filters" method="get" role="search" aria-label="{% translate 'Filters' %}">
+<button class="button button--quiet filters-toggle" type="button" aria-controls="filters" aria-expanded="{% if filters_in_use %}true{% else %}false{% endif %}">
+  {% translate "Filters" %}
+</button>
+<form class="filters" id="filters"{% if filters_in_use %} data-in-use{% endif %} method="get" role="search" aria-label="{% translate 'Filters' %}">
   <label class="filters__field filters__field--search">
     <span class="filters__label">{% translate "Search" %}</span>
     <input type="search" name="paieska" value="{{ filters.data.paieska }}" maxlength="160">
@@ -60,9 +63,17 @@
 <div class="gallery-bar">
   <p class="gallery-count">{% blocktranslate %}Photos: {{ count }}{% endblocktranslate %}</p>
   {% if tiles %}{% translate "View all" as view_all %}{% include "photos/_viewer_open.html" with number="" class="button button--quiet gallery-view-all" text=view_all %}{% endif %}
-  <a class="gallery-order" href="{% url 'photos:gallery' %}?{{ order_toggle }}">{% if newest %}{% translate "Oldest first" %}{% else %}{% translate "Newest first" %}{% endif %}</a>
+  <a class="button button--quiet gallery-order" href="{% url 'photos:gallery' %}?{{ order_toggle }}">{% if newest %}{% translate "Oldest first" %}{% else %}{% translate "Newest first" %}{% endif %}</a>
 </div>
 
+<div class="gallery-body">
+<nav class="decades" aria-label="{% translate 'Period' %}">
+  {% for link in decade_links %}
+  <a class="decades__link" href="{{ link.href }}"{% if link.current %} aria-current="true"{% endif %}>{{ link.label }}</a>
+  {% endfor %}
+</nav>
+
+<div class="gallery-body__photos">
 {% if earlier %}
 <nav class="pager" aria-label="{% translate 'Pages' %}">
   <a class="pager__link" rel="prev" href="?{{ earlier }}">{% translate "Previous" %}</a>
@@ -78,8 +89,11 @@
 {% else %}
 <p class="empty">{% translate "No photos found." %}</p>
 {% endif %}
+</div>
+</div>
 {% endblock content %}
 
 {% block scripts %}
 <script nonce="{{ csp_nonce }}" src="{% static 'js/viewer.js' %}" defer></script>
+<script nonce="{{ csp_nonce }}" src="{% static 'js/gallery_filters.js' %}" defer></script>
 {% endblock scripts %}

@@ -28,3 +28,46 @@
   align-items: center;
   min-height: var(--control);
 }
+
+/* "Filtrai": only on a phone with JS. The form starts folded there unless a filter
+   other than the period is in use, decided here before the first paint, so nothing
+   jumps; the button then opens and closes it. Without JS the form stays open. */
+.filters-toggle {
+  display: none;
+  width: 100%;
+  justify-content: center;
+  margin-bottom: var(--gap);
+
+  &::after {
+    content: "▾";
+    margin-left: 0.5rem;
+  }
+
+  &[aria-expanded="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+
+    &::after {
+      content: "▴";
+    }
+  }
+}
+
+@media (max-width: 47.5rem) {
+  .js .filters-toggle {
+    display: inline-flex;
+  }
+
+  .js .filters:not([data-in-use], .filters--open),
+  .js .filters.filters--closed {
+    display: none;
+  }
+}
+
+/* On a phone each field takes the width, one under another. */
+@media (max-width: 47.5rem) {
+  .filters__field {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

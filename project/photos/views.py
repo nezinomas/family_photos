@@ -138,6 +138,10 @@ class Gallery(GalleryListMixin, GenericView):
             response = render(request, self.fragment_name, context)
             response["HX-Replace-Url"] = here
         else:
+            decades = _decades(visible)
+            # an invalid form filters nothing, so no decade is current
+            valid = filters.is_valid()
+            decade = filters.cleaned_data["decade"] if valid else ""
             toggle = query.copy()
             if newest:
                 toggle.pop("tvarka")
@@ -147,7 +151,14 @@ class Gallery(GalleryListMixin, GenericView):
                 "filters": filters,
                 "newest": newest,
                 "order_toggle": toggle.urlencode(),
-                "decades": _decades(visible),
+                "decades": decades,
+                "decade_links": _decade_links(request.path, query, decades, decade),
+                # a filter other than the period: a phone keeps the form open
+                "filters_in_use": valid
+                and any(
+                    filters.cleaned_data[key]
+                    for key in ("person", "place", "rinkinys", "paieska", "uzrasas")
+                ),
                 "undated": UNDATED,
                 "people": Person.objects.filter(photos__in=visible).distinct(),
                 "places": Place.objects.filter(photos__in=visible).distinct(),
@@ -332,6 +343,30 @@ def _keep_toward(request, photo: Photo | None, newest: bool) -> str:
 
 def _order(newest: bool) -> tuple:
     return NEWEST_ORDER if newest else GALLERY_ORDER
+
+
+def _decade_links(path, query, decades, current) -> list[dict]:
+    """The decade strip: All, each decade, Undated, each a link that keeps the
+    other filters and the order and starts again from the first page."""
+    others = query.copy()
+    others.pop("decade", None)
+    for key, values in list(others.lists()):
+        others.setlist(key, [value for value in values if value])
+
+    def link(value):
+        chosen = others.copy()
+        if value:
+            chosen["decade"] = value
+        return f"{path}?{chosen.urlencode()}"
+
+    # named as the period select names them: "1930-ieji", not the year 1930
+    choices = [("", _("All"))]
+    choices += [(str(d), _("%(decade)ss") % {"decade": d}) for d in decades]
+    choices.append((UNDATED, _("Undated")))
+    return [
+        {"label": label, "href": link(value).rstrip("?"), "current": value == current}
+        for value, label in choices
+    ]
 
 
 def _decades(photos) -> list[int]:
