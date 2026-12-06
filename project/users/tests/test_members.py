@@ -2,6 +2,7 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
+from ...photos.tests.factories import PersonFactory
 from .factories import InviteFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -74,6 +75,16 @@ def test_a_deactivated_members_session_ends(staff_client, member):
     act(staff_client, "deactivate", member)
 
     assert theirs.get(reverse("photos:gallery")).status_code == 302
+
+
+def test_a_deactivated_member_lets_go_of_their_person(staff_client):
+    jonas = PersonFactory(name="Jonas")
+    gone = UserFactory(username="jonas", person=jonas)
+
+    act(staff_client, "deactivate", gone)
+
+    gone.refresh_from_db()
+    assert gone.person is None
 
 
 def test_a_deactivated_member_cannot_be_promoted(staff_client):

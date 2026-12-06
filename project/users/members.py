@@ -15,7 +15,7 @@ class MemberChangeRefusedError(Exception):
 CHANGES = {
     "promote": {"is_staff": True},
     "demote": {"is_staff": False},
-    "deactivate": {"is_active": False, "is_staff": False},
+    "deactivate": {"is_active": False, "is_staff": False, "person": None},
     "reactivate": {"is_active": True},
 }
 
