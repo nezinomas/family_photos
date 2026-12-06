@@ -2,16 +2,16 @@
 .panel {
   margin-bottom: calc(var(--gap) * 1.5);
   padding: calc(var(--gap) * 1.5);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
 }
 
 .panel__title {
-  margin: 0 0 0.5rem;
-  font-size: 1.35rem;
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-12);
   font-weight: 300;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .panel__lead {
@@ -28,18 +28,18 @@
 .list__item {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem var(--gap);
+  gap: var(--space-6) var(--gap);
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--line);
+  padding: var(--space-10) 0;
+  border-bottom: var(--stroke) solid var(--line);
 }
 
 .chip {
-  padding: 0.25rem 0.65rem;
+  padding: var(--space-3) var(--space-9);
   border-radius: var(--radius);
   background: var(--stage);
-  font-size: 0.85rem;
+  font-size: var(--text-3);
 }
 
 .empty {

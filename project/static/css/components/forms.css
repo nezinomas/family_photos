@@ -1,16 +1,16 @@
 /* Button, field and form row: every form on the site wears these. */
 .button {
   display: inline-flex;
-  gap: 0.5rem;
+  gap: var(--space-6);
   align-items: center;
   justify-content: center;
   min-height: var(--control);
-  padding: 0 1.25rem;
-  border: 1px solid var(--accent);
+  padding: 0 var(--space-14);
+  border: var(--stroke) solid var(--accent);
   border-radius: var(--radius);
   background: var(--accent);
   color: var(--on-accent);
-  font: 500 0.95rem/1.2 var(--face);
+  font: 500 var(--text-6)/1.2 var(--face);
   cursor: pointer;
 
   &:hover {
@@ -42,9 +42,9 @@
 }
 
 .button--small {
-  min-height: 2.25rem;
-  padding: 0 0.85rem;
-  font-size: 0.875rem;
+  min-height: var(--control-sm);
+  padding: 0 var(--space-11);
+  font-size: var(--text-4);
 
   /* a finger needs the full height */
   @media (pointer: coarse) {
@@ -54,7 +54,7 @@
 
 .button--wide {
   width: 100%;
-  min-height: 3rem;
+  min-height: var(--control-lg);
 }
 
 .field {
@@ -63,8 +63,8 @@
 
 .field__label {
   display: block;
-  margin-bottom: 0.4rem;
-  font-size: 0.875rem;
+  margin-bottom: var(--space-5);
+  font-size: var(--text-4);
 }
 
 .field input:is([type="text"], [type="number"], [type="password"], [type="email"], [type="file"]),
@@ -74,48 +74,48 @@
 .filters input[type="search"] {
   width: 100%;
   min-height: var(--control);
-  padding: 0 0.75rem;
-  border: 1px solid var(--line-strong);
+  padding: 0 var(--space-10);
+  border: var(--stroke) solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: var(--text-6);
 }
 
 .field textarea {
-  padding-block: 0.6rem;
+  padding-block: var(--space-8);
   resize: vertical;
 }
 
 .field input[type="file"] {
-  padding-block: 0.55rem;
+  padding-block: var(--space-7);
 }
 
 .field__check {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-6);
   align-items: center;
 
   & input {
-    width: 1.1rem;
-    height: 1.1rem;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
     accent-color: var(--accent);
   }
 }
 
 .field__help {
-  margin: 0.35rem 0 0;
+  margin: var(--space-4) 0 0;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-3);
 }
 
 .field__error,
 .errorlist {
-  margin: 0.35rem 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   color: var(--danger);
-  font-size: 0.9rem;
+  font-size: var(--text-5);
   list-style: none;
 }
 
@@ -131,7 +131,7 @@
   align-items: end;
 
   .field {
-    flex: 1 1 16rem;
+    flex: 1 1 var(--field-basis);
     margin: 0;
   }
 }
@@ -139,9 +139,9 @@
 /* A link to send on, and the button that copies it. */
 .copy-link {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-6);
   align-items: center;
-  min-width: 18rem;
+  min-width: var(--copy-link-min);
 
   @media (max-width: 47.5rem) {
     min-width: 0;
@@ -152,17 +152,17 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: var(--control);
-  padding: 0 0.75rem;
-  border: 1px solid var(--line);
+  padding: 0 var(--space-10);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--radius);
   background: var(--stage);
   color: var(--muted);
-  font: 0.9rem/1.4 var(--face);
+  font: var(--text-5)/1.4 var(--face);
 }
 
 .copy-link__button {
   flex: none;
-  min-width: 8.5rem;
+  min-width: var(--copy-button-min);
 }
 
 .copy-link__button--done {
@@ -171,8 +171,8 @@
 }
 
 .field__help ul {
-  margin: 0.25rem 0 0;
-  padding-left: 1.1rem;
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-13);
 }
 
 /* The one way back, alone at the top left of a page. */
