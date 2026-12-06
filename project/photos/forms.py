@@ -165,12 +165,10 @@ class PhotoForm(forms.ModelForm):
 
     def tagged(self) -> dict[Person, str]:
         """Each person once with a position note; the first row naming them wins."""
-        rows = [row for row in self.tags.cleaned_data if row.get("name")]
-        people = Person.objects.named([row["name"] for row in rows])
-        notes = {}
-        for person, row in zip(people, rows, strict=True):
-            notes.setdefault(person, row["position_note"])
-        return notes
+        rows = self.tags.cleaned_data
+        return Tag.notes_by_person(
+            [(row["name"], row["position_note"]) for row in rows if row.get("name")]
+        )
 
     @transaction.atomic
     def save(self, commit=True):

@@ -31,12 +31,14 @@ class PersonMerge:
             person=self.other, photo__in=kept_tags.values("photo")
         )
         # a photo tagged with both keeps one tag, and a note where one was given
-        notes = dict(
-            both.exclude(position_note="").values_list("photo", "position_note")
-        )
-        for tag in kept_tags.filter(photo__in=list(notes), position_note=""):
-            tag.position_note = notes[tag.photo_id]
-            tag.save(update_fields=["position_note"])
+        notes = dict(both.values_list("photo", "position_note"))
+        filled = []
+        for tag in kept_tags.filter(photo__in=list(notes)):
+            note = Tag.merged_note(tag.position_note, notes[tag.photo_id])
+            if note != tag.position_note:
+                tag.position_note = note
+                filled.append(tag)
+        Tag.objects.bulk_update(filled, ["position_note"])
         both.delete()
         Tag.objects.filter(person=self.other).update(person=self.kept)
 
@@ -52,9 +54,10 @@ class PersonMerge:
             notes = dict(revision.snapshot["tags"])
             if self.other.name not in notes:
                 continue
-            # as on the photos: the kept person's note wins, the other's fills a gap
             moved = notes.pop(self.other.name)
-            notes[self.kept.name] = notes.get(self.kept.name) or moved
+            notes[self.kept.name] = Tag.merged_note(
+                notes.get(self.kept.name, ""), moved
+            )
             revision.snapshot["tags"] = sorted(
                 [name, note] for name, note in notes.items()
             )

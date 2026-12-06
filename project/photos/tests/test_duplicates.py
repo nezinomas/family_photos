@@ -1,13 +1,21 @@
 import pytest
 from django.core.management import call_command
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from PIL import Image
 
 from ..models import Comment, Photo, Revision
 from ..services.archive_import import ArchiveImport
-from ..services.duplicates import closest, difference_hash
+from ..services.duplicates import PhotoMerge, closest, difference_hash
 from . import archive
-from .factories import CommentFactory, PhotoFactory, PlaceFactory, TagFactory
+from .factories import (
+    CommentFactory,
+    PersonFactory,
+    PhotoFactory,
+    PlaceFactory,
+    TagFactory,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -274,3 +282,17 @@ def test_the_settings_say_how_far_apart_lookalikes_may_be(settings):
     settings.DUPLICATE_THRESHOLD = 0
 
     assert closest("0" * 16, [(1, "0" * 15 + "1"), (2, "0" * 16)]) == [2]
+
+
+def test_a_merge_costs_the_same_for_2_shared_people_as_for_6(staff):
+    def count(shared: int) -> int:
+        kept, other = PhotoFactory(), PhotoFactory()
+        for n in range(shared):
+            person = PersonFactory(name=f"Asmuo {shared} {n}")
+            TagFactory(photo=kept, person=person)
+            TagFactory(photo=other, person=person, position_note="kairėje")
+        with CaptureQueriesContext(connection) as queries:
+            PhotoMerge.run(kept, other, staff)
+        return len(queries)
+
+    assert count(2) == count(6)

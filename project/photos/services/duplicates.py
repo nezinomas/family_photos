@@ -104,12 +104,16 @@ class PhotoMerge:
         kept.save(update_fields=Photo.DETAIL_FIELDS)
 
     def _move_tags(self):
-        # as in a person merge: the kept photo's note wins, the other's fills a gap
         kept_tags = {tag.person_id: tag for tag in self.kept.tags.all()}
+        moving, filled = [], []
         for tag in self.other.tags.all():
             mine = kept_tags.get(tag.person_id)
             if mine is None:
-                Tag.objects.filter(pk=tag.pk).update(photo=self.kept)
-            elif not mine.position_note and tag.position_note:
-                mine.position_note = tag.position_note
-                mine.save(update_fields=["position_note"])
+                moving.append(tag.pk)
+            elif mine.position_note != (
+                note := Tag.merged_note(mine.position_note, tag.position_note)
+            ):
+                mine.position_note = note
+                filled.append(mine)
+        Tag.objects.filter(pk__in=moving).update(photo=self.kept)
+        Tag.objects.bulk_update(filled, ["position_note"])

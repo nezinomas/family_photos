@@ -336,3 +336,18 @@ def test_a_revision_naming_the_merged_person_only_in_its_text_keeps_its_tags():
 
     revision.refresh_from_db()
     assert revision.snapshot["tags"] == [["Petras", ""]]
+
+
+def test_merging_costs_the_same_for_2_shared_photos_as_for_6(staff):
+    def count(shared: int) -> int:
+        kept = PersonFactory(name=f"Ona {shared}")
+        other = PersonFactory(name=f"Onutė {shared}")
+        for _ in range(shared):
+            photo = PhotoFactory()
+            TagFactory(photo=photo, person=kept)
+            TagFactory(photo=photo, person=other, position_note="kairėje")
+        with CaptureQueriesContext(connection) as queries:
+            PersonMerge.run(kept, other, staff)
+        return len(queries)
+
+    assert count(2) == count(6)

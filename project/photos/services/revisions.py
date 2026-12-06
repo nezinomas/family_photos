@@ -6,7 +6,7 @@ from django.db import transaction
 from django.db.models import Prefetch, QuerySet
 
 from ...users.models import User
-from ..models import Collection, Person, Photo, Place, Revision, Tag
+from ..models import Collection, Photo, Place, Revision, Tag
 
 
 def snapshots(photos: QuerySet) -> dict[int, dict]:
@@ -120,13 +120,7 @@ class RevisionRestore:
         photo.save(update_fields=Photo.DETAIL_FIELDS)
 
         # names, not rows: a person merge renames them in every snapshot
-        names = [name for name, _ in details["tags"]]
-        notes = {}
-        for person, (_, note) in zip(
-            Person.objects.named(names), details["tags"], strict=True
-        ):
-            notes.setdefault(person, note)
-        photo.retag(notes)
+        photo.retag(Tag.notes_by_person(details["tags"]))
         # a revision from before collections says nothing about them
         if "collections" in details:
             photo.collections.set(Collection.objects.named(details["collections"]))

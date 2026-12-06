@@ -328,6 +328,22 @@ class Tag(models.Model):
     def __str__(self):
         return f"{self.photo} · {self.person}"
 
+    @staticmethod
+    def merged_note(kept: str, other: str) -> str:
+        """Two tags of one person on one photo become one (a photo or a person
+        merge): the kept tag's note wins, the other's fills a gap."""
+        return kept or other
+
+    @staticmethod
+    def notes_by_person(rows: list[tuple[str, str]]) -> dict[Person, str]:
+        """(name, note) rows as each person once with a note; the first row
+        naming a person wins."""
+        people = Person.objects.named([name for name, _note in rows])
+        notes = {}
+        for person, (_name, note) in zip(people, rows, strict=True):
+            notes.setdefault(person, note)
+        return notes
+
 
 class Comment(models.Model):
     photo = models.ForeignKey(Photo, on_delete=models.CASCADE, related_name="comments")
