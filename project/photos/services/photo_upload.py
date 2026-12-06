@@ -33,10 +33,14 @@ EXIF_IFD = 0x8769
 # tags that name who owns the camera or which camera it is; orientation and
 # date stay
 ARTIST = 0x013B
-WINDOWS_AUTHOR = 0x9C9D
-NAMING_TAGS = (ARTIST, WINDOWS_AUTHOR)
+COPYRIGHT = 0x8298  # a camera set up with its owner writes their name here too
+# what Windows' Properties writes: comments, author and subject
+WINDOWS_TAGS = (0x9C9C, 0x9C9D, 0x9C9F)
+CAMERA_SERIAL = 0xC62F
+NAMING_TAGS = (ARTIST, COPYRIGHT, CAMERA_SERIAL, *WINDOWS_TAGS)
 NAMING_EXIF_TAGS = (
     0x927C,  # MakerNote: the maker's own block, serial numbers among it
+    0xA420,  # an id the camera gives each picture, from its serial on some
     0xA430,  # camera owner
     0xA431,  # body serial number
     0xA435,  # lens serial number

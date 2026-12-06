@@ -26,6 +26,10 @@ OWNER_NAME = 0xA430
 BODY_SERIAL = 0xA431
 LENS_SERIAL = 0xA435
 MAKER_NOTE = 0x927C
+COPYRIGHT = 0x8298
+CAMERA_SERIAL = 0xC62F
+WINDOWS_COMMENT = 0x9C9C
+UNIQUE_ID = 0xA420
 WINDOWS_AUTHOR = 0x9C9D
 
 
@@ -361,10 +365,14 @@ def test_the_stored_original_names_no_camera_or_owner(member_client):
     exif[ORIENTATION] = 6
     exif[ARTIST] = "Jonas Example"
     exif[WINDOWS_AUTHOR] = "Jonas Example".encode("utf-16-le")
+    exif[COPYRIGHT] = "Jonas Example"
+    exif[CAMERA_SERIAL] = "SN123456789"
+    exif[WINDOWS_COMMENT] = "Jonas Example".encode("utf-16-le")
     exif[EXIF_IFD] = {
         DATE_TAKEN: "1975:06:01 12:00:00",
         OWNER_NAME: "Jonas Example",
         BODY_SERIAL: "SN123456789",
+        UNIQUE_ID: "UID0123456789abcdef",
         LENS_SERIAL: "LN987654321",
         MAKER_NOTE: b"MAKERSN123456789",
     }
@@ -374,7 +382,7 @@ def test_the_stored_original_names_no_camera_or_owner(member_client):
     upload(member_client, out.getvalue())
 
     kept = stored(Photo.objects.get())
-    for text in (b"Jonas Example", b"SN123456789", b"LN987654321", b"MAKERSN"):
+    for text in (b"Jonas", b"SN123456789", b"LN987654321", b"MAKERSN", b"UID0123"):
         assert text not in kept
     assert "Jonas".encode("utf-16-le") not in kept
     with Image.open(io.BytesIO(kept)) as img:
