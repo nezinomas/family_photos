@@ -30,7 +30,6 @@ from .services.archive_import import ArchiveError
 from .services.archive_upload import ArchiveUpload, UploadError
 from .services.duplicates import PhotoMerge, lookalikes
 from .services.gallery import (
-    EAGER_TILES,
     GalleryPage,
     NothingToAppendError,
     ViewerPhotos,
@@ -47,13 +46,11 @@ from .services.model_services import (
 )
 from .services.person_claim import ClaimRefusedError, PersonClaim
 from .services.person_merge import PersonMerge
-from .services.photo_upload import MAX_BYTES
 from .services.publishing import BatchPublication, PhotoVisibility
 from .services.revisions import RevisionRecord, RevisionRestore
 from .services.tag_removal import TagRemoval
 from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE
 
-MEDIA_MAX_AGE = 24 * 60 * 60
 # the full-size sides are only linked to download; the copies show in the page
 ORIGINALS = ("front", "back")
 
@@ -108,8 +105,7 @@ class Upload(GenericView):
     def get_context_data(self, **kwargs):
         # the drop zone checks the same as the form before sending (upload_drop.js)
         return super().get_context_data(
-            max_bytes=MAX_BYTES,
-            max_total=UploadForm.MAX_TOTAL_MB * 1024 * 1024,
+            **UploadForm.limits(),
             no_front=NO_FRONT,
             same_side_twice=SAME_SIDE_TWICE,
             **kwargs,
@@ -132,7 +128,8 @@ class Upload(GenericView):
 
     def _uploaded(self) -> list[Photo]:
         """The photos ?ikelta= names that this member may see, to describe next."""
-        given = self.request.GET.get(UPLOADED, "").split(",")[: UploadForm.MAX_FILES]
+        given = self.request.GET.get(UPLOADED, "").split(",")
+        given = given[: settings.UPLOAD_MAX_FILES]
         # plain ASCII digits, no longer than a photo number: "²" or a run of
         # thousands of digits would not convert or not fit the column
         numbers = [int(n) for n in given if n.isascii() and n.isdigit() and len(n) <= 6]
@@ -341,7 +338,7 @@ class PersonPage(GenericModelView):
             raise Http404
         context = self.get_context_data(
             photos=photos,
-            eager_tiles=EAGER_TILES,
+            eager_tiles=settings.GALLERY_EAGER_TILES,
             return_to=request.get_full_path(),
             claimed_by=PersonModelService(request.user).claimed_by(self.object),
             merge_form=PersonMergeForm(person=self.object)
@@ -432,7 +429,7 @@ class Media(GenericView):
             response = FileResponse(
                 default_storage.open(path, "rb"), content_type=content_type
             )
-        response["Cache-Control"] = f"private, max-age={MEDIA_MAX_AGE}"
+        response["Cache-Control"] = f"private, max-age={settings.MEDIA_MAX_AGE}"
         file = PurePosixPath(path)
         if file.stem in ORIGINALS:
             response["Content-Disposition"] = content_disposition_header(

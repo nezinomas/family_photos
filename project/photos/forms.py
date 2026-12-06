@@ -3,17 +3,19 @@ import unicodedata
 from datetime import date
 
 from django import forms
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from .models import Collection, Comment, Person, Photo, Place, Tag
 from .services.archive_import import FIRST_PHOTO_YEAR
-from .services.photo_upload import MAX_BYTES, NotAPhotoError, read
+from .services.photo_upload import NotAPhotoError, read
 from .services.upload_pairing import FilePairing
 
 UNDATED = "be-datos"
 NEWEST = "naujausios"
+MB = 1024 * 1024
 SEARCH_LENGTH = Place._meta.get_field("name").max_length
 
 
@@ -335,11 +337,6 @@ class UploadForm(forms.Form):
     and a back chosen one by one, which works without scripts and with a phone's
     IMG_1234 names. `photos` is each photo's front and back, read."""
 
-    # each file is read into memory with its copies before any is saved
-    MAX_FILES = 20
-    # one request in all; nginx on /ikelti/ must let at least this much through
-    MAX_TOTAL_MB = 60
-
     files = MultipleFileField(
         label=_("Photos"),
         required=False,
@@ -357,20 +354,34 @@ class UploadForm(forms.Form):
     )
     phone = forms.BooleanField(label=_("Taken with a phone"), required=False)
 
+    @staticmethod
+    def limits() -> dict[str, int]:
+        """What the form takes, from the settings; the drop zone checks the same
+        before sending (upload_drop.js). Each file is read into memory with its
+        copies before any is saved; nginx on /ikelti/ must let the total through."""
+        return {
+            "max_files": settings.UPLOAD_MAX_FILES,
+            "max_mb": settings.PHOTO_MAX_MB,
+            "max_bytes": settings.PHOTO_MAX_MB * MB,
+            "max_total_mb": settings.UPLOAD_MAX_TOTAL_MB,
+            "max_total": settings.UPLOAD_MAX_TOTAL_MB * MB,
+        }
+
     def clean_files(self):
         files = self.cleaned_data["files"]
-        if len(files) > self.MAX_FILES:
+        limits = self.limits()
+        if len(files) > limits["max_files"]:
             raise forms.ValidationError(
                 _("At most %(count)s files at once; upload the rest after these."),
-                params={"count": self.MAX_FILES},
+                params={"count": limits["max_files"]},
             )
-        if sum(file.size for file in files) > self.MAX_TOTAL_MB * 1024 * 1024:
+        if sum(file.size for file in files) > limits["max_total"]:
             raise forms.ValidationError(
                 _(
                     "Together the files are larger than %(size)s MB; upload some "
                     "now and the rest after."
                 ),
-                params={"size": self.MAX_TOTAL_MB},
+                params={"size": limits["max_total_mb"]},
             )
         pairs, wrong = FilePairing.run([file.name for file in files])
         errors = [f"{files[i].name}: {wrong[i]}" for i in sorted(wrong)]
@@ -416,11 +427,15 @@ class UploadForm(forms.Form):
         data["photos"] = photos
         return data
 
-    @staticmethod
-    def _read(upload):
+    @classmethod
+    def _read(cls, upload):
         # the size before anything is read, so a big file costs nothing more
-        if upload.size > MAX_BYTES:
-            raise forms.ValidationError(_("File is larger than 7 MB."))
+        limits = cls.limits()
+        if upload.size > limits["max_bytes"]:
+            raise forms.ValidationError(
+                _("File is larger than %(size)s MB."),
+                params={"size": limits["max_mb"]},
+            )
         try:
             return read(upload.read())
         except NotAPhotoError as e:

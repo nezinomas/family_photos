@@ -4,7 +4,6 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
-from ..forms import UploadForm
 from ..models import Photo
 from ..services import photo_upload
 from ..services.upload_pairing import FilePairing, Pair
@@ -115,22 +114,22 @@ def test_a_bad_file_is_named_and_nothing_is_saved(member_client, media_root):
     assert "laiskas.pdf" in text and "Tai ne nuotraukos failas." in text
 
 
-def test_a_big_file_is_named(member_client, monkeypatch):
-    monkeypatch.setattr("project.photos.forms.MAX_BYTES", 10)
+def test_a_big_file_is_named(member_client, settings):
+    settings.PHOTO_MAX_MB = 0
     response = drop(member_client, ("didele.jpg", jpeg()))
 
     assert "didele.jpg" in response.content.decode()
     assert not Photo.objects.exists()
 
 
-def test_too_many_files_at_once_are_refused(member_client):
-    files = [(f"{n}.jpg", b"x") for n in range(UploadForm.MAX_FILES + 1)]
+def test_too_many_files_at_once_are_refused(member_client, settings):
+    files = [(f"{n}.jpg", b"x") for n in range(settings.UPLOAD_MAX_FILES + 1)]
 
     response = drop(member_client, *files)
 
     assert response.status_code == 200
     assert not Photo.objects.exists()
-    assert f"daugiausia {UploadForm.MAX_FILES}" in response.content.decode()
+    assert f"daugiausia {settings.UPLOAD_MAX_FILES}" in response.content.decode()
 
 
 def test_nothing_chosen_asks_for_a_photo(member_client):
@@ -237,10 +236,30 @@ def test_a_lookalike_in_a_drop_names_both_photos(member_client):
     assert "9002 panaši į 9001" in messages
 
 
-def test_files_too_large_together_are_refused(member_client, monkeypatch):
-    monkeypatch.setattr(UploadForm, "MAX_TOTAL_MB", 0)
+def test_files_too_large_together_are_refused(member_client, settings):
+    settings.UPLOAD_MAX_TOTAL_MB = 0
 
     response = drop(member_client, ("a.jpg", jpeg()))
 
     assert not Photo.objects.exists()
     assert "Visi failai kartu didesni nei 0 MB" in response.content.decode()
+
+
+def test_the_upload_page_names_the_limits_the_settings_give(member_client, settings):
+    settings.PHOTO_MAX_MB = 12
+    settings.UPLOAD_MAX_FILES = 5
+
+    text = member_client.get(reverse("photos:upload")).content.decode()
+
+    assert "iki 12 MB" in text
+    assert "Failas didesnis nei 12 MB." in text
+    assert f'data-max-bytes="{12 * 1024 * 1024}"' in text
+    assert 'data-max-files="5"' in text
+
+
+def test_a_big_file_is_refused_with_the_size_the_settings_give(member_client, settings):
+    settings.PHOTO_MAX_MB = 0
+
+    response = drop(member_client, ("didele.jpg", jpeg()))
+
+    assert "didele.jpg: Failas didesnis nei 0 MB." in response.content.decode()

@@ -12,6 +12,7 @@ import io
 import struct
 from dataclasses import dataclass
 
+from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 from django.db.models import Max
@@ -24,8 +25,6 @@ from .archive_import import FIRST_UPLOAD_NUMBER, Derived, attach, derive
 
 register_heif_opener()
 
-MAX_BYTES = 7 * 1024 * 1024
-HEIC_QUALITY = 92
 
 GPS = 0x8825
 ORIENTATION = 0x0112
@@ -47,9 +46,6 @@ NAMING_EXIF_TAGS = (
 )
 # a JPEG segment holds 65535 bytes, its length included
 MAX_EXIF = 0xFFFF - 2
-# a phone's 50 MP sensor; past it a small file could unpack to gigabytes, and
-# Pillow only warns below twice its own limit
-MAX_PIXELS = 52_000_000
 START = b"\xff\xd8"
 END = b"\xff\xd9"
 SCAN = 0xDA
@@ -70,7 +66,7 @@ def read(data: bytes) -> Derived:
     try:
         with Image.open(io.BytesIO(data)) as img:
             kind = img.format
-            if img.width * img.height > MAX_PIXELS:
+            if img.width * img.height > settings.PHOTO_MAX_PIXELS:
                 raise NotAPhotoError
             img.verify()
         if kind in ("JPEG", "MPO"):
@@ -189,7 +185,7 @@ def _heic_as_jpeg(data: bytes) -> bytes:
         upright.convert("RGB").save(
             out,
             "JPEG",
-            quality=HEIC_QUALITY,
+            quality=settings.HEIC_QUALITY,
             exif=exif,
             icc_profile=icc,
         )

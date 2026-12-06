@@ -17,10 +17,6 @@ from ..models import Comment, Photo
 
 logger = logging.getLogger(__name__)
 
-# a publish or comment stamped just before a run may commit just after its queries;
-# the run looks only this far back from its start, and the rest waits a week
-SETTLE = timedelta(minutes=5)
-
 
 @dataclass
 class Digest:
@@ -32,7 +28,9 @@ class Digest:
     def send_all(cls, now: datetime) -> int:
         """Sends each member's letter, skipping those with nothing new; returns how
         many went. A letter that fails is logged and tried again next run."""
-        until = now - SETTLE
+        # a publish or comment stamped just before the run may commit just after its
+        # queries: the run looks only this far back from its start, the rest waits
+        until = now - timedelta(minutes=settings.DIGEST_SETTLE_MINUTES)
         members = list(
             User.objects.filter(wants_digest=True, is_active=True, email__isnull=False)
             .exclude(email="")

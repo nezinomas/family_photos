@@ -268,3 +268,9 @@ def test_an_unpublished_photo_merges_into_another_unpublished_one(staff_client):
 
 def test_a_photo_without_a_front_hash_looks_like_nothing():
     assert closest("", [(1, "0" * 16)]) == []
+
+
+def test_the_settings_say_how_far_apart_lookalikes_may_be(settings):
+    settings.DUPLICATE_THRESHOLD = 0
+
+    assert closest("0" * 16, [(1, "0" * 15 + "1"), (2, "0" * 16)]) == [2]

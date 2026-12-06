@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path, PurePosixPath
 
+from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
@@ -36,8 +37,6 @@ REQUIRED_COLUMNS = {
     "scanned_at",
 }
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
-WEB_SIZE = 1600
-THUMB_SIZE = 480
 FIRST_PHOTO_YEAR = 1839
 # Members' uploads are numbered from here (Before Wave 1 9); an import never
 # replaces one.
@@ -150,15 +149,15 @@ def derive(data: bytes, suffix: str) -> Derived:
         upright = ImageOps.exif_transpose(img).convert("RGB")
 
     web = upright.copy()
-    web.thumbnail((WEB_SIZE, WEB_SIZE), Image.Resampling.LANCZOS)
+    web.thumbnail((settings.WEB_SIZE,) * 2, Image.Resampling.LANCZOS)
     thumb = upright.copy()
-    thumb.thumbnail((THUMB_SIZE, THUMB_SIZE), Image.Resampling.LANCZOS)
+    thumb.thumbnail((settings.THUMB_SIZE,) * 2, Image.Resampling.LANCZOS)
 
     return Derived(
         original=data,
         suffix=suffix,
-        web=_jpeg(web, 85),
-        thumb=_jpeg(thumb, 80),
+        web=_jpeg(web, settings.WEB_QUALITY),
+        thumb=_jpeg(thumb, settings.THUMB_QUALITY),
         web_size=web.size,
         front_hash=difference_hash(upright),
     )

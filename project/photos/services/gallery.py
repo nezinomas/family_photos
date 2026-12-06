@@ -1,6 +1,7 @@
 import math
 from dataclasses import dataclass
 
+from django.conf import settings
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, QuerySet
 from django.http import QueryDict
@@ -17,17 +18,10 @@ from .model_services import (
     order,
 )
 
-PAGE_SIZE = 60
-# tiles above the fold load at once; the rest wait until scrolled near
-EAGER_TILES = 12
 # the query parameter naming the photo open in the full-screen viewer
 VIEWER_SHOWS = "rodyti"
-# people beside the prints before "Visi žmonės" folds the rest
-TOP_PEOPLE = 12
 # the steps of the collections' and people's type, by their photo count
 CLOUD_SIZES = 4
-# with ?iki=N, at most this many pages come back together
-MAX_PAGES = 10
 START = object()
 
 
@@ -73,14 +67,16 @@ class GalleryPage:
     ) -> "GalleryPage":
         listed = GalleryList.load(user, query)
         photos = listed.ordered.select_related("place").only(*TILE_FIELDS)
-        paginator = Paginator(photos, PAGE_SIZE)
+        paginator = Paginator(photos, settings.GALLERY_PAGE_SIZE)
         loaded = _number(query.get("iki"))
         asked = _number(query.get("page"))
         if fragment and asked > paginator.num_pages:
             raise NothingToAppendError
         last = paginator.get_page(loaded or asked or 1)
-        first = max(1, last.number - MAX_PAGES + 1) if loaded else last.number
-        start = (first - 1) * PAGE_SIZE
+        first = last.number
+        if loaded:
+            first = max(1, first - settings.GALLERY_MAX_PAGES + 1)
+        start = (first - 1) * settings.GALLERY_PAGE_SIZE
         tiles = list(photos[start : last.end_index()])
         # appended tiles continue the decade the page before ended in; a whole page
         # opens with its heading
@@ -106,8 +102,8 @@ class GalleryPage:
             else "",
             "earlier": _with_page(links, first - 1) if first > 1 else "",
             "undated_count": listed.ordered.filter(year__isnull=True).count(),
-            "eager_tiles": 0 if fragment else EAGER_TILES,
-            "page_size": PAGE_SIZE,
+            "eager_tiles": 0 if fragment else settings.GALLERY_EAGER_TILES,
+            "page_size": settings.GALLERY_PAGE_SIZE,
             "order_query": f"tvarka={NEWEST}&" if listed.newest else "",
             # back from a photo opened from appended tiles lands on all pages so far
             "return_to": here if fragment else this_page,
@@ -260,7 +256,8 @@ def _browse(path, query, visible) -> dict:
         return items
 
     people = chips(Person, "person")
-    top = sorted(people, key=lambda person: -person.count)[:TOP_PEOPLE]
+    by_count = sorted(people, key=lambda person: -person.count)
+    top = by_count[: settings.GALLERY_TOP_PEOPLE]
     return {
         "browse_collections": chips(Collection, "rinkinys"),
         "browse_top_people": top,

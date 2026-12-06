@@ -979,17 +979,21 @@ msgstr ""
 msgid "Describe"
 msgstr "Aprašyti"
 
-msgid "File is larger than 7 MB."
-msgstr "Failas didesnis nei 7 MB."
+#, python-format
+msgid "File is larger than %(size)s MB."
+msgstr "Failas didesnis nei %(size)s MB."
 
 msgid "This is not a photo file."
 msgstr "Tai ne nuotraukos failas."
 
+#, python-format
 msgid ""
-"A JPEG or a phone's HEIC photo, up to 7 MB. Relatives see it at once; where "
+"A JPEG or a phone's HEIC photo, up to %(size)s MB. Relatives see it at once; "
+"where "
 "it was taken is removed from the file."
 msgstr ""
-"JPEG arba telefono HEIC nuotrauka, iki 7 MB. Giminės ją pamato iš karto; "
+"JPEG arba telefono HEIC nuotrauka, iki %(size)s MB. Giminės ją pamato iš "
+"karto; "
 "vieta, kur ji nufotografuota, iš failo pašalinama."
 
 msgid "Search"

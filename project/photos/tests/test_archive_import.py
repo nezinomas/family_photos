@@ -519,3 +519,17 @@ def test_a_scan_time_that_cannot_be_read_is_the_import_time(tmp_path):
     ArchiveImport.run(root)
 
     assert before <= Batch.objects.get().scanned_at <= timezone.now()
+
+
+def test_the_copies_take_the_sizes_the_settings_give(tmp_path, media_root, settings):
+    settings.WEB_SIZE, settings.THUMB_SIZE = 800, 120
+    root = archive.build(tmp_path / "a", [archive.row(7)])
+
+    ArchiveImport.run(root)
+
+    photo = Photo.objects.get()
+    sizes = [
+        Image.open(media_root / getattr(photo, name).name).size
+        for name in ("front_web", "front_thumb")
+    ]
+    assert sizes == [(800, 533), (120, 80)]

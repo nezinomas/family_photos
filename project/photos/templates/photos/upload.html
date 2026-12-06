@@ -29,24 +29,24 @@
 
 <section class="panel">
   <h1 class="panel__title">{% translate "Upload photos" %}</h1>
-  <p class="panel__lead">{% translate "A JPEG or a phone's HEIC photo, up to 7 MB. Relatives see it at once; where it was taken is removed from the file." %}</p>
+  <p class="panel__lead">{% blocktranslate with size=max_mb %}A JPEG or a phone's HEIC photo, up to {{ size }} MB. Relatives see it at once; where it was taken is removed from the file.{% endblocktranslate %}</p>
   <form method="post" enctype="multipart/form-data" data-drop-form>
     {% csrf_token %}
     {{ form.non_field_errors }}
 
     <div class="drop{% if form.files.errors %} drop--error{% endif %}" data-drop
-      data-max-files="{{ form.MAX_FILES }}" data-max-bytes="{{ max_bytes }}" data-max-total="{{ max_total }}"
+      data-max-files="{{ max_files }}" data-max-bytes="{{ max_bytes }}" data-max-total="{{ max_total }}"
       data-text-ready="{% translate 'Ready' %}"
       data-text-no-back="{% translate 'No back' %}"
       data-text-missing-front="{% translate 'No front' %}"
       data-text-fix="{% translate 'Remove the files marked in red to upload the rest.' %}"
       data-text-no-preview="{% translate 'No preview' %}"
       data-text-remove="{% translate 'Remove' %}"
-      data-text-too-big="{% translate 'File is larger than 7 MB.' %}"
-      data-text-too-large="{% blocktranslate with size=form.MAX_TOTAL_MB %}Together the files are larger than {{ size }} MB; upload some now and the rest after.{% endblocktranslate %}"
+      data-text-too-big="{% blocktranslate with size=max_mb %}File is larger than {{ size }} MB.{% endblocktranslate %}"
+      data-text-too-large="{% blocktranslate with size=max_total_mb %}Together the files are larger than {{ size }} MB; upload some now and the rest after.{% endblocktranslate %}"
       data-text-no-front="{{ no_front }}"
       data-text-twice="{{ same_side_twice }}"
-      data-text-too-many="{% blocktranslate with count=form.MAX_FILES %}At most {{ count }} files at once; upload the rest after these.{% endblocktranslate %}"
+      data-text-too-many="{% blocktranslate with count=max_files %}At most {{ count }} files at once; upload the rest after these.{% endblocktranslate %}"
       data-text-count="{% translate 'Photos to upload: {count}' %}"
       data-text-sending="{% translate 'Uploading…' %}">
       <label class="drop__zone">
@@ -54,7 +54,7 @@
         <span class="drop__title">{% translate "Drag photos here" %}</span>
         <span class="drop__or">{% translate "or" %}</span>
         <span class="button drop__choose">{% translate "Choose files" %}</span>
-        <span class="drop__note">{% blocktranslate with count=form.MAX_FILES %}Several at once, up to {{ count }} files.{% endblocktranslate %}</span>
+        <span class="drop__note">{% blocktranslate with count=max_files %}Several at once, up to {{ count }} files.{% endblocktranslate %}</span>
         {{ form.files }}
       </label>
       {% for error in form.files.errors %}<p class="field__error">{{ error }}</p>{% endfor %}

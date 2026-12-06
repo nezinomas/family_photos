@@ -3,12 +3,14 @@
 The hash (dHash) shrinks the front to 9×8 grey pixels and keeps, for each pair of
 neighbours in a row, whether the left one is brighter: 64 bits that survive
 resizing, recompression and small touch-ups. Two fronts whose hashes differ in at
-most THRESHOLD bits are flagged; nothing is hidden on a flag alone.
+most DUPLICATE_THRESHOLD bits (a setting) are flagged; nothing is hidden on a
+flag alone.
 """
 
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from PIL import Image
@@ -16,9 +18,6 @@ from PIL import Image
 from ...users.models import User
 from ..models import Comment, Photo, Revision, Tag
 from .revisions import RevisionRecord
-
-# Chosen by a probe on the real archive (plan photos-v1, Stage 11 Log).
-THRESHOLD = 8
 
 
 def difference_hash(img: Image.Image) -> str:
@@ -40,10 +39,11 @@ def closest(front_hash: str, others: Iterable[tuple[int, str]]) -> list[int]:
     """Numbers of the photos whose front looks like this one, closest first."""
     if not front_hash:
         return []
+    most = settings.DUPLICATE_THRESHOLD
     near = [
         (gap, number)
         for number, other in others
-        if other and (gap := distance(front_hash, other)) <= THRESHOLD
+        if other and (gap := distance(front_hash, other)) <= most
     ]
     return [number for _, number in sorted(near)]
 

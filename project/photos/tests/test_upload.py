@@ -354,8 +354,8 @@ def test_an_exif_that_cannot_be_read_is_dropped_not_refused(member_client, monke
     assert b"Exif" not in stored(Photo.objects.get())
 
 
-def test_a_photo_over_52_megapixels_is_refused(member_client, monkeypatch):
-    monkeypatch.setattr(photo_upload, "MAX_PIXELS", 800 * 600 - 1)
+def test_a_photo_over_52_megapixels_is_refused(member_client, settings):
+    settings.PHOTO_MAX_PIXELS = 800 * 600 - 1
 
     response = upload(member_client, jpeg(size=(800, 600)))
 

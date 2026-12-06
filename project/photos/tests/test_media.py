@@ -169,3 +169,14 @@ def test_nginx_hands_a_download_over_as_a_file(member_client, stored, settings):
     response = get(member_client, "photos/0001/front.jpg")
 
     assert response["Content-Disposition"] == 'attachment; filename="0001-front.jpg"'
+
+
+def test_a_browser_keeps_a_file_as_long_as_the_settings_say(
+    member_client, stored, settings
+):
+    settings.MEDIA_MAX_AGE = 60
+    PhotoFactory(number=1, front_web=stored("photos/0001/front_web.jpg"))
+
+    response = get(member_client, "photos/0001/front_web.jpg")
+
+    assert response["Cache-Control"] == "private, max-age=60"

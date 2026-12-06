@@ -22,3 +22,27 @@ port = 587
 user = "user"
 password = "password"
 from = "Family photos <photos@example.com>"
+
+# optional: what an administrator may change; a key left out takes the default shown
+# (ranges and meaning: project/config/options.py; an unknown key stops the site)
+[options]
+# photo_max_mb = 7
+# upload_max_files = 20
+# upload_max_total_mb = 60
+# archive_max_mb = 2048
+# photo_max_megapixels = 52
+# web_size_px = 1600
+# thumb_size_px = 480
+# web_quality = 85
+# thumb_quality = 80
+# heic_quality = 92
+# duplicate_threshold = 8
+# invite_valid_days = 7
+# login_link_valid_days = 7
+# session_days = 90
+# digest_settle_minutes = 5
+# gallery_page_size = 60
+# gallery_eager_tiles = 12
+# gallery_top_people = 12
+# gallery_max_pages = 10
+# media_cache_hours = 24
