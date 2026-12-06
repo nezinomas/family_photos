@@ -26,7 +26,7 @@
 /* The print on its light table, its details beside it; stacked on a phone. */
 .photo {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(20rem, 1fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(var(--photo-side-min), 1fr);
   gap: calc(var(--gap) * 3);
   align-items: start;
 
@@ -47,10 +47,10 @@
   padding: calc(var(--gap) * 2.5) calc(var(--gap) * 2.5) calc(var(--gap) * 1.25);
   border-radius: var(--radius);
   background: var(--stage);
-  perspective: 2400px;
+  perspective: var(--flip-depth);
 
   @media (max-width: 47.5rem) {
-    padding: var(--gap) var(--gap) 0.75rem;
+    padding: var(--gap) var(--gap) var(--space-10);
   }
 }
 
@@ -96,7 +96,7 @@
 
 .flip__hint {
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: var(--text-6);
   text-align: center;
 }
 
@@ -129,31 +129,31 @@
 
 .photo__title {
   margin: 0;
-  font-size: 2rem;
+  font-size: var(--text-14);
   font-weight: 300;
   line-height: 1.15;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tracking-tighter);
 }
 
 .photo__description {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-8);
   line-height: 1.55;
 }
 
 .facts {
   display: grid;
-  grid-template-columns: 6rem 1fr;
-  gap: 0.9rem var(--gap);
+  grid-template-columns: var(--facts-label) 1fr;
+  gap: var(--space-12) var(--gap);
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--text-6);
 
   & dt {
-    padding-top: 0.2rem;
+    padding-top: var(--space-2);
     color: var(--muted);
-    font-size: 0.75rem;
+    font-size: var(--text-1);
     font-weight: 500;
-    letter-spacing: 0.04em;
+    letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
   }
 
@@ -165,55 +165,55 @@
 .facts__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--space-5);
 }
 
 .tag {
   display: inline-flex;
-  gap: 0.35rem;
+  gap: var(--space-4);
   align-items: baseline;
 }
 
 .tag__note {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-2);
 }
 
 .photo__notes {
   margin: 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-5);
 }
 
 /* For administrators: what it looks like, and the way to merge. */
 .photo__lookalikes {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
+  gap: var(--space-6) var(--space-10);
   align-items: center;
-  margin: 0 0 0.75rem;
-  font-size: 0.9rem;
+  margin: 0 0 var(--space-10);
+  font-size: var(--text-5);
 }
 
 /* What only administrators use, gathered after what the family uses. */
 .photo__admin {
   padding-top: var(--gap);
-  border-top: 1px solid var(--line);
+  border-top: var(--stroke) solid var(--line);
 }
 
 .photo__admin-title {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-10);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-1);
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
 }
 
 .photo__admin-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-6);
   margin: 0;
 }
 
@@ -227,40 +227,40 @@
 .photo__my-tag {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem var(--gap);
+  gap: var(--space-6) var(--gap);
   margin: 0;
 }
 
 .comments {
   padding-top: calc(var(--gap) * 1.5);
-  border-top: 1px solid var(--line);
+  border-top: var(--stroke) solid var(--line);
 }
 
 .comment {
-  padding: 0.75rem 0;
-  font-size: 0.9rem;
+  padding: var(--space-10) 0;
+  font-size: var(--text-5);
 
   & p {
-    margin: 0.2rem 0 0;
+    margin: var(--space-2) 0 0;
   }
 }
 
 .comment__meta {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-1);
 }
 
 .comment__author {
-  margin-right: 0.35rem;
+  margin-right: var(--space-4);
   color: var(--ink);
-  font-size: 0.9rem;
+  font-size: var(--text-5);
   font-weight: 600;
 }
 
 .comments__empty {
   margin: 0 0 var(--gap);
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-5);
 }
 
 .edit {
@@ -298,7 +298,7 @@
   }
 
   & > .field__help {
-    margin: 0 0 0.75rem;
+    margin: 0 0 var(--space-10);
   }
 }
 
@@ -313,12 +313,12 @@
   }
 
   & + & {
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--line);
+    padding-top: var(--space-10);
+    border-top: var(--stroke) solid var(--line);
   }
 
   & .field:has([name$="-name"]) {
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-6);
   }
 
   & .field:has([name$="-position_note"]) {
@@ -331,7 +331,7 @@
   grid-column: 2;
   align-self: end;
   min-height: var(--control);
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-6);
 
   @media (max-width: 47.5rem) {
     grid-row: auto;
@@ -341,7 +341,7 @@
 }
 
 .tag-rows__add {
-  margin: 0.25rem 0 calc(var(--gap) * 1.5);
+  margin: var(--space-3) 0 calc(var(--gap) * 1.5);
 }
 
 .comment__edited {
@@ -359,15 +359,15 @@
 
 .comment > .comment__actions {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--space-10);
   margin: 0;
 }
 
 .icon-button {
   display: inline-grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--control-md);
+  height: var(--control-md);
   border-radius: var(--radius);
   color: var(--muted);
 
@@ -390,8 +390,8 @@
 }
 
 .icon-button__icon {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: var(--icon-md);
+  height: var(--icon-md);
   fill: none;
   stroke: currentcolor;
   stroke-width: 1.8;
@@ -400,12 +400,12 @@
 }
 
 .comment-change {
-  max-width: 40rem;
+  max-width: var(--comment-form-max);
   margin-inline: auto;
 }
 
 .comment-change__actions {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-6);
   margin: var(--gap) 0 0;
 }

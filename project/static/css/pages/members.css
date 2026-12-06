@@ -2,7 +2,7 @@
 .member__who {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
+  gap: var(--space-3) var(--space-10);
   align-items: baseline;
 }
 
@@ -12,13 +12,13 @@
 
 .member__username {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-4);
 }
 
 .member__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-6);
 
   & form {
     margin: 0;

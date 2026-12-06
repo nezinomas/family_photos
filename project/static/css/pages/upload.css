@@ -1,18 +1,18 @@
 /* One form, narrow enough to read on a phone and the same width on a desktop. */
 .upload {
-  max-width: 44rem;
+  max-width: var(--upload-max);
   margin-inline: auto;
 }
 
 .upload__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-6);
   margin: var(--gap) 0 0;
 
   & .button {
-    min-height: 3rem;
-    font-size: 1.05rem;
+    min-height: var(--control-lg);
+    font-size: var(--text-8);
   }
 
   & .button:disabled {
@@ -31,10 +31,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: var(--space-8);
   align-items: center;
   padding: calc(var(--gap) * 2.25) var(--gap);
-  border: 2px dashed var(--line-strong);
+  border: var(--stroke-2) dashed var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
   text-align: center;
@@ -47,8 +47,8 @@
   }
 
   &:has(:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline: var(--stroke-2) solid var(--accent);
+    outline-offset: var(--focus-offset);
   }
 
   .drop--error & {
@@ -57,8 +57,8 @@
 }
 
 .drop__icon {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--icon-xl);
+  height: var(--icon-xl);
   fill: none;
   stroke: var(--muted);
   stroke-width: 1.6;
@@ -67,7 +67,7 @@
 }
 
 .drop__title {
-  font-size: 1.2rem;
+  font-size: var(--text-10);
   font-weight: 600;
 }
 
@@ -76,21 +76,21 @@
 }
 
 .drop__choose {
-  min-height: 3rem;
-  font-size: 1.05rem;
+  min-height: var(--control-lg);
+  font-size: var(--text-8);
 }
 
 .drop__note {
   color: var(--muted);
-  font-size: 1rem;
+  font-size: var(--text-7);
 }
 
 /* With the script, the input hides inside the zone; without it, it shows the
    browser's own "3 files chosen". */
 .drop--ready [data-drop-input] {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--stroke);
+  height: var(--stroke);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -98,23 +98,23 @@
 
 .drop__help {
   margin-top: var(--gap);
-  padding: 0.75rem var(--gap);
+  padding: var(--space-10) var(--gap);
   border-radius: var(--radius);
   background: var(--stage);
-  font-size: 0.95rem;
+  font-size: var(--text-6);
 
   & p {
     margin: 0;
   }
 
   & p + p {
-    margin-top: 0.35rem;
+    margin-top: var(--space-4);
     color: var(--muted);
   }
 }
 
 .drop__count {
-  margin: var(--gap) 0 0.5rem;
+  margin: var(--gap) 0 var(--space-6);
   font-weight: 600;
 
   &:empty {
@@ -131,22 +131,22 @@
 .drop__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem var(--gap);
+  gap: var(--space-10) var(--gap);
   align-items: center;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--line);
+  padding: var(--space-10) 0;
+  border-bottom: var(--stroke) solid var(--line);
 }
 
 .drop__sides {
   display: flex;
-  gap: 0.4rem;
+  gap: var(--space-5);
 }
 
 .drop__thumb {
   display: grid;
   place-items: center;
-  width: 5.5rem;
-  height: 4.25rem;
+  width: var(--drop-thumb-width);
+  height: var(--drop-thumb-height);
   overflow: hidden;
   border-radius: var(--print-radius);
   background: var(--paper);
@@ -159,18 +159,18 @@
 }
 
 .drop__thumb--empty {
-  padding: 0.25rem;
+  padding: var(--space-3);
   background: var(--paper-back);
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-3);
   text-align: center;
 }
 
 .drop__about {
   display: flex;
-  flex: 1 1 12rem;
+  flex: 1 1 var(--drop-about-basis);
   flex-direction: column;
-  gap: 0.2rem;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -180,7 +180,7 @@
 
 .drop__status {
   color: var(--ok);
-  font-size: 0.9rem;
+  font-size: var(--text-5);
 
   .drop__row--error & {
     color: var(--danger);
@@ -189,8 +189,8 @@
 
 .upload__single {
   margin: var(--gap) 0;
-  padding: 0.75rem var(--gap);
-  border: 1px solid var(--line);
+  padding: var(--space-10) var(--gap);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--radius);
 
   & summary {
@@ -199,7 +199,7 @@
   }
 
   &[open] summary {
-    margin-bottom: 0.75rem;
+    margin-bottom: var(--space-10);
   }
 
   & .field__help {
@@ -210,7 +210,7 @@
 /* Just uploaded: each photo a link to describe it. */
 .uploaded {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--uploaded-min), 1fr));
   gap: var(--gap);
   margin: 0;
   padding: 0;
@@ -220,7 +220,7 @@
 .uploaded__item {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-3);
   align-items: flex-start;
 }
 

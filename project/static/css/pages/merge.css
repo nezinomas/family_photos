@@ -10,11 +10,11 @@
 .merge__print {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  width: 12rem;
+  gap: var(--space-6);
+  width: var(--merge-print);
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-4);
 
   img {
     width: 100%;
@@ -35,5 +35,5 @@
 }
 
 .merge__form {
-  max-width: 32rem;
+  max-width: var(--merge-form-max);
 }

@@ -1,7 +1,7 @@
 /* A photo's change history: the print small beside its revisions, newest first. */
 .history {
   display: grid;
-  grid-template-columns: 14rem minmax(0, 46rem);
+  grid-template-columns: var(--history-side) minmax(0, var(--history-main));
   gap: calc(var(--gap) * 2);
   align-items: start;
 
@@ -18,7 +18,7 @@
   box-shadow: var(--shadow-print);
 
   @media (max-width: 47.5rem) {
-    width: 8rem;
+    width: var(--history-preview);
   }
 }
 
@@ -31,16 +31,16 @@
   flex-direction: column;
   gap: var(--gap);
   padding: var(--gap) 0 calc(var(--gap) * 1.5);
-  border-top: 1px solid var(--line);
+  border-top: var(--stroke) solid var(--line);
 }
 
 .revision__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-6);
   align-items: center;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-4);
 }
 
 .revision__author {
@@ -50,11 +50,11 @@
 
 .revision__now {
   margin-left: auto;
-  padding: 0.15rem 0.6rem;
+  padding: var(--space-1) var(--space-8);
   border-radius: var(--radius);
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: var(--text-2);
   font-weight: 500;
 }
 

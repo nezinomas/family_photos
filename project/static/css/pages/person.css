@@ -8,20 +8,20 @@
   margin-bottom: var(--gap);
 
   .page-title {
-    margin-bottom: 0.25rem;
+    margin-bottom: var(--space-3);
   }
 }
 
 .person__me {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--space-10);
   align-items: center;
   margin: 0;
 }
 
 .person__claimed {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-4);
 }
 
 .person__merge {

@@ -6,14 +6,14 @@
 }
 
 .previews__image {
-  max-height: 14rem;
+  max-height: var(--preview-max-height);
   width: auto;
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
 }
 
 .review-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--review-card-min), 1fr));
   gap: var(--gap);
   margin: var(--gap) 0 0;
   padding: 0;
@@ -21,8 +21,8 @@
 }
 
 .review-card {
-  padding: 0.75rem;
-  border-top: 3px solid var(--ok);
+  padding: var(--space-10);
+  border-top: var(--stroke-3) solid var(--ok);
   background: var(--surface);
 
   & form {
@@ -41,10 +41,10 @@
 .review-card__sides {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  gap: var(--space-6);
 }
 
 .review-card__meta {
-  margin: 0.5rem 0;
-  font-size: 0.9rem;
+  margin: var(--space-6) 0;
+  font-size: var(--text-5);
 }
