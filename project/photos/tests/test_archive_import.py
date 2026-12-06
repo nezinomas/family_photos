@@ -555,3 +555,23 @@ def test_an_import_reads_the_batches_the_same_times_for_2_rows_as_for_6(tmp_path
 
 def test_a_year_after_this_one_is_kept_as_a_note():
     assert parse_year("2027", 2026) == (None, "exact", "Metai iš skenavimo: 2027")
+
+
+def test_a_new_batch_rolled_back_with_its_first_photo_is_made_again(
+    tmp_path, monkeypatch
+):
+    root = archive.build(tmp_path / "a", [archive.row(1), archive.row(2)])
+    attach = ArchiveImport._attach
+    failed = []
+
+    def disk_full_once(self, photo, side, derived):
+        if not failed:
+            failed.append(photo.number)
+            raise OSError("disk full")
+        attach(self, photo, side, derived)
+
+    monkeypatch.setattr(ArchiveImport, "_attach", disk_full_once)
+    report = ArchiveImport.run(root)
+
+    assert (report.created, report.errors) == ([2], ["0001: disk full"])
+    assert Photo.objects.get().batch.number == 1

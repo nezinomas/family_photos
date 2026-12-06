@@ -137,7 +137,7 @@ class ArchiveImport:
     report: ImportReport = field(default_factory=ImportReport)
     # photos whose front this import brought in, new or replaced
     new_fronts: set[int] = field(default_factory=set)
-    # every batch by number, read once and added to as rows make new ones
+    # every batch by number, read once and added to as rows commit new ones
     batches: dict[int, Batch] = field(default_factory=dict)
 
     @classmethod
@@ -275,6 +275,9 @@ class ArchiveImport:
             for side, derived in sides.items():
                 self._attach(photo, side, derived)
             photo.save()
+        # only once committed: a batch made with a photo that failed is rolled back
+        # with it, and the next row makes it again
+        self.batches[photo.batch.number] = photo.batch
         return photo
 
     def _update(self, photo: Photo, row: dict, paths: dict[str, str]) -> None:
@@ -388,7 +391,6 @@ class ArchiveImport:
         )
         if created:
             self._attach_previews(batch)
-        self.batches[number] = batch
         return batch
 
     def _attach_previews(self, batch: Batch) -> None:
