@@ -518,4 +518,4 @@ def test_a_scan_time_that_cannot_be_read_is_the_import_time(tmp_path):
 
     ArchiveImport.run(root)
 
-    assert Batch.objects.get().scanned_at >= before
+    assert before <= Batch.objects.get().scanned_at <= timezone.now()

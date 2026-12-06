@@ -306,13 +306,21 @@ def test_a_person_claimed_by_another_a_moment_ago_answers_403(
     UserFactory(username="kita", person=ona)
     # the other member's claim lands after the check, before the save
     exists = QuerySet.exists
-    monkeypatch.setattr(
-        QuerySet, "exists", lambda qs: False if qs.model is User else exists(qs)
-    )
+    checked = []
+
+    def not_yet_claimed(qs):
+        if qs.model is not User:
+            return exists(qs)
+        checked.append(qs.model)
+        return False
+
+    monkeypatch.setattr(QuerySet, "exists", not_yet_claimed)
 
     response = member_client.post(person_url(ona, "_me"))
 
     member.refresh_from_db()
+    # the check was passed, so the save itself met the other member's claim
+    assert checked == [User]
     assert response.status_code == 403
     assert member.person is None
 

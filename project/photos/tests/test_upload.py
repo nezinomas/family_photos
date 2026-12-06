@@ -415,7 +415,7 @@ def test_the_stored_original_names_no_camera_or_owner(member_client):
 
 def test_exif_too_big_without_an_orientation_keeps_nothing():
     exif = Image.Exif()
-    exif[0x010E] = "x" * 70_000
+    exif[0x010E] = "x" * 70_000  # a description no JPEG segment can hold
 
     kept = Image.Exif()
     kept.load(photo_upload._exif_bytes(exif))
