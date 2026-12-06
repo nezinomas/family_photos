@@ -14,7 +14,7 @@ from PIL import Image
 
 from ..models import Comment, Photo
 from ..services.archive_import import ArchiveImport
-from ..services.duplicates import FrontIndex, closest, difference_hash
+from ..services.duplicates import FrontIndex, Lookalikes, closest, difference_hash
 from ..services.photo_merge import PhotoMerge
 from . import archive
 from .factories import (
@@ -329,14 +329,21 @@ def test_an_unpublished_photo_merges_into_another_unpublished_one(staff_client):
     assert Photo.objects.get(number=2).hidden_at is not None
 
 
+def test_photo_0000_is_a_lookalike_like_any_other():
+    PhotoFactory(number=0, front_hash="0" * 16)
+    photo = PhotoFactory(number=5, front_hash="0" * 16)
+
+    assert Lookalikes.run(photo) == [0]
+
+
 def test_a_photo_without_a_front_hash_looks_like_nothing():
-    assert closest("", [(1, "0" * 16)]) == []
+    assert closest(9, "", [(1, "0" * 16)]) == []
 
 
 def test_the_settings_say_how_far_apart_lookalikes_may_be(settings):
     settings.DUPLICATE_THRESHOLD = 0
 
-    assert closest("0" * 16, [(1, "0" * 15 + "1"), (2, "0" * 16)]) == [2]
+    assert closest(9, "0" * 16, [(1, "0" * 15 + "1"), (2, "0" * 16)]) == [2]
 
 
 def test_a_merge_costs_the_same_for_2_shared_people_as_for_6(staff):

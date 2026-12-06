@@ -71,7 +71,7 @@ class FrontIndex:
         for key in self._keys(value):
             self.buckets[key].discard(number)
 
-    def like(self, front_hash: str, number: int = 0) -> list[int]:
+    def like(self, front_hash: str, number: int) -> list[int]:
         """Numbers of the fronts that look like this one, closest first; never
         this photo's own number."""
         if not front_hash:
@@ -94,9 +94,12 @@ class FrontIndex:
         ]
 
 
-def closest(front_hash: str, others: Iterable[tuple[int, str]]) -> list[int]:
-    """Numbers of the photos whose front looks like this one, closest first."""
-    return FrontIndex(others).like(front_hash)
+def closest(
+    number: int, front_hash: str, others: Iterable[tuple[int, str]]
+) -> list[int]:
+    """Numbers of the other photos whose front looks like photo number's, closest
+    first."""
+    return FrontIndex(others).like(front_hash, number)
 
 
 @dataclass
@@ -112,4 +115,4 @@ class Lookalikes:
             .exclude(front_hash="")
             .values_list("number", "front_hash")
         )
-        return closest(photo.front_hash, others)
+        return closest(photo.number, photo.front_hash, others)
