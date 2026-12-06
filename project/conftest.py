@@ -5,8 +5,14 @@ from pathlib import Path
 
 import pytest
 from django.db import connection
+from hypothesis import settings as hypothesis_settings
 
 from .users.tests.factories import UserFactory
+
+# CI tries more examples, the same ones every run, so a red run can be repeated
+hypothesis_settings.register_profile("ci", max_examples=500, derandomize=True)
+if os.environ.get("CI"):
+    hypothesis_settings.load_profile("ci")
 
 
 @pytest.hookimpl(tryfirst=True)
