@@ -26,6 +26,8 @@ uv run pytest -n auto
 - Photos imported from the scanner start unpublished; only staff publish.
 - Styling: plain CSS in `project/static/css/` (custom properties, native nesting,
   cascade layers; no Sass, npm or build step). Colours, faces and sizes only in
-  `tokens.css`; the gallery's look lives in `gallery/` so a direction can replace it
-  alone. No mono font anywhere.
+  `tokens.css` (a test fails on any px/rem/em elsewhere but a `@media` width; use the
+  `--text-*`/`--space-*` scales, add a named token for a new dimension); the
+  gallery's look lives in `gallery/` so a direction can replace it alone (its sizes
+  sit in tokens.css's gallery section). No mono font anywhere.
 - Commit only when asked; no `Co-Authored-By` or other attribution lines.

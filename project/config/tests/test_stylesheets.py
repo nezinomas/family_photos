@@ -27,3 +27,29 @@ def test_no_mono_font_anywhere():
     assert [
         f.name for f in files if "mono" in f.read_text(encoding="utf-8").lower()
     ] == []
+
+
+# a length written as a number, such as 0.5rem, 2px or -0.03em
+LENGTH = re.compile(r"(?<![\w.#-])-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em)\b")
+
+
+def test_sizes_only_in_tokens_css():
+    """Sizes come from tokens.css; a media query's width is the one exception,
+    since a custom property cannot stand in a media condition."""
+    found = []
+    for path in sorted(CSS.rglob("*.css")):
+        if path.name == "tokens.css":
+            continue
+        text = re.sub(
+            r"/\*.*?\*/",  # comments out, their lines kept so numbers stay right
+            lambda m: "\n" * m.group().count("\n"),
+            path.read_text(encoding="utf-8"),
+            flags=re.S,
+        )
+        for number, line in enumerate(text.splitlines(), 1):
+            if not line.lstrip().startswith("@media") and LENGTH.search(line):
+                found.append(
+                    f"{path.relative_to(CSS).as_posix()}:{number}: {line.strip()}"
+                )
+
+    assert found == []
