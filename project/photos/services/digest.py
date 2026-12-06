@@ -1,0 +1,105 @@
+"""The digest: one letter per opted-in member with what was shown and said since
+their last one."""
+
+import logging
+import smtplib
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from django.conf import settings
+from django.core.mail import EmailMessage
+from django.template.loader import render_to_string
+from django.utils import translation
+from django.utils.translation import gettext
+
+from ...users.models import User
+from ..models import Comment, Photo
+
+logger = logging.getLogger(__name__)
+
+# a publish or comment stamped just before a run may commit just after its queries;
+# the run looks only this far back from its start, and the rest waits a week
+SETTLE = timedelta(minutes=5)
+
+
+@dataclass
+class Digest:
+    member: User
+    photos: list[Photo]
+    comments: list[Comment]
+
+    @classmethod
+    def send_all(cls, now: datetime) -> int:
+        """Sends each member's letter, skipping those with nothing new; returns how
+        many went. A letter that fails is logged and tried again next run."""
+        until = now - SETTLE
+        members = list(
+            User.objects.filter(wants_digest=True, is_active=True, email__isnull=False)
+            .exclude(email="")
+            .order_by("pk")
+        )
+        if not members:
+            return 0
+
+        since = min(member.digest_sent_at for member in members)
+        photos = list(
+            Photo.objects.filter(
+                published=True,
+                hidden_at__isnull=True,
+                shown_at__gt=since,
+                shown_at__lte=until,
+            )
+            .select_related("place")
+            .order_by("shown_at", "number")
+        )
+        comments = list(
+            Comment.objects.filter(
+                photo__published=True,
+                photo__hidden_at__isnull=True,
+                created_at__gt=since,
+                created_at__lte=until,
+            ).select_related("photo", "author")
+        )
+
+        sent = 0
+        with translation.override(settings.LANGUAGE_CODE):
+            for member in members:
+                digest = cls._for(member, photos, comments)
+                if not (digest.photos or digest.comments):
+                    continue
+                try:
+                    digest._letter().send()
+                except (smtplib.SMTPException, OSError):
+                    # one refused address must not stop the letters after it
+                    logger.exception("digest to %s not sent", member.username)
+                    continue
+                # saved at once: a run killed later does not send this one again
+                User.objects.filter(pk=member.pk).update(digest_sent_at=until)
+                sent += 1
+        return sent
+
+    @classmethod
+    def _for(cls, member, photos, comments):
+        since = member.digest_sent_at
+        return cls(
+            member=member,
+            photos=[photo for photo in photos if photo.shown_at > since],
+            comments=[
+                comment
+                for comment in comments
+                if comment.created_at > since and comment.author_id != member.pk
+            ],
+        )
+
+    def _letter(self) -> EmailMessage:
+        body = render_to_string(
+            "email/digest.txt",
+            {
+                "member": self.member,
+                "photos": self.photos,
+                "comments": self.comments,
+                "site_url": settings.SITE_URL.rstrip("/"),
+            },
+        )
+        subject = gettext("New in the family album")
+        return EmailMessage(subject, body, to=[self.member.email])

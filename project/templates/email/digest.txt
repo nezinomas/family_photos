@@ -1,0 +1,13 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=member.display_name %}Hello, {{ name }}.{% endblocktranslate %}
+{% if photos %}
+{% translate "New photos:" %}
+{% for photo in photos %}{{ photo.caption }}
+{{ site_url }}{% url 'photos:photo' photo.number %}
+{% endfor %}{% endif %}{% if comments %}
+{% translate "New comments:" %}
+{% for comment in comments %}{{ comment.author.display_name }}, {{ comment.photo.label }}: {{ comment.text|truncatechars:300 }}
+{{ site_url }}{% url 'photos:photo' comment.photo.number %}
+{% endfor %}{% endif %}
+{% translate "You get this letter because you asked for the weekly news. To stop it, untick it on your profile:" %}
+{{ site_url }}{% url 'users:profile' %}
+{% endautoescape %}
