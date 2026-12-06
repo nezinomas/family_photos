@@ -234,6 +234,8 @@ class Comment(models.Model):
     )
     text = models.TextField(_("Comment"), max_length=4000)
     created_at = models.DateTimeField(default=timezone.now)
+    # NULL is a comment its author never changed
+    edited_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["created_at"]

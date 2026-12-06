@@ -278,3 +278,32 @@
   display: inline;
   margin: 0;
 }
+
+.comment__edited {
+  font-style: italic;
+}
+
+.comment__actions {
+  display: flex;
+  gap: var(--gap);
+  font-size: 0.75rem;
+
+  & a {
+    color: var(--muted);
+
+    &:hover {
+      color: var(--accent);
+    }
+  }
+}
+
+.comment-change {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.comment-change__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin: var(--gap) 0 0;
+}

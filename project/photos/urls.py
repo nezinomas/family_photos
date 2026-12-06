@@ -26,6 +26,16 @@ urlpatterns = [
         views.CommentCreate.as_view(),
         name="comment",
     ),
+    path(
+        "komentaras/<int:pk>/keisti/",
+        views.CommentUpdate.as_view(),
+        name="comment_edit",
+    ),
+    path(
+        "komentaras/<int:pk>/trinti/",
+        views.CommentDelete.as_view(),
+        name="comment_delete",
+    ),
     path("zyma/<int:pk>/salinti/", views.TagRemove.as_view(), name="tag_remove"),
     path("asmuo/<int:pk>/", views.PersonPage.as_view(), name="person"),
     path("asmuo/<int:pk>/tai-as/", views.PersonClaim.as_view(), name="person_me"),

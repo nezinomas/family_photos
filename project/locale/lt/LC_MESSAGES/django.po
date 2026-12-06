@@ -824,3 +824,18 @@ msgstr "Šios nuotraukos duomenų dar niekas nekeitė."
 
 msgid "Close"
 msgstr "Uždaryti"
+
+msgid "Edit"
+msgstr "Redaguoti"
+
+msgid "Delete"
+msgstr "Ištrinti"
+
+msgid "(edited)"
+msgstr "(redaguota)"
+
+msgid "Edit comment"
+msgstr "Redaguoti komentarą"
+
+msgid "Delete comment"
+msgstr "Ištrinti komentarą"

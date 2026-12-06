@@ -335,3 +335,116 @@ def test_an_edit_keeps_a_hide_made_while_the_form_was_open(member):
 
     photo.refresh_from_db()
     assert (photo.year, photo.hidden_at) == (1956, hidden_at)
+
+
+def test_the_author_edits_their_comment_and_it_shows_edited(member_client, member):
+    comment = CommentFactory(photo=PhotoFactory(number=12), author=member)
+
+    response = member_client.post(
+        reverse("photos:comment_edit", args=[comment.pk]), {"text": "Čia senelis"}
+    )
+
+    comment.refresh_from_db()
+    assert response.url == reverse("photos:photo", args=[12]) + "#komentarai"
+    assert comment.text == "Čia senelis"
+    assert re.search(
+        r"\(redaguota\).*?<p>Čia senelis</p>", page(member_client, 12), re.S
+    )
+
+
+def test_an_unchanged_comment_is_not_marked_edited(member_client, member):
+    comment = CommentFactory(author=member, text="Čia senelis")
+
+    member_client.post(
+        reverse("photos:comment_edit", args=[comment.pk]), {"text": "Čia senelis"}
+    )
+
+    comment.refresh_from_db()
+    assert comment.edited_at is None
+
+
+def test_the_author_sees_edit_and_delete_on_their_comment(member_client, member):
+    comment = CommentFactory(photo=PhotoFactory(number=12), author=member)
+
+    html = page(member_client, 12)
+
+    assert reverse("photos:comment_edit", args=[comment.pk]) in html
+    assert reverse("photos:comment_delete", args=[comment.pk]) in html
+
+
+def test_another_member_sees_no_edit_or_delete(member_client):
+    comment = CommentFactory(photo=PhotoFactory(number=12), author__username="jonas")
+
+    html = page(member_client, 12)
+
+    assert reverse("photos:comment_edit", args=[comment.pk]) not in html
+    assert reverse("photos:comment_delete", args=[comment.pk]) not in html
+
+
+@pytest.mark.parametrize("name", ["photos:comment_edit", "photos:comment_delete"])
+def test_another_member_may_not_change_a_comment(member_client, name):
+    comment = CommentFactory(author__username="jonas", text="Čia senelis")
+
+    url = reverse(name, args=[comment.pk])
+    answers = (
+        member_client.get(url).status_code,
+        member_client.post(url, {"text": "x"}).status_code,
+    )
+
+    comment.refresh_from_db()
+    assert answers == (403, 403)
+    assert comment.text == "Čia senelis"
+
+
+def test_the_author_deletes_their_comment(member_client, member):
+    comment = CommentFactory(photo=PhotoFactory(number=12), author=member)
+
+    response = member_client.post(reverse("photos:comment_delete", args=[comment.pk]))
+
+    assert response.url == reverse("photos:photo", args=[12]) + "#komentarai"
+    assert not Comment.objects.exists()
+
+
+def test_an_administrator_deletes_any_comment(staff_client):
+    comment = CommentFactory(photo=PhotoFactory(number=12), author__username="jonas")
+
+    html = page(staff_client, 12)
+    staff_client.post(reverse("photos:comment_delete", args=[comment.pk]))
+
+    assert reverse("photos:comment_delete", args=[comment.pk]) in html
+    assert reverse("photos:comment_edit", args=[comment.pk]) not in html
+    assert not Comment.objects.exists()
+
+
+def test_an_administrator_may_not_edit_anothers_comment(staff_client):
+    comment = CommentFactory(author__username="jonas")
+
+    response = staff_client.get(reverse("photos:comment_edit", args=[comment.pk]))
+
+    assert response.status_code == 403
+
+
+def test_a_comment_on_a_photo_out_of_sight_is_not_found(member_client, member):
+    comment = CommentFactory(photo=PhotoFactory(published=False), author=member)
+
+    response = member_client.get(reverse("photos:comment_edit", args=[comment.pk]))
+
+    assert response.status_code == 404
+
+
+def test_delete_asks_first_and_keeps_the_comment(member_client, member):
+    comment = CommentFactory(author=member, text="Čia senelis")
+
+    response = member_client.get(reverse("photos:comment_delete", args=[comment.pk]))
+
+    assert "Čia senelis" in response.content.decode()
+    assert Comment.objects.exists()
+
+
+def test_a_changed_comment_returns_to_where_the_photo_was_opened(member_client, member):
+    comment = CommentFactory(photo=PhotoFactory(number=12), author=member)
+    url = reverse("photos:comment_edit", args=[comment.pk]) + "?next=/asmuo/3/"
+
+    response = member_client.post(url, {"text": "Čia senelis"})
+
+    assert response.url == "/nuotrauka/12/?next=%2Fasmuo%2F3%2F#komentarai"

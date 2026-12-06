@@ -63,8 +63,14 @@
       <h2 class="section-title">{% translate "Comments" %}</h2>
       {% for comment in comments %}
       <article class="comment">
-        <header class="comment__meta"><span class="comment__author">{{ comment.author.display_name }}</span> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"Y-m-d H:i" }}</time></header>
+        <header class="comment__meta"><span class="comment__author">{{ comment.author.display_name }}</span> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"Y-m-d H:i" }}</time>{% if comment.edited_at %} <span class="comment__edited">{% translate "(edited)" %}</span>{% endif %}</header>
         <p>{{ comment.text|linebreaksbr }}</p>
+        {% if comment.author_id == user.pk or user.is_staff %}
+        <p class="comment__actions">
+          {% if comment.author_id == user.pk %}<a href="{% url 'photos:comment_edit' comment.pk %}{{ keep }}">{% translate "Edit" %}</a>{% endif %}
+          <a href="{% url 'photos:comment_delete' comment.pk %}{{ keep }}">{% translate "Delete" %}</a>
+        </p>
+        {% endif %}
       </article>
       {% empty %}
       <p class="comments__empty">{% translate "No comments yet. Do you know who is in the photo?" %}</p>

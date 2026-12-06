@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import gettext as _
-from vanilla import GenericModelView, GenericView, UpdateView
+from vanilla import DeleteView, GenericModelView, GenericView, UpdateView
 
 from ..users.models import User
 from ..users.views import StaffOnlyMixin
@@ -28,7 +28,7 @@ from .forms import (
     PhotoForm,
     PhotoMergeForm,
 )
-from .models import Batch, Person, Photo, Place, Revision, Tag
+from .models import Batch, Comment, Person, Photo, Place, Revision, Tag
 from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import ArchiveUnpack, UploadError
 from .services.duplicates import PhotoMerge, lookalikes
@@ -191,6 +191,56 @@ class CommentCreate(PhotoPage):
         return redirect(
             reverse("photos:photo", args=[number]) + _keep(request) + "#komentarai"
         )
+
+
+class CommentChange:
+    """A comment on a photo the member may see; another's answers 403."""
+
+    def get_queryset(self):
+        visible = Photo.objects.visible_to(self.request.user)
+        return Comment.objects.filter(photo__in=visible).select_related("photo")
+
+    def get_object(self):
+        comment = super().get_object()
+        if not self.may_change(comment):
+            raise PermissionDenied
+        return comment
+
+    def may_change(self, comment: Comment) -> bool:
+        return comment.author_id == self.request.user.pk
+
+    def get_success_url(self):
+        return (
+            reverse("photos:photo", args=[self.object.photo.number])
+            + _keep(self.request)
+            + "#komentarai"
+        )
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            back=self.get_success_url(), photo=self.object.photo, **kwargs
+        )
+
+
+class CommentUpdate(CommentChange, UpdateView):
+    template_name = "photos/comment_edit.html"
+    form_class = CommentForm
+    context_object_name = "comment"
+
+    def form_valid(self, form):
+        if form.has_changed():
+            form.instance.edited_at = timezone.now()
+        return super().form_valid(form)
+
+
+class CommentDelete(CommentChange, DeleteView):
+    """The author deletes their comment; an administrator deletes any."""
+
+    template_name = "photos/comment_delete.html"
+    context_object_name = "comment"
+
+    def may_change(self, comment: Comment) -> bool:
+        return self.request.user.is_staff or super().may_change(comment)
 
 
 class PhotoEdit(UpdateView):

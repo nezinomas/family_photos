@@ -4,7 +4,7 @@ Private family photo archive, Django. Conventions follow `D:\web\keeping_project
 (`.claude/project.md` there): uv only, TDD, ruff, one service = a dataclass with one
 classmethod entry point, *Avoid None* (a nullable column only where empty is a real
 state: `Photo.year`, `Photo.place`, `Photo.hidden_at`, `Photo.shown_at`, `Invite.accepted_by`, `Invite.revoked_at`,
-`User.email`, `User.person`, `LoginLink.used_at`, `Revision.author`), no inline `style=""`, no
+`User.email`, `User.person`, `LoginLink.used_at`, `Revision.author`, `Comment.edited_at`), no inline `style=""`, no
 HTML in Python, query count does not grow with the data.
 
 ## Commands

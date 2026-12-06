@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Edit comment" %} · {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
+{% block body_class %}page-comment{% endblock body_class %}
+
+{% block content %}
+<section class="panel comment-change">
+  <header class="panel__head">
+    <h1 class="panel__title">{% translate "Edit comment" %}</h1>
+    <a class="close" href="{{ back }}" aria-label="{% translate 'Close' %}" title="{% translate 'Close' %}"><span aria-hidden="true">✕</span></a>
+  </header>
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <p class="comment-change__actions">
+      <button class="button" type="submit">{% translate "Save" %}</button>
+      <a class="button button--quiet" href="{{ back }}">{% translate "Cancel" %}</a>
+    </p>
+  </form>
+</section>
+{% endblock content %}
