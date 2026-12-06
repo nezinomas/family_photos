@@ -3,7 +3,6 @@ import unicodedata
 
 from django import forms
 from django.conf import settings
-from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from .models import FIRST_PHOTO_YEAR, Collection, Comment, Person, Photo, Place, Tag
@@ -259,42 +258,6 @@ class GalleryFilterForm(forms.Form):
         if decade == UNDATED or re.fullmatch(r"\d{3}0", decade):
             return decade
         return ""
-
-    def filter(self, photos):
-        if not self.is_valid():
-            return photos
-
-        data = self.cleaned_data
-        if data["decade"] == UNDATED:
-            photos = photos.filter(year__isnull=True)
-        elif data["decade"]:
-            start = int(data["decade"])
-            photos = photos.filter(year__gte=start, year__lt=start + 10)
-        if data["person"]:
-            photos = photos.filter(people=data["person"])
-        if data["place"]:
-            photos = photos.filter(place=data["place"])
-        if data["rinkinys"]:
-            photos = photos.filter(collections=data["rinkinys"])
-        if data["uzrasas"]:
-            photos = photos.exclude(back_thumb="")
-        # no name is longer than a place's; a longer search is cut, not refused
-        if words := clean_name(data["paieska"])[:SEARCH_LENGTH]:
-            # subqueries, so a photo with two matching people or comments is
-            # listed once
-            people = Tag.objects.filter(person__name__icontains=words)
-            comments = Comment.objects.filter(text__icontains=words)
-            collections = Photo.collections.through.objects.filter(
-                collection__name__icontains=words
-            )
-            photos = photos.filter(
-                Q(place__name__icontains=words)
-                | Q(description__icontains=words)
-                | Q(pk__in=people.values("photo"))
-                | Q(pk__in=comments.values("photo"))
-                | Q(pk__in=collections.values("photo"))
-            )
-        return photos
 
 
 class MultipleFileInput(forms.FileInput):

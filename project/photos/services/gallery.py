@@ -9,8 +9,8 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from ...users.models import User
-from ..forms import NEWEST, UNDATED, GalleryFilterForm
-from ..models import Collection, Person, Photo
+from ..forms import NEWEST, SEARCH_LENGTH, UNDATED, GalleryFilterForm, clean_name
+from ..models import Collection, Comment, Person, Photo, Tag
 from .model_services import (
     TILE_FIELDS,
     VIEWER_FIELDS,
@@ -48,7 +48,7 @@ class GalleryList:
         visible = photos.objects
         filters = GalleryFilterForm(query)
         newest = query.get("tvarka") == NEWEST
-        ordered = filters.filter(visible).order_by(*order(newest))
+        ordered = filtered(visible, filters).order_by(*order(newest))
         return cls(visible, filters, ordered, newest, photos.named())
 
 
@@ -235,7 +235,7 @@ def _browse(path, query, visible) -> dict:
 
     def chips(model, key):
         others = _without(query, key)
-        within = GalleryFilterForm(others).filter(visible)
+        within = filtered(visible, GalleryFilterForm(others))
         current = query.get(key, "")
         listed = Q(photos__in=within.values("pk"))
         # the chosen one stays, with 0, so it can still be cleared
@@ -278,3 +278,42 @@ def _cloud_size(count: int, most: int) -> int:
 def _decades(photos) -> list[int]:
     years = photos.exclude(year__isnull=True).values_list("year", flat=True)
     return sorted({year // 10 * 10 for year in years})
+
+
+def filtered(photos: QuerySet, filters: GalleryFilterForm) -> QuerySet:
+    """The photos the gallery's filters and search leave; all when the filters
+    are not valid."""
+    if not filters.is_valid():
+        return photos
+
+    data = filters.cleaned_data
+    if data["decade"] == UNDATED:
+        photos = photos.filter(year__isnull=True)
+    elif data["decade"]:
+        start = int(data["decade"])
+        photos = photos.filter(year__gte=start, year__lt=start + 10)
+    if data["person"]:
+        photos = photos.filter(people=data["person"])
+    if data["place"]:
+        photos = photos.filter(place=data["place"])
+    if data["rinkinys"]:
+        photos = photos.filter(collections=data["rinkinys"])
+    if data["uzrasas"]:
+        photos = photos.exclude(back_thumb="")
+    # no name is longer than a place's; a longer search is cut, not refused
+    if words := clean_name(data["paieska"])[:SEARCH_LENGTH]:
+        # subqueries, so a photo with two matching people or comments is
+        # listed once
+        people = Tag.objects.filter(person__name__icontains=words)
+        comments = Comment.objects.filter(text__icontains=words)
+        collections = Photo.collections.through.objects.filter(
+            collection__name__icontains=words
+        )
+        photos = photos.filter(
+            Q(place__name__icontains=words)
+            | Q(description__icontains=words)
+            | Q(pk__in=people.values("photo"))
+            | Q(pk__in=comments.values("photo"))
+            | Q(pk__in=collections.values("photo"))
+        )
+    return photos
