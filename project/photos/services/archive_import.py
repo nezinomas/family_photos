@@ -137,8 +137,8 @@ class ArchiveImport:
     batches: dict[int, Batch] = field(default_factory=dict)
 
     @classmethod
-    def run(cls, root: Path) -> ImportReport:
-        importer = cls(Path(root).resolve(), timezone.now())
+    def run(cls, root: Path, now: datetime) -> ImportReport:
+        importer = cls(Path(root).resolve(), now)
         importer._run()
         return importer.report
 

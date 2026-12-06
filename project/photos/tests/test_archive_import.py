@@ -5,7 +5,6 @@ import pytest
 from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from django.utils import timezone
 from hypothesis import example, given
 from hypothesis import strategies as st
 from PIL import Image
@@ -28,7 +27,7 @@ THIS_YEAR = 2026
 def test_a_batch_imports_its_photos_unpublished(tmp_path):
     root = archive.build(tmp_path / "a", [archive.row(1), archive.row(2)])
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     batch = Batch.objects.get()
     assert report.created == [1, 2]
@@ -46,7 +45,7 @@ def test_a_batch_imports_its_photos_unpublished(tmp_path):
 def test_a_photo_keeps_its_original_and_gets_smaller_copies(tmp_path, media_root):
     root = archive.build(tmp_path / "a", [archive.row(7)])
 
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
     photo = Photo.objects.get()
     sizes = {
@@ -67,7 +66,7 @@ def test_fronts_only_batch_has_no_backs(tmp_path):
     rows = [archive.row(3, batch_type="fronts only", back="", status="front only")]
     root = archive.build(tmp_path / "a", rows)
 
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
     photo = Photo.objects.get()
     assert (photo.batch.with_backs, photo.back.name, photo.status) == (
@@ -81,7 +80,7 @@ def test_a_back_without_front_is_kept(tmp_path):
     rows = [archive.row(4, front="", status="back without front")]
     root = archive.build(tmp_path / "a", rows)
 
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
     photo = Photo.objects.get()
     assert (photo.front.name, photo.back.name) == ("", "photos/0004/back.jpg")
@@ -93,7 +92,7 @@ def test_a_photo_whose_stored_file_is_missing_gets_the_enhanced_copy(
     PhotoFactory(number=1)
     root = archive.build(tmp_path / "a", [archive.row(1), archive.row(2)])
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.created, report.updated) == ([2], [1])
     assert (media_root / "photos" / "0001" / "front.jpg").is_file()
@@ -101,10 +100,10 @@ def test_a_photo_whose_stored_file_is_missing_gets_the_enhanced_copy(
 
 def test_a_second_run_imports_only_new_rows(tmp_path):
     root = archive.build(tmp_path / "a", [archive.row(1)])
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
     archive.build(root, [archive.row(1), archive.row(2, batch=2)])
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.created, report.skipped) == ([2], [1])
     assert list(Batch.objects.order_by("number").values_list("number")) == [
@@ -129,7 +128,7 @@ def test_a_bad_row_is_reported_and_left_out(tmp_path, overrides, error):
     archive.build(root, [archive.row(1), archive.row(5, **overrides)], images=False)
     archive.enhanced(root, "photos/0005_front.jpg")
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.created, report.errors) == ([1], [error])
 
@@ -138,7 +137,7 @@ def test_a_file_that_is_not_an_image_is_reported(tmp_path):
     root = archive.build(tmp_path / "a", [archive.row(1)])
     (root / "enhanced" / "0001_back.jpg").write_bytes(b"not a picture")
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.created, report.errors) == (
         [],
@@ -158,14 +157,14 @@ def test_a_folder_without_a_good_manifest_is_refused(tmp_path, content, message)
         (tmp_path / "manifest.csv").write_text(content, encoding="utf-8")
 
     with pytest.raises(ArchiveError, match=message):
-        ArchiveImport.run(tmp_path)
+        ArchiveImport.run(tmp_path, archive.NOW)
 
 
 def test_the_manifest_year_and_notes_come_in(tmp_path):
     rows = [archive.row(1, year="apie 1955", notes="Vestuvės Kaune")]
     root = archive.build(tmp_path / "a", rows)
 
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
     photo = Photo.objects.get()
     assert (photo.year, photo.year_precision, photo.notes) == (
@@ -232,7 +231,7 @@ def test_a_year_in_the_notes_is_not_the_photos_year(tmp_path):
     rows = [archive.row(1, year="", notes="Užrašas: Kaunas, 1955 m.")]
     root = archive.build(tmp_path / "a", rows)
 
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
     assert Photo.objects.get().year is None
 
@@ -249,7 +248,7 @@ def test_paths_are_relative_to_the_archive(tmp_path, monkeypatch):
     archive.build(tmp_path / "a", [archive.row(1)])
     monkeypatch.chdir(Path(tmp_path))
 
-    report = ArchiveImport.run(Path("a"))
+    report = ArchiveImport.run(Path("a"), archive.NOW)
 
     assert report.created == [1]
 
@@ -261,7 +260,7 @@ def stored(media_root, name: str) -> bytes:
 def test_a_front_is_the_enhanced_copy(tmp_path, media_root):
     root = archive.build(tmp_path / "a", [archive.row(1)])
 
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
     photo = Photo.objects.get()
     assert (
@@ -287,14 +286,14 @@ def test_a_row_without_an_enhanced_front_is_skipped_and_named(tmp_path, capsys):
 def reimport_changed(root, sides=("front",)):
     for side in sides:
         archive.enhanced(root, f"photos/0001_{side}.jpg", colour="black")
-    return ArchiveImport.run(root)
+    return ArchiveImport.run(root, archive.NOW)
 
 
 def test_a_changed_enhanced_file_replaces_the_image_and_keeps_details(
     tmp_path, media_root, capsys
 ):
     root = archive.build(tmp_path / "a", [archive.row(1)])
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
     photo = Photo.objects.get()
     Photo.objects.filter(pk=photo.pk).update(year=1960, published=True)
     photo.people.add(PersonFactory())
@@ -320,7 +319,7 @@ def test_a_changed_enhanced_file_replaces_the_image_and_keeps_details(
 
 def test_replaced_files_go_to_previous_and_keep_their_names(tmp_path, media_root):
     root = archive.build(tmp_path / "a", [archive.row(1)])
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
     old_back = stored(media_root, "photos/0001/back.jpg")
 
     report = reimport_changed(root, sides=("front", "back"))
@@ -347,10 +346,10 @@ def test_replaced_files_go_to_previous_and_keep_their_names(tmp_path, media_root
 
 def test_an_unchanged_reimport_changes_nothing(tmp_path, media_root):
     root = archive.build(tmp_path / "a", [archive.row(1)])
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
     before = {p: p.stat().st_mtime_ns for p in media_root.rglob("*") if p.is_file()}
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     after = {p: p.stat().st_mtime_ns for p in media_root.rglob("*") if p.is_file()}
     assert (report.updated, report.skipped, after) == ([], [1], before)
@@ -359,10 +358,10 @@ def test_an_unchanged_reimport_changes_nothing(tmp_path, media_root):
 def test_a_reimport_that_brings_the_back_takes_the_manifests_status(tmp_path):
     rows = [archive.row(5, back="", status="front only")]
     root = archive.build(tmp_path / "a", rows)
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
     archive.build(root, [archive.row(5)])
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     photo = Photo.objects.get()
     assert (report.updated, photo.status, bool(photo.back)) == ([5], "ok", True)
@@ -370,10 +369,10 @@ def test_a_reimport_that_brings_the_back_takes_the_manifests_status(tmp_path):
 
 def test_a_reimport_that_only_changes_the_status_takes_it(tmp_path):
     root = archive.build(tmp_path / "a", [archive.row(5, status="back missing")])
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
     archive.build(root, [archive.row(5)], images=False)
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.updated, Photo.objects.get().status) == ([5], "ok")
 
@@ -381,10 +380,10 @@ def test_a_reimport_that_only_changes_the_status_takes_it(tmp_path):
 def test_a_back_only_photo_takes_a_new_status_alone(tmp_path):
     rows = [archive.row(4, front="", status="back missing")]
     root = archive.build(tmp_path / "a", rows)
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
     archive.build(root, [archive.row(4, front="", status="back without front")])
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.updated, Photo.objects.get().status) == ([4], "back without front")
 
@@ -419,7 +418,7 @@ def test_a_row_without_an_enhanced_back_comes_in_without_it(tmp_path, capsys):
 def test_the_manifest_cannot_take_an_upload_number(tmp_path):
     root = archive.build(tmp_path / "a", [archive.row(9002)])
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.not_replaced, Photo.objects.exists()) == ([9002], False)
 
@@ -427,7 +426,7 @@ def test_the_manifest_cannot_take_an_upload_number(tmp_path):
 def test_the_manifest_cannot_put_a_scan_in_the_uploads_batch(tmp_path):
     root = archive.build(tmp_path / "a", [archive.row(5, batch=9000)])
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert not Photo.objects.exists()
     assert report.errors == ["0005: netinkamas partijos numeris"]
@@ -435,7 +434,7 @@ def test_the_manifest_cannot_put_a_scan_in_the_uploads_batch(tmp_path):
 
 def test_a_storage_failure_is_a_row_error_and_the_import_goes_on(tmp_path, monkeypatch):
     root = archive.build(tmp_path / "a", [archive.row(1)])
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
     archive.enhanced(root, "photos/0001_front.jpg", colour="black")
     archive.build(root, [archive.row(1), archive.row(2)])
     archive.enhanced(root, "photos/0001_front.jpg", colour="black")
@@ -444,7 +443,7 @@ def test_a_storage_failure_is_a_row_error_and_the_import_goes_on(tmp_path, monke
         raise OSError("disk full")
 
     monkeypatch.setattr(ArchiveImport, "_keep_previous", staticmethod(broken))
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.created, report.errors) == ([2], ["0001: disk full"])
     assert Photo.objects.get(number=1).front.name == "photos/0001/front.jpg"
@@ -453,13 +452,13 @@ def test_a_storage_failure_is_a_row_error_and_the_import_goes_on(tmp_path, monke
 def test_a_reimport_costs_the_same_queries_for_more_photos(tmp_path):
     small = archive.build(tmp_path / "s", [archive.row(n) for n in (1, 2)])
     big = archive.build(tmp_path / "b", [archive.row(n) for n in range(3, 9)])
-    ArchiveImport.run(small)
-    ArchiveImport.run(big)
+    ArchiveImport.run(small, archive.NOW)
+    ArchiveImport.run(big, archive.NOW)
 
     with CaptureQueriesContext(connection) as two:
-        ArchiveImport.run(small)
+        ArchiveImport.run(small, archive.NOW)
     with CaptureQueriesContext(connection) as six:
-        ArchiveImport.run(big)
+        ArchiveImport.run(big, archive.NOW)
 
     assert len(two) == len(six)
 
@@ -469,18 +468,18 @@ def test_manifest_paths_written_on_windows_are_found(tmp_path):
     rows = [archive.row(1, front=r"photos\0001_front.jpg", back=r"..\..\0001_back.jpg")]
     archive.build(root, rows, images=False)
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.created, report.errors) == ([1], [])
 
 
 def test_a_front_whose_suffix_changed_leaves_no_old_original(tmp_path, media_root):
     root = archive.build(tmp_path / "a", [archive.row(1)])
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
     archive.build(root, [archive.row(1, front="photos/0001_front.png")], images=False)
     archive.image(root / "enhanced" / "0001_front.png", colour="black")
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     photo = Photo.objects.get()
     assert (report.updated, photo.front.name) == ([1], "photos/0001/front.png")
@@ -492,7 +491,7 @@ def test_a_file_of_another_kind_is_reported_as_missing(tmp_path):
     root = archive.build(tmp_path / "a", rows, images=False)
     archive.image(root / "enhanced" / "0001_front.gif")
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.created, report.errors) == (
         [],
@@ -503,7 +502,7 @@ def test_a_file_of_another_kind_is_reported_as_missing(tmp_path):
 def test_a_size_that_is_not_a_number_comes_in_as_0(tmp_path):
     root = archive.build(tmp_path / "a", [archive.row(1, width_cm="10,2")])
 
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
     assert Photo.objects.get().width_cm == 0.0
 
@@ -512,25 +511,24 @@ def test_a_scan_time_with_its_offset_is_kept(tmp_path):
     rows = [archive.row(1, scanned_at="2026-12-01T18:30:00+02:00")]
     root = archive.build(tmp_path / "a", rows)
 
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
     assert Batch.objects.get().scanned_at == datetime(2026, 12, 1, 16, 30, tzinfo=UTC)
 
 
 def test_a_scan_time_that_cannot_be_read_is_the_import_time(tmp_path):
     root = archive.build(tmp_path / "a", [archive.row(1, scanned_at="vakar")])
-    before = timezone.now()
 
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
-    assert before <= Batch.objects.get().scanned_at <= timezone.now()
+    assert Batch.objects.get().scanned_at == archive.NOW
 
 
 def test_the_copies_take_the_sizes_the_settings_give(tmp_path, media_root, settings):
     settings.WEB_SIZE, settings.THUMB_SIZE = 800, 120
     root = archive.build(tmp_path / "a", [archive.row(7)])
 
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
     photo = Photo.objects.get()
     sizes = [
@@ -547,7 +545,7 @@ def test_an_import_reads_the_batches_the_same_times_for_2_rows_as_for_6(tmp_path
             [archive.row(n, batch=numbers[0]) for n in numbers],
         )
         with CaptureQueriesContext(connection) as queries:
-            ArchiveImport.run(root)
+            ArchiveImport.run(root, archive.NOW)
         return sum(
             '"photos_batch"' in q["sql"] or "`photos_batch`" in q["sql"]
             for q in queries
@@ -574,7 +572,7 @@ def test_a_new_batch_rolled_back_with_its_first_photo_is_made_again(
         attach(self, photo, side, derived)
 
     monkeypatch.setattr(ArchiveImport, "_attach", disk_full_once)
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert (report.created, report.errors) == ([2], ["0001: disk full"])
     assert Photo.objects.get().batch.number == 1

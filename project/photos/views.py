@@ -119,7 +119,9 @@ class Upload(GenericView):
             return self.render_to_response(self.get_context_data(form=form))
 
         data = form.cleaned_data
-        uploaded = MemberUpload.run(data["photos"], data["phone"], request.user)
+        uploaded = MemberUpload.run(
+            data["photos"], data["phone"], request.user, timezone.now()
+        )
         for text in uploaded.warnings:
             messages.warning(request, text)
         photos = uploaded.photos
@@ -456,7 +458,7 @@ class Review(StaffOnlyMixin, GenericView):
             return self._render(form)
 
         try:
-            report = ArchiveUpload.run(form.cleaned_data["archive"])
+            report = ArchiveUpload.run(form.cleaned_data["archive"], timezone.now())
         except (UploadError, ArchiveError) as e:
             messages.error(request, str(e))
             return redirect("photos:review")

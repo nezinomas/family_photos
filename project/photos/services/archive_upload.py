@@ -1,5 +1,6 @@
 import tempfile
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from django.core.files.uploadedfile import UploadedFile
@@ -14,7 +15,7 @@ class ArchiveUpload:
     imported. UploadError or ArchiveError says why it was refused."""
 
     @classmethod
-    def run(cls, archive: UploadedFile) -> ImportReport:
+    def run(cls, archive: UploadedFile, now: datetime) -> ImportReport:
         with tempfile.TemporaryDirectory() as folder:
             root = ArchiveUnpack.run(archive, Path(folder))
-            return ArchiveImport.run(root)
+            return ArchiveImport.run(root, now)

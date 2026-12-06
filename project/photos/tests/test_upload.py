@@ -300,7 +300,7 @@ def test_a_later_import_does_not_replace_an_upload(member_client, tmp_path):
     before = stored(Photo.objects.get())
     root = archive.build(tmp_path / "a", [archive.row(9001)])
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert report.not_replaced == [9001]
     assert stored(Photo.objects.get()) == before

@@ -29,7 +29,7 @@ def import_scenes(root, scenes: dict[int, tuple[int, float]]):
     archive.build(root, [archive.row(number) for number in scenes])
     for number, (seed, scale) in scenes.items():
         archive.scene(root / "enhanced" / f"{number:04d}_front.jpg", seed, scale)
-    return ArchiveImport.run(root)
+    return ArchiveImport.run(root, archive.NOW)
 
 
 def hash_of(seed, scale=1.0, tmp_path=None):
@@ -51,7 +51,7 @@ def test_a_front_gets_a_64_bit_hash_as_16_hex_digits(tmp_path):
 
 def test_a_photo_without_a_front_has_no_hash(tmp_path):
     rows = [archive.row(4, front="", status="back without front")]
-    ArchiveImport.run(archive.build(tmp_path / "a", rows))
+    ArchiveImport.run(archive.build(tmp_path / "a", rows), archive.NOW)
 
     assert Photo.objects.get().front_hash == ""
 
@@ -62,7 +62,7 @@ def test_the_hash_is_recomputed_when_a_reimport_replaces_the_front(tmp_path):
     first = Photo.objects.get().front_hash
 
     archive.scene(root / "enhanced" / "0001_front.jpg", seed=2)
-    ArchiveImport.run(root)
+    ArchiveImport.run(root, archive.NOW)
 
     assert Photo.objects.get().front_hash not in ("", first)
 

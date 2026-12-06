@@ -6,9 +6,13 @@ the import took.
 
 import csv
 import random
+from datetime import UTC, datetime
 from pathlib import Path
 
 from PIL import Image
+
+# the moment a test's import runs: its clock
+NOW = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
 
 FIELDS = [
     "id",

@@ -125,7 +125,9 @@ class DigestOptIn(GenericView):
             return redirect("users:profile")
         form = DigestForm(data=request.POST)
         form.is_valid()  # a checkbox is always valid
-        DigestChoice.run(request.user, form.cleaned_data["wants_digest"])
+        DigestChoice.run(
+            request.user, form.cleaned_data["wants_digest"], timezone.now()
+        )
         messages.success(request, _("Saved."))
         return redirect("users:profile")
 

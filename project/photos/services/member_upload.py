@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 from django.db import transaction
 from django.utils.translation import gettext as _
@@ -25,10 +26,11 @@ class MemberUpload:
         photos: list[dict[str, Derived]],
         phone: bool,
         user: User,
+        now: datetime,
     ) -> "MemberUpload":
         # all or none: a failure on the third photo leaves no first two to upload again
         with transaction.atomic():
-            made = [PhotoUpload.run(sides, phone) for sides in photos]
+            made = [PhotoUpload.run(sides, phone, now) for sides in photos]
         return cls(made, _warnings(made, user))
 
 

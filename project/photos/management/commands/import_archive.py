@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 
 from ...services.archive_import import ArchiveError, ArchiveImport
 
@@ -13,7 +14,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         try:
-            report = ArchiveImport.run(options["folder"])
+            report = ArchiveImport.run(options["folder"], timezone.now())
         except ArchiveError as e:
             raise CommandError(str(e)) from e
 
