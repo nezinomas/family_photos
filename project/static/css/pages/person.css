@@ -1,0 +1,29 @@
+/* A person's page: the name, "This is me", their photos on the gallery's sheet. */
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: var(--gap);
+
+  .page-title {
+    margin-bottom: 0.25rem;
+  }
+}
+
+.person__me {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0;
+}
+
+.person__claimed {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.person__merge {
+  margin-top: calc(var(--gap) * 2);
+}

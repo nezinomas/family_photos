@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ person.name }} · {% translate "Family photos" %}{% endblock title %}
+{% block body_class %}page-person{% endblock body_class %}
+
+{% block content %}
+<nav class="photo-nav" aria-label="{% translate 'Other photos' %}">
+  <a class="photo-nav__back" href="{% url 'photos:gallery' %}"><span aria-hidden="true">←</span> {% translate "All photos" %}</a>
+</nav>
+
+<header class="person">
+  <div>
+    <h1 class="page-title">{{ person.name }}</h1>
+    <p class="gallery-count">{% blocktranslate with count=photos|length %}Photos: {{ count }}{% endblocktranslate %}</p>
+  </div>
+  <form class="person__me" method="post" action="{% url 'photos:person_me' person.pk %}">
+    {% csrf_token %}
+    {% if user.person_id == person.pk %}
+    <span class="person__claimed">{% translate "This is you." %}</span>
+    <button class="button button--quiet button--small" type="submit" name="undo" value="1">{% translate "This is not me" %}</button>
+    {% elif claimed_by %}
+    <span class="person__claimed">{% blocktranslate with name=claimed_by.display_name %}Member: {{ name }}{% endblocktranslate %}</span>
+    {% elif not user.person_id %}
+    <button class="button button--quiet button--small" type="submit">{% translate "This is me" %}</button>
+    {% endif %}
+  </form>
+</header>
+
+<ul class="sheet">
+  {% for photo in photos %}
+    {% include "photos/_tile.html" %}
+  {% endfor %}
+</ul>
+
+{% if merge_form %}
+<section class="panel person__merge">
+  <h2 class="panel__title">{% translate "Merge persons" %}</h2>
+  <form class="inline-form" method="post" action="{% url 'photos:person_merge' person.pk %}">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" with form=merge_form %}
+    <button class="button" type="submit">{% translate "Merge persons" %}</button>
+  </form>
+</section>
+{% endif %}
+{% endblock content %}

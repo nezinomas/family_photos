@@ -37,7 +37,8 @@
       <dt>{% translate "Place" %}</dt><dd>{% if photo.place %}<a href="{% url 'photos:gallery' %}?place={{ photo.place.pk }}">{{ photo.place.name }}</a>{% else %}{% translate "Unknown" %}{% endif %}</dd>
       <dt>{% translate "People" %}</dt>
       <dd class="facts__chips">
-        {% for tag in photo.tags.all %}<span class="tag"><a class="chip" href="{% url 'photos:gallery' %}?person={{ tag.person.pk }}">{{ tag.person.name }}</a>{% if tag.position_note %} <span class="tag__note">{{ tag.position_note }}</span>{% endif %}</span>
+        {% for tag in photo.tags.all %}<span class="tag"><a class="chip" href="{% url 'photos:person' tag.person.pk %}">{{ tag.person.name }}</a>{% if tag.position_note %} <span class="tag__note">{{ tag.position_note }}</span>{% endif %}{% if user.person_id and tag.person_id == user.person_id %}
+          <form class="tag__remove" method="post" action="{% url 'photos:tag_remove' tag.pk %}">{% csrf_token %}<button class="link-button" type="submit">{% translate "Remove my tag" %}</button></form>{% endif %}</span>
         {% empty %}{% translate "Unknown people" %}{% endfor %}
       </dd>
       <dt>{% translate "Number" %}</dt><dd>{{ photo.label }}</dd>

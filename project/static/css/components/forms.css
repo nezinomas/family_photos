@@ -135,3 +135,15 @@
   margin: 0.25rem 0 0;
   padding-left: 1.1rem;
 }
+
+/* A quiet action inside a line of text, such as removing one's own tag. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}

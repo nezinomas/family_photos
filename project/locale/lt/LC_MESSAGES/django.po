@@ -725,3 +725,32 @@ msgstr "Po vieną žmogų eilutėje; ištrinkite vardą, kad pašalintumėte."
 
 msgid "Write who is there too."
 msgstr "Įrašykite, kas čia yra."
+
+msgid "Merge persons"
+msgstr "Sujungti asmenis"
+
+msgid "This is me"
+msgstr "Tai aš"
+
+msgid "This is not me"
+msgstr "Tai ne aš"
+
+msgid "This is you."
+msgstr "Tai jūs."
+
+#, python-format
+msgid "Member: %(name)s"
+msgstr "Narys: %(name)s"
+
+msgid "Remove my tag"
+msgstr "Pašalinti mano žymą"
+
+msgid "The same person, written differently"
+msgstr "Tas pats asmuo, užrašytas kitaip"
+
+msgid "Their tags move here and the name is removed."
+msgstr "Žymos persikels čia, o šis vardas bus pašalintas."
+
+#, python-format
+msgid "%(name)s was linked to a member; that link is removed."
+msgstr "%(name)s buvo susietas su nariu; šis ryšys pašalintas."

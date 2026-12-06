@@ -4,27 +4,32 @@ from pathlib import Path, PurePosixPath
 
 from django.conf import settings
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Prefetch, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from vanilla import GenericModelView, GenericView, UpdateView
 
+from ..users.models import User
 from ..users.views import StaffOnlyMixin
 from .forms import (
     UNDATED,
     ArchiveUploadForm,
     CommentForm,
     GalleryFilterForm,
+    PersonMergeForm,
     PhotoForm,
 )
 from .models import Batch, Person, Photo, Place, Tag
 from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import ArchiveUnpack, UploadError
+from .services.person_merge import PersonMerge
 
 PAGE_SIZE = 60
 # tiles above the fold load at once; the rest wait until scrolled near
@@ -34,25 +39,25 @@ GALLERY_ORDER = (F("year").asc(nulls_last=True), "number")
 MEDIA_MAX_AGE = 24 * 60 * 60
 
 
+# what a tile needs, for the gallery and a person's page
+TILE_FIELDS = (
+    "number",
+    "front_thumb",
+    "back_thumb",
+    "web_width",
+    "web_height",
+    "year",
+    "year_approximate",
+)
+
+
 class Gallery(GenericView):
     template_name = "photos/gallery.html"
 
     def get(self, request):
         visible = Photo.objects.visible_to(request.user)
         filters = GalleryFilterForm(request.GET)
-        photos = (
-            filters.filter(visible)
-            .only(
-                "number",
-                "front_thumb",
-                "back_thumb",
-                "web_width",
-                "web_height",
-                "year",
-                "year_approximate",
-            )
-            .order_by(F("year").asc(nulls_last=True), "number")
-        )
+        photos = filters.filter(visible).only(*TILE_FIELDS).order_by(*GALLERY_ORDER)
         page = Paginator(photos, PAGE_SIZE).get_page(request.GET.get("page"))
         query = request.GET.copy()
         query.pop("page", None)
@@ -167,6 +172,95 @@ class PhotoEdit(UpdateView):
             .values_list("name", flat=True),
             **kwargs,
         )
+
+
+class PersonPage(GenericModelView):
+    template_name = "photos/person.html"
+    queryset = Person.objects.all()
+    context_object_name = "person"
+
+    def get(self, request, pk):
+        self.object = self.get_object()
+        photos = (
+            Photo.objects.visible_to(request.user)
+            .filter(tags__person=self.object)
+            .only(*TILE_FIELDS)
+            .order_by(*GALLERY_ORDER)
+        )
+        # a name seen only on photos withheld from this member stays unknown
+        if not request.user.is_staff and not photos.exists():
+            raise Http404
+        context = self.get_context_data(
+            photos=photos,
+            eager_tiles=EAGER_TILES,
+            claimed_by=User.objects.filter(person=self.object).first(),
+            merge_form=PersonMergeForm(person=self.object)
+            if request.user.is_staff
+            else None,
+        )
+        return self.render_to_response(context)
+
+
+class PersonClaim(GenericModelView):
+    """ "This is me": a member links themselves to a person, or undoes it."""
+
+    def get_queryset(self):
+        visible = Photo.objects.visible_to(self.request.user)
+        return Person.objects.filter(photos__in=visible).distinct()
+
+    def post(self, request, pk):
+        person = self.get_object()
+        user = request.user
+        if "undo" in request.POST:
+            if user.person_id == person.pk:
+                user.person = None
+                user.save(update_fields=["person"])
+        elif user.person_id != person.pk:
+            # one person a member, and one member a person
+            if user.person_id or User.objects.filter(person=person).exists():
+                raise PermissionDenied
+            user.person = person
+            try:
+                with transaction.atomic():
+                    user.save(update_fields=["person"])
+            except IntegrityError:
+                # another member claimed them a moment ago
+                raise PermissionDenied from None
+        return redirect("photos:person", pk=person.pk)
+
+
+class PersonMergeView(StaffOnlyMixin, GenericModelView):
+    queryset = Person.objects.all()
+
+    def post(self, request, pk):
+        person = self.get_object()
+        form = PersonMergeForm(request.POST, person=person)
+        if not form.is_valid():
+            messages.error(request, form.errors["other"][0])
+        elif not PersonMerge.run(person, other := form.cleaned_data["other"]):
+            messages.warning(
+                request,
+                _("%(name)s was linked to a member; that link is removed.")
+                % {"name": other.name},
+            )
+        return redirect("photos:person", pk=person.pk)
+
+
+class TagRemove(GenericModelView):
+    """A member takes their own tag off a photo; another's answers 403."""
+
+    lookup_field = "pk"
+
+    def get_queryset(self):
+        visible = Photo.objects.visible_to(self.request.user)
+        return Tag.objects.filter(photo__in=visible).select_related("photo")
+
+    def post(self, request, pk):
+        tag = self.get_object()
+        if request.user.person_id is None or tag.person_id != request.user.person_id:
+            raise PermissionDenied
+        tag.delete()
+        return redirect("photos:photo", number=tag.photo.number)
 
 
 class Media(GenericView):

@@ -250,3 +250,8 @@
     margin-bottom: 0.5rem;
   }
 }
+
+.tag__remove {
+  display: inline;
+  margin: 0;
+}

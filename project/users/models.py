@@ -14,6 +14,14 @@ from django.utils.translation import gettext_lazy as _
 class User(AbstractUser):
     # NULL when a member gave none: many may have none, but an address is one person's
     email = models.EmailField(_("Email (optional)"), null=True, blank=True, unique=True)
+    # NULL until the member says "This is me" on a person's page: most never will
+    person = models.OneToOneField(
+        "photos.Person",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="member",
+    )
 
     def clean(self):
         super().clean()

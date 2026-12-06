@@ -124,6 +124,18 @@ class CommentForm(forms.ModelForm):
         widgets = {"text": forms.Textarea(attrs={"rows": 3})}
 
 
+class PersonMergeForm(forms.Form):
+    other = forms.ModelChoiceField(
+        Person.objects.all(),
+        label=_("The same person, written differently"),
+        help_text=_("Their tags move here and the name is removed."),
+    )
+
+    def __init__(self, *args, person, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["other"].queryset = Person.objects.exclude(pk=person.pk)
+
+
 class ArchiveUploadForm(forms.Form):
     archive = forms.FileField(label=_("Archive zip file"))
 
