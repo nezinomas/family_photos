@@ -881,6 +881,107 @@ msgstr "Nuotraukos priekis"
 msgid "Back of the photo, if something is written on it"
 msgstr "Nuotraukos nugarėlė, jei ant jos kas nors parašyta"
 
+msgid "Upload photos"
+msgstr "Įkelti nuotraukas"
+
+msgid "Drag photos here"
+msgstr "Nuvilkite nuotraukas čia"
+
+msgid "or"
+msgstr "arba"
+
+msgid "Choose files"
+msgstr "Pasirinkti failus"
+
+#, python-format
+msgid "Several at once, up to %(count)s files."
+msgstr "Galima kelias iš karto, iki %(count)s failų."
+
+msgid ""
+"If you have the back of the photo too, name the files <strong>name_front."
+"jpg</strong> and <strong>name_back.jpg</strong>: they become one photo that "
+"turns over."
+msgstr ""
+"Jei turite ir nuotraukos nugarėlę, pavadinkite failus <strong>vardas_front."
+"jpg</strong> ir <strong>vardas_back.jpg</strong> – programa juos sujungs į "
+"vieną nuotrauką, kurią galima apversti."
+
+msgid "A file without _front or _back in its name is a photo without a back."
+msgstr ""
+"Failas, kurio pavadinime nėra _front ar _back, įkeliamas kaip nuotrauka be "
+"nugarėlės."
+
+msgid "Or choose the front and the back one by one"
+msgstr "Arba pasirinkite priekį ir nugarėlę atskirai"
+
+msgid "Handy on a phone, where photos are named like IMG_1234."
+msgstr "Patogu telefone, kur nuotraukos vadinasi panašiai į IMG_1234."
+
+msgid "Ready"
+msgstr "Paruošta"
+
+msgid "No back"
+msgstr "Be nugarėlės"
+
+msgid "No front"
+msgstr "Be priekio"
+
+msgid "Remove the files marked in red to upload the rest."
+msgstr "Pašalinkite raudonai pažymėtus failus, kad galėtumėte įkelti kitus."
+
+msgid "No preview"
+msgstr "Peržiūros nėra"
+
+msgid "Photos to upload: {count}"
+msgstr "Bus įkelta nuotraukų: {count}"
+
+msgid "Uploading…"
+msgstr "Įkeliama…"
+
+msgid ""
+"There is no front for this back. Name the front the same, ending in _front."
+msgstr ""
+"Nėra šios nugarėlės priekio. Pavadinkite priekį taip pat, tik su _front "
+"pabaigoje."
+
+msgid "Several files are the same photo's front or back."
+msgstr "Keli failai yra tos pačios nuotraukos priekis arba nugarėlė."
+
+#, python-format
+msgid "At most %(count)s files at once; upload the rest after these."
+msgstr "Vienu kartu daugiausia %(count)s failų; likusius įkelkite po šių."
+
+#, python-format
+msgid ""
+"Together the files are larger than %(size)s MB; upload some now and the "
+"rest after."
+msgstr ""
+"Visi failai kartu didesni nei %(size)s MB; dalį įkelkite dabar, kitus "
+"vėliau."
+
+msgid "Choose the front too."
+msgstr "Pasirinkite ir priekį."
+
+msgid "Choose at least one photo."
+msgstr "Pasirinkite bent vieną nuotrauką."
+
+#, python-format
+msgid "%(new)s looks like %(number)s"
+msgstr "%(new)s panaši į %(number)s"
+
+msgid "Uploaded"
+msgstr "Įkelta"
+
+msgid ""
+"Relatives can see them now. Open each one to write who is in it, when and "
+"where."
+msgstr ""
+"Giminės jau gali jas matyti. Atidarykite kiekvieną ir parašykite, kas joje, "
+"kada ir kur."
+
+msgid "Describe"
+msgstr "Aprašyti"
+
 msgid "File is larger than 7 MB."
 msgstr "Failas didesnis nei 7 MB."
 

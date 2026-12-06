@@ -1,23 +1,95 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
-{% block title %}{% translate "Upload a photo" %} · {% translate "Family photos" %}{% endblock title %}
+{% block title %}{% translate "Upload photos" %} · {% translate "Family photos" %}{% endblock title %}
 {% block body_class %}page-upload{% endblock body_class %}
 
 {% block content %}
 <div class="upload">
 <p class="page-back"><a class="button button--quiet back" href="{% url 'photos:gallery' %}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
+
+{% if uploaded %}
+<section class="panel" aria-labelledby="uploaded-title">
+  <h2 class="panel__title" id="uploaded-title">{% translate "Uploaded" %}</h2>
+  <p class="panel__lead">{% translate "Relatives can see them now. Open each one to write who is in it, when and where." %}</p>
+  <ul class="uploaded">
+    {% for photo in uploaded %}
+    <li>
+      <a class="uploaded__item" href="{% url 'photos:photo_edit' photo.number %}">
+        <img class="uploaded__thumb" src="{{ photo.cover_thumb.url }}" alt="" width="{{ photo.web_width }}" height="{{ photo.web_height }}">
+        <span>{{ photo.label }}</span>
+        <span class="uploaded__action">{% translate "Describe" %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
 <section class="panel">
-  <h1 class="panel__title">{% translate "Upload a photo" %}</h1>
+  <h1 class="panel__title">{% translate "Upload photos" %}</h1>
   <p class="panel__lead">{% translate "A JPEG or a phone's HEIC photo, up to 7 MB. Relatives see it at once; where it was taken is removed from the file." %}</p>
-  <form method="post" enctype="multipart/form-data">
+  <form method="post" enctype="multipart/form-data" data-drop-form>
     {% csrf_token %}
-    {% include "includes/form_fields.html" %}
+    {{ form.non_field_errors }}
+
+    <div class="drop{% if form.files.errors %} drop--error{% endif %}" data-drop
+      data-max-files="{{ form.MAX_FILES }}" data-max-bytes="{{ max_bytes }}" data-max-total="{{ max_total }}"
+      data-text-ready="{% translate 'Ready' %}"
+      data-text-no-back="{% translate 'No back' %}"
+      data-text-missing-front="{% translate 'No front' %}"
+      data-text-fix="{% translate 'Remove the files marked in red to upload the rest.' %}"
+      data-text-no-preview="{% translate 'No preview' %}"
+      data-text-remove="{% translate 'Remove' %}"
+      data-text-too-big="{% translate 'File is larger than 7 MB.' %}"
+      data-text-too-large="{% blocktranslate with size=form.MAX_TOTAL_MB %}Together the files are larger than {{ size }} MB; upload some now and the rest after.{% endblocktranslate %}"
+      data-text-no-front="{{ no_front }}"
+      data-text-twice="{{ same_side_twice }}"
+      data-text-too-many="{% blocktranslate with count=form.MAX_FILES %}At most {{ count }} files at once; upload the rest after these.{% endblocktranslate %}"
+      data-text-count="{% translate 'Photos to upload: {count}' %}"
+      data-text-sending="{% translate 'Uploading…' %}">
+      <label class="drop__zone">
+        <svg class="drop__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <span class="drop__title">{% translate "Drag photos here" %}</span>
+        <span class="drop__or">{% translate "or" %}</span>
+        <span class="button drop__choose">{% translate "Choose files" %}</span>
+        <span class="drop__note">{% blocktranslate with count=form.MAX_FILES %}Several at once, up to {{ count }} files.{% endblocktranslate %}</span>
+        {{ form.files }}
+      </label>
+      {% for error in form.files.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+      <div class="drop__help">
+        <p>{% blocktranslate %}If you have the back of the photo too, name the files <strong>name_front.jpg</strong> and <strong>name_back.jpg</strong>: they become one photo that turns over.{% endblocktranslate %}</p>
+        <p>{% translate "A file without _front or _back in its name is a photo without a back." %}</p>
+      </div>
+      <p class="drop__count" data-drop-count aria-live="polite"></p>
+      <ul class="drop__list" data-drop-list></ul>
+    </div>
+
+    <div class="field">
+      <label class="field__check">{{ form.phone }} {{ form.phone.label }}</label>
+    </div>
+
+    <details class="upload__single"{% if form.front.errors or form.back.errors %} open{% endif %}>
+      <summary>{% translate "Or choose the front and the back one by one" %}</summary>
+      <p class="field__help">{% translate "Handy on a phone, where photos are named like IMG_1234." %}</p>
+      {% for field in form %}{% if field.name == "front" or field.name == "back" %}
+      <div class="field{% if field.errors %} field--error{% endif %}">
+        <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+      </div>
+      {% endif %}{% endfor %}
+    </details>
+
     <p class="upload__actions">
-      <button class="button" type="submit">{% translate "Upload" %}</button>
+      <button class="button" type="submit" data-drop-submit>{% translate "Upload" %}</button>
       <a class="button button--quiet" href="{% url 'photos:gallery' %}">{% translate "Cancel" %}</a>
     </p>
   </form>
 </section>
 </div>
 {% endblock content %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}" src="{% static 'js/upload_drop.js' %}"></script>
+{% endblock scripts %}
