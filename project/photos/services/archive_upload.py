@@ -6,12 +6,16 @@ previews. The untouched photos (photos/) and the full-bed scans
 """
 
 import shutil
+import tempfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from django.conf import settings
+from django.core.files.uploadedfile import UploadedFile
 from django.utils.translation import gettext as _
+
+from .archive_import import ArchiveImport, ImportReport
 
 
 class UploadError(Exception):
@@ -75,3 +79,15 @@ class ArchiveUnpack:
         if path.is_absolute() or ".." in path.parts or ":" in name:
             raise UploadError(_("Bad path in the zip file: %(name)s") % {"name": name})
         return path
+
+
+@dataclass
+class ArchiveUpload:
+    """A scanner archive's zip, unpacked into a folder that goes away after, and
+    imported. UploadError or ArchiveError says why it was refused."""
+
+    @classmethod
+    def run(cls, archive: UploadedFile) -> ImportReport:
+        with tempfile.TemporaryDirectory() as folder:
+            root = ArchiveUnpack.run(archive, Path(folder))
+            return ArchiveImport.run(root)

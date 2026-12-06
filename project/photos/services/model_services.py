@@ -1,9 +1,9 @@
 from dataclasses import dataclass
 
-from django.db.models import F, Prefetch, Q, QuerySet
+from django.db.models import Count, F, Prefetch, Q, QuerySet
 
 from ...users.models import User
-from ..models import Collection, Comment, Person, Photo, Place, Tag
+from ..models import Batch, Collection, Comment, Person, Photo, Place, Tag
 from .gallery import GALLERY_ORDER, TILE_FIELDS, order
 
 
@@ -113,6 +113,31 @@ class TagModelService:
     def objects(self) -> QuerySet:
         visible = Photo.objects.visible_to(self.user)
         return Tag.objects.filter(photo__in=visible).select_related("photo")
+
+
+class BatchModelService:
+    """The batches, for administrators."""
+
+    @staticmethod
+    def with_counts() -> QuerySet:
+        """Every batch, newest first, with its photos counted: all, those members do
+        not see, and those with a problem."""
+        return Batch.objects.order_by("-number").annotate(
+            total=Count("photos"),
+            hidden=Count(
+                "photos",
+                filter=Q(photos__published=False) | Q(photos__hidden_at__isnull=False),
+            ),
+            problems=Count(
+                "photos",
+                filter=Q(
+                    photos__status__in=[
+                        Photo.Status.BACK_MISSING,
+                        Photo.Status.BACK_WITHOUT_FRONT,
+                    ]
+                ),
+            ),
+        )
 
 
 def _sides(photo: Photo, newest: bool) -> tuple[Q, Q]:

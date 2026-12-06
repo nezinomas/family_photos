@@ -1,13 +1,10 @@
 import mimetypes
-import tempfile
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
-from django.db import transaction
-from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -32,8 +29,8 @@ from .forms import (
     UploadForm,
 )
 from .models import Batch, Comment, Person, Photo, Revision, Tag
-from .services.archive_import import ArchiveError, ArchiveImport
-from .services.archive_upload import ArchiveUnpack, UploadError
+from .services.archive_import import ArchiveError
+from .services.archive_upload import ArchiveUpload, UploadError
 from .services.duplicates import PhotoMerge, lookalikes
 from .services.gallery import (
     EAGER_TILES,
@@ -43,6 +40,7 @@ from .services.gallery import (
 )
 from .services.media_access import MediaAccess
 from .services.model_services import (
+    BatchModelService,
     CommentModelService,
     PersonModelService,
     PhotoModelService,
@@ -51,6 +49,7 @@ from .services.model_services import (
 from .services.person_link import LinkRefusedError, PersonLink
 from .services.person_merge import PersonMerge
 from .services.photo_upload import MAX_BYTES
+from .services.publishing import BatchPublication, PhotoVisibility
 from .services.revisions import RevisionRecord, RevisionRestore
 from .services.tag_removal import TagRemoval
 from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE
@@ -490,13 +489,11 @@ class Review(StaffOnlyMixin, GenericView):
         if not form.is_valid():
             return self._render(form)
 
-        with tempfile.TemporaryDirectory() as folder:
-            try:
-                root = ArchiveUnpack.run(form.cleaned_data["archive"], Path(folder))
-                report = ArchiveImport.run(root)
-            except (UploadError, ArchiveError) as e:
-                messages.error(request, str(e))
-                return redirect("photos:review")
+        try:
+            report = ArchiveUpload.run(form.cleaned_data["archive"])
+        except (UploadError, ArchiveError) as e:
+            messages.error(request, str(e))
+            return redirect("photos:review")
 
         messages.success(request, report.summary())
         for notice in report.notices():
@@ -506,22 +503,7 @@ class Review(StaffOnlyMixin, GenericView):
         return redirect("photos:review")
 
     def _render(self, form):
-        batches = Batch.objects.order_by("-number").annotate(
-            total=Count("photos"),
-            hidden=Count(
-                "photos",
-                filter=Q(photos__published=False) | Q(photos__hidden_at__isnull=False),
-            ),
-            problems=Count(
-                "photos",
-                filter=Q(
-                    photos__status__in=[
-                        Photo.Status.BACK_MISSING,
-                        Photo.Status.BACK_WITHOUT_FRONT,
-                    ]
-                ),
-            ),
-        )
+        batches = BatchModelService.with_counts()
         return self.render_to_response(
             self.get_context_data(form=form, batches=batches)
         )
@@ -544,12 +526,7 @@ class BatchPublish(StaffOnlyMixin, GenericModelView):
     lookup_field = "number"
 
     def post(self, request, number):
-        photos = self.get_object().photos
-        with transaction.atomic():
-            photos.update(published=True)
-            photos.filter(shown_at__isnull=True, hidden_at__isnull=True).update(
-                shown_at=timezone.now()
-            )
+        BatchPublication.run(self.get_object())
         return redirect("photos:batch", number=number)
 
 
@@ -559,14 +536,5 @@ class PhotoToggle(StaffOnlyMixin, GenericModelView):
 
     def post(self, request, number):
         item = self.get_object()
-        row = Photo.objects.filter(pk=item.pk)
-        # conditional updates, so a batch published meanwhile keeps its shown_at
-        with transaction.atomic():
-            if item.hidden_at:
-                row.update(hidden_at=None)
-                row.filter(published=True, shown_at__isnull=True).update(
-                    shown_at=timezone.now()
-                )
-            else:
-                row.update(hidden_at=timezone.now())
+        PhotoVisibility.run(item)
         return redirect("photos:batch", number=item.batch.number)
