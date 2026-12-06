@@ -151,6 +151,21 @@ def test_the_viewer_carries_its_alt_text_and_its_failure_in_lithuanian(member_cl
     )
 
 
+def test_view_all_shows_its_words_and_a_corner_keeps_them_for_screen_readers(
+    member_client,
+):
+    PhotoFactory(number=3)
+
+    content = member_client.get(reverse("photos:gallery")).text
+
+    assert re.search(
+        r'gallery-view-all"[^>]*>.*?<span>Peržiūrėti visas</span>', content
+    )
+    assert re.search(
+        r'viewer-corner"[^>]*>.*?<span class="visually-hidden">Žiūrėti', content
+    )
+
+
 def test_the_photo_page_has_a_viewer_button(member_client):
     PhotoFactory(number=3)
 
