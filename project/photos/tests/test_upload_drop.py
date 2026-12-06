@@ -11,7 +11,7 @@ from django.urls import reverse
 from ..models import Photo
 from ..services.upload_pairing import SIDE_PATTERN, FilePairing
 from .factories import PhotoFactory
-from .test_upload import jpeg, stored
+from .helpers import jpeg, stored
 
 pytestmark = pytest.mark.django_db
 

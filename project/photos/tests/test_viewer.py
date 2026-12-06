@@ -6,6 +6,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from .factories import BatchFactory, CommentFactory, PhotoFactory, PlaceFactory
+from .helpers import tiles
 
 pytestmark = pytest.mark.django_db
 
@@ -19,8 +20,7 @@ def gallery_numbers(client, query: dict) -> list[int]:
     numbers, page = [], 1
     while True:
         content = client.get(reverse("photos:gallery"), query | {"page": page})
-        found = re.findall(r'class="tile__link" href="/nuotrauka/(\d+)/', content.text)
-        numbers += [int(n) for n in found]
+        numbers += tiles(content.text)
         if 'rel="next"' not in content.text:
             return numbers
         page += 1

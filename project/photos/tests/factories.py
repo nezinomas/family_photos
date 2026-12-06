@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import factory
 
-from ..models import Batch, Comment, Person, Photo, Place, Tag
+from ..models import Batch, Collection, Comment, Person, Photo, Place, Revision, Tag
 
 
 class BatchFactory(factory.django.DjangoModelFactory):
@@ -68,3 +68,22 @@ class TagFactory(factory.django.DjangoModelFactory):
 
     photo = factory.SubFactory(PhotoFactory)
     person = factory.SubFactory(PersonFactory)
+
+
+class CollectionFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Collection
+        django_get_or_create = ("name",)
+
+    name = "Klasiokai"
+
+
+class RevisionFactory(factory.django.DjangoModelFactory):
+    """A photo's details as a revision kept them; no author, as a first edit's
+    baseline has none."""
+
+    class Meta:
+        model = Revision
+
+    photo = factory.SubFactory(PhotoFactory)
+    snapshot = factory.LazyFunction(dict)

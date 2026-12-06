@@ -8,9 +8,10 @@ from django.urls import reverse
 
 from ...users.models import User
 from ...users.tests.factories import UserFactory
-from ..models import Person, Revision, Tag
+from ..models import Person, Tag
 from ..services.person_merge import PersonMerge
-from .factories import PersonFactory, PhotoFactory, TagFactory
+from .factories import PersonFactory, PhotoFactory, RevisionFactory, TagFactory
+from .helpers import tiles
 
 pytestmark = pytest.mark.django_db
 
@@ -22,11 +23,7 @@ def person_url(person, action=""):
 
 
 def shown(response) -> list[int]:
-    content = response.content.decode()
-    return [
-        int(n)
-        for n in re.findall(r'class="tile__link" href="/nuotrauka/(\d+)/', content)
-    ]
+    return tiles(response.content.decode())
 
 
 # person page
@@ -319,7 +316,7 @@ def test_a_person_claimed_by_another_a_moment_ago_answers_403(
 
 def test_a_revision_naming_the_merged_person_only_in_its_text_keeps_its_tags():
     kept, other = PersonFactory(name="Ona"), PersonFactory(name="Jonas")
-    revision = Revision.objects.create(
+    revision = RevisionFactory(
         photo=PhotoFactory(number=1),
         snapshot={"description": "Jonas", "tags": [["Petras", ""]]},
     )

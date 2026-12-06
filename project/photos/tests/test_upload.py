@@ -13,14 +13,12 @@ from ..services import photo_file
 from ..services.archive_import import ArchiveImport
 from . import archive
 from .factories import PhotoFactory
+from .helpers import DATE_TAKEN, EXIF_IFD, GPS, jpeg, stored
 
 pytestmark = pytest.mark.django_db
 
 register_heif_opener()
 
-GPS = 0x8825
-EXIF_IFD = 0x8769
-DATE_TAKEN = 0x9003
 ORIENTATION = 0x0112
 ARTIST = 0x013B
 OWNER_NAME = 0xA430
@@ -34,16 +32,6 @@ UNIQUE_ID = 0xA420
 WINDOWS_AUTHOR = 0x9C9D
 
 
-def jpeg(colour="red", size=(800, 600), gps=False, xmp=b"") -> bytes:
-    exif = Image.Exif()
-    exif[EXIF_IFD] = {DATE_TAKEN: "1975:06:01 12:00:00"}
-    if gps:
-        exif[GPS] = {1: "N", 2: (54.0, 41.0, 12.0), 3: "E", 4: (25.0, 17.0, 3.0)}
-    out = io.BytesIO()
-    Image.new("RGB", size, colour).save(out, "JPEG", exif=exif.tobytes(), xmp=xmp)
-    return out.getvalue()
-
-
 def heic(colour="blue") -> bytes:
     out = io.BytesIO()
     Image.new("RGB", (640, 480), colour).save(out, "HEIF")
@@ -55,11 +43,6 @@ def upload(client, front: bytes, name="IMG_0001.jpg", back: bytes = b"", **field
     if back:
         data["back"] = SimpleUploadedFile("back.jpg", back)
     return client.post(reverse("photos:upload"), data)
-
-
-def stored(photo: Photo, side="front") -> bytes:
-    with photo.original(side).open("rb") as f:
-        return f.read()
 
 
 def files_under(root) -> list:

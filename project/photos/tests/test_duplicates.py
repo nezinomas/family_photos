@@ -12,7 +12,7 @@ from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from PIL import Image
 
-from ..models import Comment, Photo, Revision
+from ..models import Comment, Photo
 from ..services.archive_import import ArchiveImport
 from ..services.duplicates import FrontIndex, closest, difference_hash
 from ..services.photo_merge import PhotoMerge
@@ -22,8 +22,10 @@ from .factories import (
     PersonFactory,
     PhotoFactory,
     PlaceFactory,
+    RevisionFactory,
     TagFactory,
 )
+from .helpers import merge
 
 pytestmark = pytest.mark.django_db
 
@@ -166,10 +168,6 @@ def test_members_are_not_told_about_lookalikes(client, member, tmp_path):
 # the merge
 
 
-def merge(client, number, kept):
-    return client.post(reverse("photos:photo_merge", args=[number]), {"kept": kept})
-
-
 def test_merging_moves_tags_comments_and_revisions_and_hides_the_duplicate(
     staff_client, staff
 ):
@@ -179,7 +177,7 @@ def test_merging_moves_tags_comments_and_revisions_and_hides_the_duplicate(
     TagFactory(photo=other, person__name="Ona", position_note="kairėje")
     TagFactory(photo=other, person__name="Jonas", position_note="")
     CommentFactory(photo=other)
-    Revision.objects.create(photo=other, snapshot={"year": None})
+    RevisionFactory(photo=other, snapshot={"year": None})
 
     response = merge(staff_client, 2, kept=1)
 
@@ -269,7 +267,7 @@ def test_a_merge_with_no_new_tags_keeps_the_moved_history_under_its_own_entry(
 ):
     kept = PhotoFactory(number=1, year=1956)
     other = PhotoFactory(number=2)
-    Revision.objects.create(photo=other, snapshot={"year": 1960})
+    RevisionFactory(photo=other, snapshot={"year": 1960})
 
     merge(staff_client, 2, kept=1)
 

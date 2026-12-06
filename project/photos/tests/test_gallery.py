@@ -11,17 +11,13 @@ from .. import query
 from ..forms import GalleryFilterForm
 from ..models import Photo
 from .factories import CommentFactory, PersonFactory, PhotoFactory, PlaceFactory
+from .helpers import tiles as tile_numbers
 
 pytestmark = pytest.mark.django_db
 
 
 def shown(response) -> list[int]:
-    return [
-        int(n)
-        for n in re.findall(
-            r'class="tile__link" href="/nuotrauka/(\d+)/', response.content.decode()
-        )
-    ]
+    return tile_numbers(response.content.decode())
 
 
 def test_members_see_only_published_photos(member_client):

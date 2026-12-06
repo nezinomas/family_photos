@@ -19,34 +19,9 @@ from .factories import (
     PlaceFactory,
     TagFactory,
 )
+from .helpers import edit, page, tags_of
 
 pytestmark = pytest.mark.django_db
-
-
-def page(client, number) -> str:
-    return client.get(reverse("photos:photo", args=[number])).content.decode()
-
-
-def edit(client, number, tags=(), **fields):
-    """Post the edit form as a browser does: fields as typed, tags as (name,
-    position note) rows, the photo's current tags counted as the initial rows."""
-    opened = list(
-        Tag.objects.filter(photo__number=number).values_list("person__name", flat=True)
-    )
-    data = {
-        "tags-TOTAL_FORMS": len(tags),
-        "tags-INITIAL_FORMS": len(opened),
-        "tags_before": opened,
-        **fields,
-    }
-    for i, (name, note) in enumerate(tags):
-        data[f"tags-{i}-name"] = name
-        data[f"tags-{i}-position_note"] = note
-    return client.post(reverse("photos:photo_edit", args=[number]), data)
-
-
-def tags_of(photo) -> list[tuple[str, str]]:
-    return sorted(photo.tags.values_list("person__name", "position_note"))
 
 
 def test_the_photo_flips_to_its_back(member_client):

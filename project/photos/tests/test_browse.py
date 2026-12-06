@@ -6,8 +6,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Collection
-from .factories import PersonFactory, PhotoFactory
+from .factories import CollectionFactory, PersonFactory, PhotoFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -34,12 +33,12 @@ def chips(response, group: str) -> list[tuple[str, str, str, bool]]:
 
 
 def test_the_collections_link_to_their_photos_with_counts(member_client):
-    classmates = Collection.objects.create(name="Danutės klasiokai")
-    summer = Collection.objects.create(name="Vasara")
+    classmates = CollectionFactory(name="Danutės klasiokai")
+    summer = CollectionFactory(name="Vasara")
     for number in (1, 2):
         PhotoFactory(number=number).collections.add(classmates)
     PhotoFactory(number=3).collections.add(summer)
-    Collection.objects.create(name="Tuščias")
+    CollectionFactory(name="Tuščias")
 
     response = member_client.get(reverse("photos:gallery"))
 
@@ -50,7 +49,7 @@ def test_the_collections_link_to_their_photos_with_counts(member_client):
 
 
 def test_an_unpublished_photo_does_not_count(member_client):
-    classmates = Collection.objects.create(name="Klasiokai")
+    classmates = CollectionFactory(name="Klasiokai")
     PhotoFactory(number=1, published=False).collections.add(classmates)
 
     response = member_client.get(reverse("photos:gallery"))
@@ -60,7 +59,7 @@ def test_an_unpublished_photo_does_not_count(member_client):
 
 
 def test_the_chosen_chip_is_marked_and_clears_its_filter(member_client):
-    classmates = Collection.objects.create(name="Klasiokai")
+    classmates = CollectionFactory(name="Klasiokai")
     PhotoFactory(number=1, year=1952).collections.add(classmates)
 
     response = member_client.get(
@@ -134,12 +133,12 @@ def test_the_browse_list_does_not_add_queries(member_client):
         return len(queries)
 
     PhotoFactory(number=1).people.add(PersonFactory())
-    PhotoFactory(number=2).collections.add(Collection.objects.create(name="A"))
+    PhotoFactory(number=2).collections.add(CollectionFactory(name="A"))
     before = count()
     for number in range(3, 9):
         photo = PhotoFactory(number=number)
         photo.people.add(PersonFactory())
-        photo.collections.add(Collection.objects.create(name=f"R{number}"))
+        photo.collections.add(CollectionFactory(name=f"R{number}"))
 
     assert count() == before
 
@@ -172,7 +171,7 @@ def tagged_ona(photo):
 
 
 def collected_ona(photo):
-    ona = Collection.objects.create(name="Ona")
+    ona = CollectionFactory(name="Ona")
     photo.collections.add(ona)
     return ona
 
@@ -193,7 +192,7 @@ def test_a_chosen_chip_that_is_no_number_chooses_none(
 
 
 def test_a_phone_keeps_the_list_open_while_one_is_chosen(member_client):
-    classmates = Collection.objects.create(name="Klasiokai")
+    classmates = CollectionFactory(name="Klasiokai")
     PhotoFactory(number=1).collections.add(classmates)
 
     closed = member_client.get(reverse("photos:gallery")).content.decode()

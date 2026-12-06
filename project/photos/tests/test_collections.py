@@ -6,11 +6,9 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from ..models import Collection, Revision
-from .factories import PhotoFactory
-from .test_duplicates import merge
-from .test_photo_page import edit, page
-from .test_revisions import restore
+from ..models import Collection
+from .factories import PhotoFactory, RevisionFactory
+from .helpers import edit, merge, page, restore, tiles
 
 pytestmark = pytest.mark.django_db
 
@@ -36,11 +34,7 @@ def collections_of(photo) -> list[str]:
 
 
 def gallery(client, query) -> list[int]:
-    content = client.get(reverse("photos:gallery"), query).content.decode()
-    return [
-        int(n)
-        for n in re.findall(r'class="tile__link" href="/nuotrauka/(\d+)/', content)
-    ]
+    return tiles(client.get(reverse("photos:gallery"), query).content.decode())
 
 
 def test_a_member_adds_a_collection_and_the_photo_page_shows_it(member_client):
@@ -200,7 +194,7 @@ def test_a_collection_change_is_a_revision_and_restore_brings_it_back(
 def test_restoring_a_revision_from_before_collections_keeps_them(staff_client):
     photo = PhotoFactory(number=12, description="")
     photo.collections.add(*Collection.objects.named(["Vasara"]))
-    old = Revision.objects.create(
+    old = RevisionFactory(
         photo=photo,
         snapshot={
             "year": 1950,
