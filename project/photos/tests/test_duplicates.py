@@ -47,12 +47,18 @@ def hash_of(seed, scale=1.0, tmp_path=None):
 # the hash
 
 
-def test_a_front_gets_a_64_bit_hash_as_16_hex_digits(tmp_path):
+def test_the_hash_keeps_whether_each_grey_pixel_is_brighter_than_its_right():
+    # 9x8 already: even rows darken to the right (8 ones), odd rows lighten (8 zeros)
+    falling, rising = bytes(range(250, 160, -10)), bytes(range(10, 100, 10))
+    grid = Image.frombytes("L", (9, 8), (falling + rising) * 4)
+
+    assert difference_hash(grid) == "ff00ff00ff00ff00"
+
+
+def test_a_front_gets_the_hash_of_its_scan(tmp_path):
     import_scenes(tmp_path / "a", {1: (1, 1.0)})
 
-    front_hash = Photo.objects.get().front_hash
-    assert len(front_hash) == 16
-    int(front_hash, 16)
+    assert Photo.objects.get().front_hash == hash_of(1, tmp_path=tmp_path)
 
 
 def test_a_photo_without_a_front_has_no_hash(tmp_path):

@@ -17,7 +17,7 @@ def test_the_base_page_links_main_css(client):
 def test_every_file_main_css_imports_exists():
     imports = re.findall(r'@import url\("([^"]+)"\)', (CSS / "main.css").read_text())
 
-    assert imports
+    assert imports[0] == "tokens.css"
     assert [name for name in imports if not (CSS / name).is_file()] == []
 
 

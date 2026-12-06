@@ -14,6 +14,7 @@ from .helpers import give_password
 pytestmark = pytest.mark.django_db
 
 NEW = "Naujas-Albumas-1960"
+OLD = "Senas-Albumas-1955"
 
 
 def link_url(user):
@@ -85,6 +86,8 @@ def test_after_a_login_link_the_member_sets_a_password_without_the_old_one(
 
 
 def test_changing_a_password_otherwise_asks_for_the_old_one(member_client, member):
+    give_password(member, OLD)
+
     member_client.post(
         reverse("users:password_set"), {"new_password1": NEW, "new_password2": NEW}
     )
@@ -176,6 +179,7 @@ def test_any_login_drops_unused_login_links(client, member):
 
 
 def test_setting_a_password_without_the_old_one_lasts_minutes(client, member):
+    give_password(member, OLD)
     client.post(link_url(member))
     session = client.session
     session["sets_password"] = (timezone.now() - timedelta(minutes=31)).timestamp()
@@ -191,7 +195,8 @@ def test_setting_a_password_without_the_old_one_lasts_minutes(client, member):
 
 def test_a_reset_email_links_to_the_site_url(client, settings):
     settings.SITE_URL = "https://nuotraukos.example.lt"
-    UserFactory(username="ona", email="ona@example.com")
+    # a reset goes only to someone who has a password to forget
+    give_password(UserFactory(username="ona", email="ona@example.com"), OLD)
 
     client.post(reverse("users:password_reset"), {"email": "ona@example.com"})
 

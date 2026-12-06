@@ -11,7 +11,8 @@ class UserFactory(factory.django.DjangoModelFactory):
         skip_postgeneration_save = True
 
     username = "bob"
-    password = factory.LazyFunction(lambda: make_password("123"))
+    # no password to log in with: a test that logs in by password sets one
+    password = factory.LazyFunction(lambda: make_password(None))
 
 
 class InviteFactory(factory.django.DjangoModelFactory):
