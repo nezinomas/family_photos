@@ -63,7 +63,7 @@ def read(data: bytes) -> Derived:
                 raise NotAPhotoError
             img.verify()
         if kind in ("JPEG", "MPO"):
-            original = _jpeg_without_location(data)
+            original = jpeg_without_location(data)
         elif kind == "HEIF":
             original = _heic_as_jpeg(data)
         else:
@@ -83,7 +83,7 @@ def read(data: bytes) -> Derived:
         raise NotAPhotoError from e
 
 
-def _jpeg_without_location(data: bytes) -> bytes:
+def jpeg_without_location(data: bytes) -> bytes:
     """The JPEG's segments up to its end, the EXIF without its GPS block, and the
     APPn segments that can hold a location left out. Anything after the end (a
     phone's second image, with its own EXIF) is dropped."""
@@ -141,13 +141,13 @@ def _exif_without_gps(tiff: bytes) -> bytes:
     try:
         exif.load(tiff)
         # tobytes starts with the "Exif\0\0" header itself
-        payload = _exif_bytes(exif)
+        payload = exif_without_names(exif)
     except Exception:  # a maker's odd EXIF is not worth a refusal
         return b""
     return b"\xff\xe1" + (len(payload) + 2).to_bytes(2, "big") + payload
 
 
-def _exif_bytes(exif: Image.Exif) -> bytes:
+def exif_without_names(exif: Image.Exif) -> bytes:
     """EXIF without its GPS block, owner and serial numbers; only the
     orientation when the rest would not fit one JPEG segment, so the copies
     still turn the right way up."""
@@ -173,7 +173,7 @@ def _heic_as_jpeg(data: bytes) -> bytes:
         img.load()
         icc = img.info.get("icc_profile")
         upright = ImageOps.exif_transpose(img)
-        exif = _exif_bytes(upright.getexif())
+        exif = exif_without_names(upright.getexif())
         out = io.BytesIO()
         upright.convert("RGB").save(
             out,
