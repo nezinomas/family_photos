@@ -76,8 +76,6 @@
   border: var(--stroke) solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
-  color: var(--ink);
-  font: inherit;
   font-size: var(--text-6);
 }
 

@@ -29,6 +29,7 @@
   border: var(--stroke) solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
+  font-size: var(--text-6);
 }
 
 .filters__check {

@@ -31,6 +31,12 @@ code {
   font-weight: 600;
 }
 
+/* controls take the page's face and ink, not the browser's small system font */
+:is(button, input, select, textarea) {
+  color: inherit;
+  font: inherit;
+}
+
 img {
   max-width: 100%;
   height: auto;

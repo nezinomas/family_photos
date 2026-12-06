@@ -53,3 +53,16 @@ def test_sizes_only_in_tokens_css():
                 )
 
     assert found == []
+
+
+def test_every_form_control_takes_the_page_face_and_ink():
+    """Browsers give controls their own small system font; one rule in base.css
+    hands them the page's, so no form's own rule has to remember it."""
+    rule = re.search(
+        r"^:is\(button, input, select, textarea\) \{(.*?)\}",
+        (CSS / "base.css").read_text(encoding="utf-8"),
+        flags=re.S | re.M,
+    )
+
+    assert rule, "base.css has no rule for every form control"
+    assert re.findall(r"(color|font): inherit;", rule.group(1)) == ["color", "font"]
