@@ -21,10 +21,14 @@ class MemberModelService:
         return User.objects.order_by("-is_active", "-is_staff", "username")
 
     @staticmethod
-    def open_to(action: str) -> QuerySet:
-        """The members an action on the Members page applies to: a deactivated
-        account takes only reactivation, an active one every other action."""
-        return User.objects.filter(is_active=action != "reactivate")
+    def active() -> QuerySet:
+        """The members promoted, demoted or deactivated on the Members page."""
+        return User.objects.filter(is_active=True)
+
+    @staticmethod
+    def deactivated() -> QuerySet:
+        """The members only reactivation applies to."""
+        return User.objects.filter(is_active=False)
 
     @staticmethod
     def login_link_takers() -> QuerySet:

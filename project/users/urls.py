@@ -40,22 +40,22 @@ urlpatterns = [
     path("nariai/", views.Members.as_view(), name="members"),
     path(
         "nariai/<int:pk>/administratorius/",
-        views.MemberAction.as_view(action="promote"),
+        views.MemberPromote.as_view(),
         name="member_promote",
     ),
     path(
         "nariai/<int:pk>/narys/",
-        views.MemberAction.as_view(action="demote"),
+        views.MemberDemote.as_view(),
         name="member_demote",
     ),
     path(
         "nariai/<int:pk>/isjungti/",
-        views.MemberAction.as_view(action="deactivate"),
+        views.MemberDeactivate.as_view(),
         name="member_deactivate",
     ),
     path(
         "nariai/<int:pk>/ijungti/",
-        views.MemberAction.as_view(action="reactivate"),
+        views.MemberReactivate.as_view(),
         name="member_reactivate",
     ),
     path(

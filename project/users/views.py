@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from vanilla import GenericModelView, GenericView
 
 from .forms import DigestForm, InviteForm, ProfileForm, SignupForm
-from .models import Invite
+from .models import Invite, User
 from .services.digest_choice import DigestChoice
 from .services.invites import (
     InviteAcceptance,
@@ -27,7 +27,13 @@ from .services.login_links import (
     LoginLinkIssue,
     LoginLinkSpend,
 )
-from .services.members import MemberChange, MemberChangeRefusedError
+from .services.members import (
+    MemberChangeRefusedError,
+    MemberDeactivation,
+    MemberDemotion,
+    MemberPromotion,
+    MemberReactivation,
+)
 from .services.model_services import InviteModelService, MemberModelService
 
 # set by a login link: for a short while the member may set a password without the
@@ -243,17 +249,43 @@ class Members(StaffOnlyMixin, GenericView):
 
 
 class MemberAction(StaffOnlyMixin, GenericModelView):
-    action = ""
+    """One change to an active member; a refused one is named on the page."""
 
     def get_queryset(self):
-        return MemberModelService.open_to(self.action)
+        return MemberModelService.active()
+
+    def change(self, member: User) -> None:
+        raise NotImplementedError
 
     def post(self, request, pk):
         try:
-            MemberChange.apply(request.user, self.get_object(), self.action)
+            self.change(self.get_object())
         except MemberChangeRefusedError as e:
             messages.error(request, str(e))
         return redirect("users:members")
+
+
+class MemberPromote(MemberAction):
+    def change(self, member: User) -> None:
+        MemberPromotion.run(member)
+
+
+class MemberDemote(MemberAction):
+    def change(self, member: User) -> None:
+        MemberDemotion.run(self.request.user, member)
+
+
+class MemberDeactivate(MemberAction):
+    def change(self, member: User) -> None:
+        MemberDeactivation.run(self.request.user, member, timezone.now())
+
+
+class MemberReactivate(MemberAction):
+    def get_queryset(self):
+        return MemberModelService.deactivated()
+
+    def change(self, member: User) -> None:
+        MemberReactivation.run(member)
 
 
 class MemberLoginLink(StaffOnlyMixin, GenericModelView):
