@@ -20,6 +20,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from ..models import FIRST_PHOTO_YEAR, FIRST_UPLOAD_NUMBER, UPLOADS_BATCH, Batch, Photo
+from ..numbers import is_number
 from .duplicates import closest
 from .images import Derived, attach, derive
 
@@ -44,11 +45,6 @@ DECADE = re.compile(r"^(\d{3}0)\s*-?\s*(?:ieji|tieji|ais)$", re.IGNORECASE)
 
 class ArchiveError(Exception):
     pass
-
-
-def is_number(label: str) -> bool:
-    """ASCII digits only: "²" passes isdigit() but int() refuses it."""
-    return label.isascii() and label.isdigit()
 
 
 class RowError(Exception):

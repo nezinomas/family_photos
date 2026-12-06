@@ -26,6 +26,7 @@ from .forms import (
 )
 from .models import Batch, Comment, Person, Photo, Tag
 from .navigation import keep, keep_toward, return_to
+from .numbers import numbers_in
 from .services.archive_import import ArchiveError
 from .services.archive_unpack import UploadError
 from .services.archive_upload import ArchiveUpload
@@ -129,11 +130,8 @@ class Upload(GenericView):
 
     def _uploaded(self) -> list[Photo]:
         """The photos ?ikelta= names that this member may see, to describe next."""
-        given = self.request.GET.get(UPLOADED, "").split(",")
-        given = given[: UploadForm.limits()["max_files"]]
-        # plain ASCII digits, no longer than a photo number: "²" or a run of
-        # thousands of digits would not convert or not fit the column
-        numbers = [int(n) for n in given if n.isascii() and n.isdigit() and len(n) <= 6]
+        given = self.request.GET.get(UPLOADED, "")
+        numbers = numbers_in(given, UploadForm.limits()["max_files"])
         return PhotoModelService(self.request.user).tiles(numbers)
 
 

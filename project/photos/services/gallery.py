@@ -11,6 +11,7 @@ from django.utils.translation import gettext as _
 from ...users.models import User
 from ..forms import NEWEST, SEARCH_LENGTH, UNDATED, GalleryFilterForm, clean_name
 from ..models import Collection, Comment, Person, Photo, Tag
+from ..numbers import is_number
 from .model_services import (
     TILE_FIELDS,
     VIEWER_FIELDS,
@@ -239,7 +240,7 @@ def _browse(path, query, visible) -> dict:
         current = query.get(key, "")
         listed = Q(photos__in=within.values("pk"))
         # the chosen one stays, with 0, so it can still be cleared
-        shown = listed | Q(pk=current) if current.isdigit() else listed
+        shown = listed | Q(pk=current) if is_number(current) else listed
         items = list(
             model.objects.filter(shown)
             .annotate(count=Count("photos", filter=listed, distinct=True))

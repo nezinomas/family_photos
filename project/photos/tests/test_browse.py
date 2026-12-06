@@ -165,6 +165,33 @@ def test_the_chosen_chip_stays_with_none_left_so_it_can_be_cleared(member_client
     assert chips(response, "people") == [("Ona", "0", "/?decade=1970", True)]
 
 
+def tagged_ona(photo):
+    ona = PersonFactory(name="Ona")
+    photo.people.add(ona)
+    return ona
+
+
+def collected_ona(photo):
+    ona = Collection.objects.create(name="Ona")
+    photo.collections.add(ona)
+    return ona
+
+
+@pytest.mark.parametrize("chosen", ["²", "x", "-1", ""])
+@pytest.mark.parametrize(
+    ("key", "group", "on_photo"),
+    [("person", "people", tagged_ona), ("rinkinys", "collections", collected_ona)],
+)
+def test_a_chosen_chip_that_is_no_number_chooses_none(
+    member_client, key, group, on_photo, chosen
+):
+    item = on_photo(PhotoFactory(number=1))
+
+    response = member_client.get(reverse("photos:gallery"), {key: chosen})
+
+    assert chips(response, group) == [("Ona", "1", f"/?{key}={item.pk}", False)]
+
+
 def test_a_phone_keeps_the_list_open_while_one_is_chosen(member_client):
     classmates = Collection.objects.create(name="Klasiokai")
     PhotoFactory(number=1).collections.add(classmates)
