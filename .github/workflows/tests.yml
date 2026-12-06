@@ -2,6 +2,10 @@ name: tests
 
 on: [push, pull_request]
 
+# the job only reads the code; its token can change nothing in the repository
+permissions:
+  contents: read
+
 jobs:
   tests:
     runs-on: ubuntu-latest
