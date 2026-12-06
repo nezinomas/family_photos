@@ -19,6 +19,9 @@ document.querySelectorAll("[data-drop]").forEach((drop) => {
     return;
   }
   drop.classList.add("drop--ready");
+  // the input hides inside the zone; without the script it shows the browser's
+  // own "3 files chosen"
+  input.classList.add("visually-hidden");
   let files = [];
   let sending = false;
   const thumbs = new WeakMap(); // each file decoded once, however often the list changes

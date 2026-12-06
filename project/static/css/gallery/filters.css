@@ -22,6 +22,16 @@
   font-weight: 500;
 }
 
+.filters__field :is(select, input[type="search"]) {
+  width: 100%;
+  min-height: var(--control);
+  padding: 0 var(--space-10);
+  border: var(--stroke) solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-6);
+}
+
 .filters__check {
   display: inline-flex;
   gap: var(--space-6);
@@ -37,18 +47,9 @@
   justify-content: center;
   margin-bottom: var(--gap);
 
-  &::after {
-    content: "▾";
-    margin-left: var(--space-6);
-  }
-
   &[aria-expanded="true"] {
     border-color: var(--accent);
     color: var(--accent);
-
-    &::after {
-      content: "▴";
-    }
   }
 }
 
@@ -61,10 +62,8 @@
   .js .filters.filters--closed {
     display: none;
   }
-}
 
-/* On a phone each field takes the width, one under another. */
-@media (max-width: 47.5rem) {
+  /* each field takes the width, one under another */
   .filters__field {
     flex-basis: 100%;
     max-width: none;

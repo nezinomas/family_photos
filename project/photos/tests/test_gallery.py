@@ -4,22 +4,22 @@ from datetime import UTC, datetime
 
 import pytest
 from django.db import connection
+from django.http import QueryDict
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from .. import query
+from ..forms import GalleryFilterForm
 from ..models import Photo
+from ..services.gallery import _address
 from .factories import CommentFactory, PersonFactory, PhotoFactory, PlaceFactory
+from .helpers import tiles as tile_numbers
 
 pytestmark = pytest.mark.django_db
 
 
 def shown(response) -> list[int]:
-    return [
-        int(n)
-        for n in re.findall(
-            r'class="tile__link" href="/nuotrauka/(\d+)/', response.content.decode()
-        )
-    ]
+    return tile_numbers(response.content.decode())
 
 
 def test_members_see_only_published_photos(member_client):
@@ -37,7 +37,7 @@ def test_staff_see_unpublished_photos_too(staff_client):
 
 
 @pytest.mark.parametrize(
-    "query, expected",
+    ("query", "expected"),
     [
         ({}, [1, 2, 3, 4]),
         ({"decade": "1950"}, [1, 2]),
@@ -92,14 +92,19 @@ def test_a_back_without_front_shows_its_back(member_client):
 
 
 def test_gallery_queries_do_not_grow_with_photos(member_client):
-    def count(photos: int) -> int:
-        for _ in range(photos):
-            PhotoFactory(year=1950)
+    def count(numbers: range) -> int:
+        for number in numbers:
+            PhotoFactory(
+                number=number, year=1950, place=PlaceFactory(name=f"V{number}")
+            )
         with CaptureQueriesContext(connection) as queries:
             member_client.get(reverse("photos:gallery"))
         return len(queries)
 
-    assert count(2) == count(2)
+    two = count(range(1, 3))
+    six = count(range(3, 7))
+
+    assert two == six
 
 
 def test_a_thumbnail_is_the_thumb_copy_with_its_size(member_client):
@@ -111,6 +116,21 @@ def test_a_thumbnail_is_the_thumb_copy_with_its_size(member_client):
     assert 'src="/media/photos/0001/front_thumb.jpg"' in tile
     assert 'width="1600" height="1200"' in tile
     assert 'decoding="async"' in tile
+
+
+def test_a_tile_is_shaped_like_its_photo(member_client):
+    PhotoFactory(number=1, web_width=1600, web_height=1200)
+    PhotoFactory(number=2, web_width=1200, web_height=1600)
+    PhotoFactory(number=3, web_width=1200, web_height=1200)
+
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+
+    shapes = re.findall(r'<li id="nuotrauka-(\d)" class="tile([^"]*)"', content)
+    assert sorted(shapes) == [
+        ("1", " tile--landscape tile--writing"),
+        ("2", " tile--portrait tile--writing"),
+        ("3", " tile--writing"),
+    ]
 
 
 def test_only_tiles_after_the_first_twelve_load_lazily(member_client):
@@ -161,7 +181,7 @@ def test_the_undated_group_counts_all_its_photos(member_client, settings):
 
 
 @pytest.mark.parametrize(
-    "year, precision, place, caption",
+    ("year", "precision", "place", "caption"),
     [
         (1965, "about", "Kaunas", "apie 1965 · Kaunas"),
         (1960, "decade", None, "1960-ieji"),
@@ -249,7 +269,7 @@ def test_the_filters_offer_search_writing_and_order(member_client):
     assert "Naujausios pirma" in content
 
 
-@pytest.fixture()
+@pytest.fixture
 def two_a_page(settings):
     settings.GALLERY_PAGE_SIZE = 2
 
@@ -523,3 +543,24 @@ def test_a_comment_keeps_the_order_for_the_next_photo(member_client):
     content = member_client.get("/nuotrauka/1/?tvarka=naujausios").content.decode()
 
     assert 'action="/nuotrauka/1/komentaras/?tvarka=naujausios"' in content
+
+
+def test_the_filter_form_reads_the_keys_its_page_sends():
+    sent = {query.DECADE, query.PERSON, query.PLACE, query.COLLECTION}
+    sent |= {query.SEARCH, query.WRITING}
+
+    assert set(GalleryFilterForm.base_fields) == sent
+
+
+def test_the_search_box_takes_a_place_name_whole(member_client):
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+
+    assert re.search(
+        r'<input type="search" name="paieska"[^>]* maxlength="160">', content
+    )
+
+
+def test_an_address_key_given_again_takes_the_new_value():
+    query = QueryDict("decade=1950&iki=2")
+
+    assert _address("/", query, {"iki": 3}) == "/?decade=1950&iki=3"

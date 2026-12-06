@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n labels %}
 
 {% block title %}{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
-{% block body_class %}page-photo{% endblock body_class %}
 
 {% block content %}
-<p class="page-back"><a class="button button--quiet back" href="{{ close }}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
+{% include "includes/back.html" with back=close %}
 
 <article class="photo">
   <div class="photo__stage">
@@ -33,13 +32,13 @@
   </div>
 
   <div class="photo__details">
-    <h1 class="photo__title">{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}</h1>
+    <h1 class="page-title photo__title">{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}</h1>
 
     {% if photo.description %}<p class="photo__description">{{ photo.description|linebreaksbr }}</p>{% endif %}
 
     <dl class="facts">
       <dt>{% translate "Year" %}</dt><dd class="facts__year">{{ photo.year_label }}</dd>
-      <dt>{% translate "Place" %}</dt><dd>{% if photo.place %}<a href="{% url 'photos:gallery' %}?place={{ photo.place.pk }}">{{ photo.place.name }}</a>{% else %}{% translate "Unknown" %}{% endif %}</dd>
+      <dt>{% translate "Place" %}</dt><dd>{% if photo.place %}<a href="{% url 'photos:gallery' %}?{{ keys.place }}={{ photo.place.pk }}">{{ photo.place.name }}</a>{% else %}{% translate "Unknown" %}{% endif %}</dd>
       <dt>{% translate "People" %}</dt>
       <dd class="facts__chips">
         {% for tag in photo.tags.all %}<span class="tag"><a class="chip" href="{% url 'photos:person' tag.person.pk %}">{{ tag.person.name }}</a>{% if tag.position_note %} <span class="tag__note">{{ tag.position_note }}</span>{% endif %}</span>
@@ -47,13 +46,13 @@
       </dd>
       {% with collections=photo.collections.all %}{% if collections %}
       <dt>{% translate "Collections" %}</dt>
-      <dd class="facts__chips">{% for collection in collections %}<a class="chip" href="{% url 'photos:gallery' %}?rinkinys={{ collection.pk }}">{{ collection.name }}</a>{% endfor %}</dd>
+      <dd class="facts__chips">{% for collection in collections %}<a class="chip" href="{% url 'photos:gallery' %}?{{ keys.collection }}={{ collection.pk }}">{{ collection.name }}</a>{% endfor %}</dd>
       {% endif %}{% endwith %}
       <dt>{% translate "Number" %}</dt><dd>{{ photo.label }}{% if photo.is_phone %} · {% translate "not a scan" %}{% endif %}</dd>
     </dl>
-    {% for tag in photo.tags.all %}{% if user.person_id and tag.person_id == user.person_id %}
-    <p class="photo__my-tag"><a class="button button--quiet" href="{% url 'photos:tag_remove' tag.pk %}{{ keep }}">{% translate "Remove my tag" %}</a></p>
-    {% endif %}{% endfor %}
+    {% for my_tag in my_tags %}
+    <p class="photo__my-tag"><a class="button button--quiet" href="{% url 'photos:tag_remove' my_tag.pk %}{{ keep }}">{% translate "Remove my tag" %}</a></p>
+    {% endfor %}
     {% if photo.notes %}<p class="photo__notes">{{ photo.notes|linebreaksbr }}</p>{% endif %}
 
     <p class="photo__actions">
@@ -69,10 +68,10 @@
     {% if user.is_staff %}
     <section class="photo__admin" aria-labelledby="administratoriams">
       <h2 class="photo__admin-title" id="administratoriams">{% translate "For administrators" %}</h2>
-      {% if lookalikes %}<p class="photo__lookalikes">{% for like in lookalikes %}<a class="photo__lookalike" href="{% url 'photos:photo' like %}">{% blocktranslate with number=like|stringformat:"04d" %}Looks like {{ number }}{% endblocktranslate %}</a>{% endfor %}</p>{% endif %}
+      {% if lookalikes %}<p class="photo__lookalikes">{% for like in lookalikes %}<a class="photo__lookalike" href="{% url 'photos:photo' like %}">{% blocktranslate with number=like|label %}Looks like {{ number }}{% endblocktranslate %}</a>{% endfor %}</p>{% endif %}
       <p class="photo__admin-actions">
         <a class="button button--quiet button--small" href="{% url 'photos:history' photo.number %}">{% translate "Change history" %}</a>
-        <a class="button button--quiet button--small" href="{% url 'photos:photo_merge' photo.number %}">{% translate "Merge into" %}…</a>
+        <a class="button button--quiet button--small" href="{% url 'photos:photo_merge' photo.number %}">{% translate "Merge into…" %}</a>
       </p>
     </section>
     {% endif %}
@@ -82,7 +81,7 @@
       {% for comment in comments %}
       <article class="comment">
         <div class="comment__body">
-          <header class="comment__meta"><span class="comment__author">{{ comment.author.display_name }}</span> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"Y-m-d H:i" }}</time>{% if comment.edited_at %} <span class="comment__edited">{% translate "(edited)" %}</span>{% endif %}</header>
+          {% include "photos/_comment_meta.html" %}
           <p>{{ comment.text|linebreaksbr }}</p>
         </div>
         {% if comment.author_id == user.pk or user.is_staff %}

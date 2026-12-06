@@ -1,10 +1,7 @@
 import os
 
-from ..options import as_settings, read_options
+# .conf [options] is left out under these settings (options.options_table)
 from .base import *
-
-# the suite tests the defaults, whatever the developer's .conf [options] says
-globals().update(as_settings(read_options({})))
 
 DEBUG = False
 

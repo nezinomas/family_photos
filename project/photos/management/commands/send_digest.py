@@ -7,7 +7,7 @@ from ...services.digest import Digest
 class Command(BaseCommand):
     help = "Emails each opted-in member what is new since their last digest."
 
-    def handle(self, *args, **options):
+    def handle(self, *args, **options) -> None:
         run = Digest.send_all(timezone.now())
         self.stdout.write(f"Digests sent: {run.sent}")
         if run.failed:

@@ -85,7 +85,7 @@ def test_a_bad_upload_says_why(staff_client):
 
 
 @pytest.mark.parametrize(
-    "extra, message",
+    ("extra", "message"),
     [
         ([("../evil.txt", "x")], "Netinkamas kelias zip faile: ../evil.txt"),
         ([("/abs.txt", "x")], "Netinkamas kelias zip faile: /abs.txt"),
@@ -109,6 +109,7 @@ def test_extract_keeps_enhanced_and_skips_the_untouched_and_full_scans(tmp_path)
         "enhanced/0001_back.jpg",
         "enhanced/0001_front.jpg",
         "manifest.csv",
+        "raw/batch_0001/back_preview.jpg",
         "raw/batch_0001/front_preview.jpg",
     ]
 
@@ -139,7 +140,7 @@ def test_publishing_a_batch_shows_all_its_photos(staff_client):
 SHOWN_AT = datetime(2026, 12, 1, tzinfo=timezone.utc)
 
 
-@pytest.mark.parametrize("hidden_at, hidden", [(None, True), (SHOWN_AT, False)])
+@pytest.mark.parametrize(("hidden_at", "hidden"), [(None, True), (SHOWN_AT, False)])
 def test_one_photo_can_be_hidden_or_shown_again(staff_client, hidden_at, hidden):
     photo = PhotoFactory(number=1, hidden_at=hidden_at)
 
@@ -148,6 +149,21 @@ def test_one_photo_can_be_hidden_or_shown_again(staff_client, hidden_at, hidden)
     photo.refresh_from_db()
     assert (photo.hidden_at is not None, photo.published) == (hidden, True)
     assert response.url == reverse("photos:batch", args=[photo.batch.number])
+
+
+@pytest.mark.parametrize(
+    ("with_backs", "lead"),
+    [
+        (True, "Skenuota 2026-12-01 20:30, su nugarėlėmis."),
+        (False, "Skenuota 2026-12-01 20:30, tik priekiai."),
+    ],
+)
+def test_batch_page_says_when_and_how_it_was_scanned(staff_client, with_backs, lead):
+    BatchFactory(number=4, with_backs=with_backs)
+
+    content = staff_client.get(reverse("photos:batch", args=[4])).content.decode()
+
+    assert f'<p class="page-lead">{lead}</p>' in content
 
 
 def test_batch_page_shows_each_photo_and_its_state(staff_client):

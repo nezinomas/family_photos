@@ -9,7 +9,7 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.mark.parametrize(
-    "url, label",
+    ("url", "label"),
     [
         ("users:invites", "Pakvietimai"),
         ("users:members", "Nariai"),
@@ -24,7 +24,7 @@ def test_the_header_marks_the_page_you_are_on(staff_client, url, label):
 
 
 @pytest.mark.parametrize(
-    "name, label",
+    ("name", "label"),
     [("person", "Visos nuotraukos"), ("history", "Atgal"), ("merge", "Atgal")],
 )
 def test_every_page_goes_back_with_the_same_button(staff_client, name, label):

@@ -10,7 +10,7 @@ from ..models import Photo, Revision, Tag
 from .photo_details import PhotoDetails, PhotoDetailsSave, Seen
 
 
-def snapshots(photos: QuerySet) -> dict[int, dict]:
+def _snapshots(photos: QuerySet) -> dict[int, dict]:
     """Each photo's details as a revision keeps them, in a fixed number of queries."""
     rows = photos.select_related("place").prefetch_related(
         Prefetch("tags", queryset=Tag.objects.select_related("person")),
@@ -56,13 +56,13 @@ class RevisionRecord:
         with transaction.atomic():
             # locked, so two first edits at once do not both write a baseline
             ids = list(photos.select_for_update().values_list("pk", flat=True))
-            before = snapshots(Photo.objects.filter(pk__in=ids))
+            before = _snapshots(Photo.objects.filter(pk__in=ids))
             record = cls(author, before, [], always)
             record._write_baselines()
             yield
             record._write()
 
-    def _write_baselines(self):
+    def _write_baselines(self) -> None:
         # written before the change, so a change that rewrites revisions (a person
         # merge) rewrites these too; dropped again for photos it leaves as they were
         recorded = set(
@@ -76,8 +76,8 @@ class RevisionRecord:
             if pk not in recorded
         )
 
-    def _write(self):
-        after = snapshots(Photo.objects.filter(pk__in=self.before))
+    def _write(self) -> None:
+        after = _snapshots(Photo.objects.filter(pk__in=self.before))
         changed = {
             pk
             for pk, details in self.before.items()
@@ -107,12 +107,12 @@ class RevisionRestore:
     revision: Revision
 
     @classmethod
-    def run(cls, revision: Revision, author: User):
+    def run(cls, revision: Revision, author: User) -> None:
         photos = Photo.objects.filter(pk=revision.photo_id)
         with RevisionRecord.around(photos, author):
             cls(revision)._apply(photos.get())
 
-    def _apply(self, photo: Photo):
+    def _apply(self, photo: Photo) -> None:
         snapshot = self.revision.snapshot
         # every tag and collection goes back as kept
         seen = Seen.all_on(photo)

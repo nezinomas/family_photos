@@ -20,10 +20,8 @@ MIDDLEWARE = [
 ] + MIDDLEWARE
 
 
-INTERNAL_IPS = (
-    "127.0.0.1",
-    "localhost",
-)
+# the debug toolbar compares the request's address, never a host name
+INTERNAL_IPS = ["127.0.0.1"]
 
 
 CACHES = {

@@ -1,4 +1,5 @@
 import io
+import re
 import struct
 
 import pytest
@@ -9,18 +10,16 @@ from pillow_heif import register_heif_opener
 
 from ..forms import MultipleFileField
 from ..models import UPLOADS_BATCH, Batch, Photo
-from ..services import photo_file, photo_upload
+from ..services import photo_file
 from ..services.archive_import import ArchiveImport
 from . import archive
 from .factories import PhotoFactory
+from .helpers import DATE_TAKEN, EXIF_IFD, GPS, jpeg, stored
 
 pytestmark = pytest.mark.django_db
 
 register_heif_opener()
 
-GPS = 0x8825
-EXIF_IFD = 0x8769
-DATE_TAKEN = 0x9003
 ORIENTATION = 0x0112
 ARTIST = 0x013B
 OWNER_NAME = 0xA430
@@ -34,16 +33,6 @@ UNIQUE_ID = 0xA420
 WINDOWS_AUTHOR = 0x9C9D
 
 
-def jpeg(colour="red", size=(800, 600), gps=False, xmp=b"") -> bytes:
-    exif = Image.Exif()
-    exif[EXIF_IFD] = {DATE_TAKEN: "1975:06:01 12:00:00"}
-    if gps:
-        exif[GPS] = {1: "N", 2: (54.0, 41.0, 12.0), 3: "E", 4: (25.0, 17.0, 3.0)}
-    out = io.BytesIO()
-    Image.new("RGB", size, colour).save(out, "JPEG", exif=exif.tobytes(), xmp=xmp)
-    return out.getvalue()
-
-
 def heic(colour="blue") -> bytes:
     out = io.BytesIO()
     Image.new("RGB", (640, 480), colour).save(out, "HEIF")
@@ -55,11 +44,6 @@ def upload(client, front: bytes, name="IMG_0001.jpg", back: bytes = b"", **field
     if back:
         data["back"] = SimpleUploadedFile("back.jpg", back)
     return client.post(reverse("photos:upload"), data)
-
-
-def stored(photo: Photo, side="front") -> bytes:
-    with getattr(photo, side).open("rb") as f:
-        return f.read()
 
 
 def files_under(root) -> list:
@@ -76,7 +60,7 @@ def test_a_member_uploads_a_jpeg_and_gets_the_first_upload_number(member_client)
     assert photo.source == Photo.Source.UPLOAD
     assert photo.status == Photo.Status.FRONT_ONLY
     assert photo.front.name == "photos/9001/front.jpg"
-    assert photo.front_web and photo.front_thumb and photo.front_hash
+    assert all([photo.front_web, photo.front_thumb, photo.front_hash])
     assert (photo.web_width, photo.web_height) == (800, 600)
 
 
@@ -84,9 +68,14 @@ def test_uploads_are_shown_at_once_in_the_members_batch(member_client):
     upload(member_client, jpeg())
 
     photo = Photo.objects.get()
-    assert photo.published and photo.hidden_at is None and photo.shown_at
+    assert (photo.published, photo.hidden_at, bool(photo.shown_at)) == (
+        True,
+        None,
+        True,
+    )
     assert photo.batch == Batch.objects.get(number=UPLOADS_BATCH)
-    assert member_client.get(reverse("photos:photo", args=[9001])).status_code == 200
+    page = member_client.get(reverse("photos:photo", args=[9001])).content.decode()
+    assert "Nuotrauka 9001</h1>" in page
 
 
 def test_the_next_upload_takes_the_next_number(member_client):
@@ -98,19 +87,26 @@ def test_the_next_upload_takes_the_next_number(member_client):
     assert Batch.objects.filter(number=UPLOADS_BATCH).count() == 1
 
 
-def test_a_number_taken_meanwhile_is_tried_once_more(member_client, monkeypatch):
-    PhotoFactory(number=9001)
-    taken = iter([9001])
-    real = photo_upload.PhotoUpload._next_number
-    monkeypatch.setattr(
-        photo_upload.PhotoUpload,
-        "_next_number",
-        staticmethod(lambda: next(taken, None) or real()),
-    )
+def test_a_number_taken_meanwhile_is_counted_again(member_client, meanwhile):
+    def rival() -> None:
+        # another member's upload, 9001; get_or_create, as the failed save's
+        # rollback takes it out and the second count must find it again
+        Photo.objects.filter(number=9001).exists() or PhotoFactory(
+            number=9001, source=Photo.Source.PHONE
+        )
 
-    upload(member_client, jpeg())
+    # it lands after this upload counted, before it saves ...
+    meanwhile("INSERT INTO photos_photo (", rival)
+    # ... and stands when it counts again
+    meanwhile("SELECT MAX(photos_photo.number)", rival, nth=2)
 
-    assert Photo.objects.filter(number=9002).exists()
+    response = upload(member_client, jpeg())
+
+    assert response.status_code == 302
+    assert list(Photo.objects.values_list("number", "source")) == [
+        (9001, "phone"),
+        (9002, "upload"),
+    ]
 
 
 def test_a_front_and_a_back_make_a_photo_that_flips(member_client):
@@ -300,7 +296,7 @@ def test_a_later_import_does_not_replace_an_upload(member_client, tmp_path):
     before = stored(Photo.objects.get())
     root = archive.build(tmp_path / "a", [archive.row(9001)])
 
-    report = ArchiveImport.run(root)
+    report = ArchiveImport.run(root, archive.NOW)
 
     assert report.not_replaced == [9001]
     assert stored(Photo.objects.get()) == before
@@ -326,7 +322,7 @@ def test_exif_too_big_for_a_segment_keeps_only_the_orientation():
     exif[GPS] = {1: "N"}
 
     kept = Image.Exif()
-    kept.load(photo_file._exif_bytes(exif))
+    kept.load(photo_file.exif_without_names(exif))
 
     assert dict(kept) == {0x0112: 6}
 
@@ -404,9 +400,9 @@ def test_the_stored_original_names_no_camera_or_owner(member_client):
     upload(member_client, out.getvalue())
 
     kept = stored(Photo.objects.get())
-    for text in (b"Jonas", b"SN123456789", b"LN987654321", b"MAKERSN", b"UID0123"):
-        assert text not in kept
-    assert "Jonas".encode("utf-16-le") not in kept
+    traces = [b"Jonas", b"SN123456789", b"LN987654321", b"MAKERSN", b"UID0123"]
+    traces.append("Jonas".encode("utf-16-le"))
+    assert [text for text in traces if text in kept] == []
     with Image.open(io.BytesIO(kept)) as img:
         exif = img.getexif()
         assert exif[ORIENTATION] == 6
@@ -418,13 +414,13 @@ def test_exif_too_big_without_an_orientation_keeps_nothing():
     exif[0x010E] = "x" * 70_000  # a description no JPEG segment can hold
 
     kept = Image.Exif()
-    kept.load(photo_file._exif_bytes(exif))
+    kept.load(photo_file.exif_without_names(exif))
 
     assert dict(kept) == {}
 
 
 @pytest.mark.parametrize(
-    "data, error",
+    ("data", "error"),
     [
         (b"GIF89a", "no JPEG start"),
         (b"\xff\xd8\x00\x00", "no marker"),
@@ -433,13 +429,13 @@ def test_exif_too_big_without_an_orientation_keeps_nothing():
 )
 def test_a_broken_jpeg_is_refused(data, error):
     with pytest.raises(ValueError, match=error):
-        photo_file._jpeg_without_location(data)
+        photo_file.jpeg_without_location(data)
 
 
 def test_a_fill_byte_is_dropped_and_a_standalone_marker_kept():
     sent = jpeg()
     # a fill byte, then TEM, a marker with no length
-    kept = photo_file._jpeg_without_location(sent[:2] + b"\xff\xff\x01" + sent[2:])
+    kept = photo_file.jpeg_without_location(sent[:2] + b"\xff\xff\x01" + sent[2:])
 
     assert kept.startswith(b"\xff\xd8\xff\x01\xff")
 
@@ -448,7 +444,7 @@ def test_a_scan_runs_past_stuffed_bytes_and_restart_markers():
     scan = b"\xff\xda\x00\x04ab" + b"\x12\xff\x00\x34\xff\xd0\x56"
     data = b"\xff\xd8" + scan + b"\xff\xd9"
 
-    assert photo_file._jpeg_without_location(data) == data
+    assert photo_file.jpeg_without_location(data) == data
 
 
 def test_one_file_or_none_comes_back_as_a_list():
@@ -456,3 +452,14 @@ def test_one_file_or_none_comes_back_as_a_list():
     file = SimpleUploadedFile("a.jpg", b"x")
 
     assert (field.clean(file), field.clean(None)) == ([file], [])
+
+
+def test_the_phone_box_is_a_field_like_any_other(member_client):
+    page = member_client.get(reverse("photos:upload")).text
+
+    assert re.search(
+        r'<div class="field">\s*<label class="field__check">'
+        r'<input type="checkbox" name="phone"[^>]*> Nufotografuota telefonu</label>\s*'
+        r"</div>",
+        page,
+    )

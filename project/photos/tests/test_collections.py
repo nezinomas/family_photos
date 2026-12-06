@@ -6,11 +6,9 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from ..models import Collection, Revision
-from .factories import PhotoFactory
-from .test_duplicates import merge
-from .test_photo_page import edit, page
-from .test_revisions import restore
+from ..models import Collection
+from .factories import PhotoFactory, RevisionFactory
+from .helpers import edit, merge, page, restore, tiles
 
 pytestmark = pytest.mark.django_db
 
@@ -36,11 +34,7 @@ def collections_of(photo) -> list[str]:
 
 
 def gallery(client, query) -> list[int]:
-    content = client.get(reverse("photos:gallery"), query).content.decode()
-    return [
-        int(n)
-        for n in re.findall(r'class="tile__link" href="/nuotrauka/(\d+)/', content)
-    ]
+    return tiles(client.get(reverse("photos:gallery"), query).content.decode())
 
 
 def test_a_member_adds_a_collection_and_the_photo_page_shows_it(member_client):
@@ -190,7 +184,8 @@ def test_a_collection_change_is_a_revision_and_restore_brings_it_back(
     assert first.snapshot["collections"] == ["Vasara"]
     assert photo.revisions.get(author=staff).snapshot["collections"] == ["Klasė"]
     history = staff_client.get(reverse("photos:history", args=[12])).content.decode()
-    assert "Vasara" in history and "Klasė" in history
+    assert "Vasara" in history
+    assert "Klasė" in history
 
     restore(staff_client, first)
 
@@ -200,7 +195,7 @@ def test_a_collection_change_is_a_revision_and_restore_brings_it_back(
 def test_restoring_a_revision_from_before_collections_keeps_them(staff_client):
     photo = PhotoFactory(number=12, description="")
     photo.collections.add(*Collection.objects.named(["Vasara"]))
-    old = Revision.objects.create(
+    old = RevisionFactory(
         photo=photo,
         snapshot={
             "year": 1950,
@@ -299,3 +294,14 @@ def test_the_edit_form_sends_the_collections_it_opened_with(member_client):
     ).content.decode()
 
     assert '<input type="hidden" name="collections_before" value="Vasara">' in content
+
+
+def test_a_collection_name_too_long_saves_nothing(member_client):
+    photo = PhotoFactory(number=12, year=1956)
+    too_long = "K" * (Collection._meta.get_field("name").max_length + 1)
+
+    response = edit_collections(member_client, 12, [too_long], year="1960")
+
+    photo.refresh_from_db()
+    assert (response.status_code, photo.year, collections_of(photo)) == (200, 1956, [])
+    assert "iš nedaugiau kaip 120 ženklų" in response.content.decode()

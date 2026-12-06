@@ -73,7 +73,7 @@
 .flip__still {
   display: block;
   width: auto;
-  max-height: 72vh;
+  max-height: var(--photo-height);
   padding: var(--print-border-wide);
   background: var(--paper);
   box-shadow: var(--shadow-lift);
@@ -129,10 +129,6 @@
 
 .photo__title {
   margin: 0;
-  font-size: var(--text-14);
-  font-weight: 300;
-  line-height: 1.15;
-  letter-spacing: var(--tracking-tighter);
 }
 
 .photo__description {
@@ -269,15 +265,9 @@
   gap: calc(var(--gap) * 2);
   align-items: start;
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.5rem) {
     grid-template-columns: 1fr;
   }
-}
-
-.edit__preview {
-  padding: var(--print-border);
-  background: var(--paper);
-  box-shadow: var(--shadow-print);
 }
 
 /* One block a person: the name with "Remove" beside it, where they are underneath.
@@ -404,8 +394,3 @@
   margin-inline: auto;
 }
 
-.comment-change__actions {
-  display: flex;
-  gap: var(--space-6);
-  margin: var(--gap) 0 0;
-}

@@ -6,6 +6,7 @@ document.querySelectorAll("[data-copy]").forEach((box) => {
   if (!field || !button) return;
 
   const label = button.textContent;
+  const SAID_FOR = 2500; // ms the button keeps saying what happened
   let timer;
 
   // Says on the button for a moment what happened; green only when it copied.
@@ -16,7 +17,7 @@ document.querySelectorAll("[data-copy]").forEach((box) => {
     timer = setTimeout(() => {
       button.textContent = label;
       button.classList.remove("copy-link__button--done");
-    }, 2500);
+    }, SAID_FOR);
   };
 
   button.hidden = false;

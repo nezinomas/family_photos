@@ -2,11 +2,10 @@
 {% load i18n %}
 
 {% block title %}{% translate "Remove my tag" %} · {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
-{% block body_class %}page-comment{% endblock body_class %}
 
 {% block content %}
 <div class="comment-change">
-<p class="page-back"><a class="button button--quiet back" href="{{ back }}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
+{% include "includes/back.html" %}
 <section class="panel">
   <h1 class="panel__title">{% translate "Remove my tag" %}</h1>
   <p class="panel__lead">{% blocktranslate with label=photo.label %}Your name will be taken off photo {{ label }}.{% endblocktranslate %}</p>

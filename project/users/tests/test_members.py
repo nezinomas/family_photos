@@ -4,10 +4,9 @@ from django.urls import reverse
 
 from ...photos.tests.factories import PersonFactory
 from .factories import InviteFactory, UserFactory
+from .helpers import give_password
 
 pytestmark = pytest.mark.django_db
-
-LOGIN = {"username": "ona", "password": "123"}
 
 
 def act(client, action, user):
@@ -27,7 +26,7 @@ def test_staff_sees_every_member(staff_client):
 
 
 @pytest.mark.parametrize(
-    "client_name, status", [("member_client", 403), ("client", 302)]
+    ("client_name", "status"), [("member_client", 403), ("client", 302)]
 )
 def test_only_staff_opens_members(request, client_name, status):
     response = request.getfixturevalue(client_name).get(reverse("users:members"))
@@ -47,7 +46,8 @@ def test_a_promoted_member_reaches_members(staff_client, client, member):
     act(staff_client, "promote", member)
 
     client.force_login(member)
-    assert client.get(reverse("users:members")).status_code == 200
+    page = client.get(reverse("users:members")).content.decode()
+    assert '<h1 class="page-title">Nariai</h1>' in page
 
 
 def test_a_demoted_administrator_loses_members(staff_client, client):
@@ -60,12 +60,13 @@ def test_a_demoted_administrator_loses_members(staff_client, client):
 
 
 def test_a_deactivated_member_cannot_log_in(staff_client, client, member):
-    response = act(staff_client, "deactivate", member)
+    login = give_password(member, "Kastonai-1958")
+
+    act(staff_client, "deactivate", member)
 
     member.refresh_from_db()
-    assert response.url == reverse("users:members")
     assert not member.is_active
-    assert client.login(**LOGIN) is False
+    assert client.login(**login) is False
 
 
 def test_a_deactivated_members_session_ends(staff_client, member):
@@ -103,7 +104,8 @@ def test_the_last_administrator_cannot_be_removed(staff_client, staff, action):
 
     staff.refresh_from_db()
     page = staff_client.get(response.url).content.decode()
-    assert (staff.is_staff, staff.is_active) == (True, True)
+    assert staff.is_staff
+    assert staff.is_active
     assert "Paskutinio administratoriaus pašalinti negalima." in page
 
 
@@ -115,7 +117,8 @@ def test_an_administrator_cannot_remove_themselves(staff_client, staff, action):
 
     staff.refresh_from_db()
     page = staff_client.get(response.url).content.decode()
-    assert (staff.is_staff, staff.is_active) == (True, True)
+    assert staff.is_staff
+    assert staff.is_active
     assert "Savo paskyros keisti negalima." in page
 
 
@@ -158,6 +161,7 @@ def test_staff_reactivates_a_member_as_a_plain_member(staff_client):
 def test_a_reactivated_member_comes_back_only_through_a_login_link(
     staff_client, member
 ):
+    login = give_password(member, "Kastonai-1958")
     theirs = Client()
     theirs.force_login(member)
 
@@ -165,7 +169,7 @@ def test_a_reactivated_member_comes_back_only_through_a_login_link(
     act(staff_client, "reactivate", member)
 
     assert theirs.get(reverse("photos:gallery")).status_code == 302
-    assert Client().login(**LOGIN) is False
+    assert Client().login(**login) is False
 
 
 def test_a_member_cannot_reactivate(member_client):

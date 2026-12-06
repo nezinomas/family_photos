@@ -10,7 +10,7 @@ pytestmark = [pytest.mark.mariadb, pytest.mark.django_db]
 def test_name_is_unique_in_any_case_under_the_lithuanian_collation(model):
     model.objects.create(name="Šiauliai")
 
-    with pytest.raises(IntegrityError):
+    with pytest.raises(IntegrityError, match="Duplicate entry"):
         model.objects.create(name="ŠIAULIAI")
 
 

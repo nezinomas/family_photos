@@ -3,15 +3,16 @@ from datetime import datetime, timezone
 
 import pytest
 from django.db import connection
-from django.db.models import QuerySet
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from ...users.models import User
 from ...users.tests.factories import UserFactory
-from ..models import Person, Revision, Tag
+from ..models import Person, Photo, Tag
+from ..services.model_services import TagModelService
 from ..services.person_merge import PersonMerge
-from .factories import PersonFactory, PhotoFactory, TagFactory
+from .factories import PersonFactory, PhotoFactory, RevisionFactory, TagFactory
+from .helpers import tiles
 
 pytestmark = pytest.mark.django_db
 
@@ -23,11 +24,7 @@ def person_url(person, action=""):
 
 
 def shown(response) -> list[int]:
-    content = response.content.decode()
-    return [
-        int(n)
-        for n in re.findall(r'class="tile__link" href="/nuotrauka/(\d+)/', content)
-    ]
+    return tiles(response.content.decode())
 
 
 # person page
@@ -244,7 +241,9 @@ def test_merging_two_claimed_persons_tells_staff_the_link_went(staff_client):
 
 
 def test_staff_open_a_person_left_without_tags(staff_client):
-    assert staff_client.get(person_url(PersonFactory(name="Ona"))).status_code == 200
+    page = staff_client.get(person_url(PersonFactory(name="Ona"))).content.decode()
+
+    assert '<h1 class="page-title">Ona</h1>' in page
 
 
 def test_a_person_seen_only_on_hidden_photos_cannot_be_claimed(member_client, member):
@@ -299,35 +298,26 @@ def test_claiming_ones_own_person_again_changes_nothing(member_client, member):
 
 
 def test_a_person_claimed_by_another_a_moment_ago_answers_403(
-    member_client, member, monkeypatch
+    member_client, member, meanwhile
 ):
     ona = PersonFactory(name="Ona")
     TagFactory(photo=PhotoFactory(number=1), person=ona)
-    UserFactory(username="kita", person=ona)
+    other = UserFactory(username="kita")
     # the other member's claim lands after the check, before the save
-    exists = QuerySet.exists
-    checked = []
-
-    def not_yet_claimed(qs):
-        if qs.model is not User:
-            return exists(qs)
-        checked.append(qs.model)
-        return False
-
-    monkeypatch.setattr(QuerySet, "exists", not_yet_claimed)
+    meanwhile(
+        "UPDATE users_user SET",
+        lambda: User.objects.filter(pk=other.pk).update(person=ona),
+    )
 
     response = member_client.post(person_url(ona, "_me"))
 
     member.refresh_from_db()
-    # the check was passed, so the save itself met the other member's claim
-    assert checked == [User]
-    assert response.status_code == 403
-    assert member.person is None
+    assert (response.status_code, member.person) == (403, None)
 
 
 def test_a_revision_naming_the_merged_person_only_in_its_text_keeps_its_tags():
     kept, other = PersonFactory(name="Ona"), PersonFactory(name="Jonas")
-    revision = Revision.objects.create(
+    revision = RevisionFactory(
         photo=PhotoFactory(number=1),
         snapshot={"description": "Jonas", "tags": [["Petras", ""]]},
     )
@@ -351,3 +341,12 @@ def test_merging_costs_the_same_for_2_shared_photos_as_for_6(staff):
         return len(queries)
 
     assert count(2) == count(6)
+
+
+def test_a_member_on_no_photo_owns_no_tag_there(member):
+    member.person = PersonFactory(name="Ona")
+    member.save()
+    TagFactory(photo=PhotoFactory(number=12), person__name="Jonas")
+    photo = Photo.objects.prefetch_related("tags").get(number=12)
+
+    assert TagModelService(member).own_on(photo) == []

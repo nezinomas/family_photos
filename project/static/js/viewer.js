@@ -12,14 +12,16 @@
   image.draggable = false; // a mouse swipe moves on instead of dragging the image
   stage.prepend(image);
   const missing = dialog.querySelector(".viewer__missing");
+  const NOT_AVAILABLE = missing.textContent;
   const label = dialog.querySelector(".viewer__label");
   const number = dialog.querySelector(".viewer__number");
   const position = dialog.querySelector(".viewer__position");
   const flip = dialog.querySelector("[data-viewer-flip]");
   const page = dialog.querySelector("[data-viewer-page]");
   const steps = dialog.querySelectorAll("[data-viewer-step]");
-  const SHOW = "rodyti";
+  const SHOW = dialog.dataset.keyViewer;
   const SWIPE = 60; // px across before a swipe counts
+  const ACROSS = 1.5; // a swipe goes this many times further across than up or down
   const EXPIRED = "expired"; // the session ended while the page was open
 
   let photos = null; // the list, fetched on first open
@@ -37,13 +39,16 @@
     return url.pathname + url.search + url.hash;
   };
 
-  // the list, fetched once: a second tap while it loads waits for the same request
+  // the list, fetched once: a second tap while it loads waits for the same request,
+  // and a tap after a failed one asks again
   let listing = null;
   const load = () => {
-    listing ??= fetchList().catch(() => {
-      listing = null;
-      return null;
-    });
+    listing ??= fetchList()
+      .catch(() => null)
+      .then((list) => {
+        if (!list) listing = null;
+        return list;
+      });
     return listing;
   };
 
@@ -69,8 +74,8 @@
     const url = new URL(location.href);
     url.searchParams.delete(SHOW);
     if (!document.getElementById(tile)) {
-      url.searchParams.delete("page");
-      url.searchParams.set("iki", Math.ceil((index + 1) / Number(dialog.dataset.pageSize)));
+      url.searchParams.delete(dialog.dataset.keyPage);
+      url.searchParams.set(dialog.dataset.keyLoaded, Math.ceil((index + 1) / Number(dialog.dataset.pageSize)));
     }
     return `${url.pathname}${url.search}#${tile}`;
   };
@@ -93,6 +98,8 @@
     const src = back && photo.back ? photo.back : photo.front;
     wanted = src;
     stage.classList.add("viewer__stage--loading");
+    missing.textContent = NOT_AVAILABLE;
+    page.hidden = false;
     if (!label.textContent) {
       // nothing shown yet (just opened): name the dialog at once
       label.textContent = photo.label;
@@ -106,7 +113,7 @@
       if (wanted !== src) return; // the viewer moved on meanwhile
       if (loaded) image.src = src;
       else image.removeAttribute("src");
-      image.alt = photo.label;
+      image.alt = dialog.dataset.alt.replace("%(label)s", photo.number);
       image.hidden = !loaded;
       missing.hidden = loaded;
       label.textContent = photo.label;
@@ -115,7 +122,7 @@
         .replace("%(n)s", at + 1)
         .replace("%(total)s", photos.length);
       const join = photo.page.includes("?") ? "&" : "?";
-      page.href = `${photo.page}${join}next=${encodeURIComponent(returnTo(photo))}`;
+      page.href = `${photo.page}${join}${dialog.dataset.keyNext}=${encodeURIComponent(returnTo(photo))}`;
       stage.classList.remove("viewer__stage--loading");
     };
     next.onload = () => settle(true);
@@ -156,12 +163,15 @@
     const list = await load();
     if (list === EXPIRED) {
       // the page itself goes to log in; ?rodyti in its next opens this photo after
-      const target = at ? String(at).padStart(4, "0") : "";
+      const target = at ? String(at) : "";
       history.replaceState(plainState(), "", urlWith(target));
       location.reload();
       return;
     }
-    if (!list) return;
+    if (!list) {
+      failed();
+      return;
+    }
     const found = at ? list.findIndex((photo) => Number(photo.number) === at) : 0;
     if (found < 0 || !list.length) {
       history.replaceState(plainState(), "", urlWith(""));
@@ -183,6 +193,18 @@
     if (button) enterFullscreen(); // only after a tap or key press
   };
 
+  // the list did not come (no connection, a server error): say so in the viewer;
+  // the next tap asks again
+  const failed = () => {
+    missing.textContent = dialog.dataset.failed;
+    missing.hidden = false;
+    image.hidden = true;
+    flip.hidden = true;
+    page.hidden = true;
+    steps.forEach((button) => (button.disabled = true));
+    dialog.showModal();
+  };
+
   const hide = () => {
     pushed = false;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -191,6 +213,7 @@
     // the next open shows nothing of this photo while its own loads
     image.hidden = true;
     image.removeAttribute("src");
+    missing.hidden = true;
     label.textContent = "";
     number.textContent = "";
     position.textContent = "";
@@ -277,7 +300,7 @@
     if (window.visualViewport && window.visualViewport.scale > 1) return;
     const dx = event.clientX - start[0];
     const dy = event.clientY - start[1];
-    if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy) * ACROSS) go(dx < 0 ? 1 : -1);
   };
   stage.addEventListener("pointerup", lift);
   stage.addEventListener("pointercancel", lift);

@@ -1,9 +1,27 @@
+import re
+import unicodedata
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.fields.files import FieldFile
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+
+from ..users.models import User
+from .numbers import label
+
+
+def tidy_name(text: str) -> str:
+    """A name as typed, its spaces collapsed and its letters composed, so a
+    pasted "O" + accent is the same name as a typed "Ó"."""
+    return unicodedata.normalize("NFC", re.sub(r"\s+", " ", text).strip())
+
+
+def decade_of(year: int) -> int:
+    """The first year of a year's decade: 1965 → 1960."""
+    return year // 10 * 10
 
 
 class NameQuerySet(models.QuerySet):
@@ -28,10 +46,11 @@ class NameQuerySet(models.QuerySet):
             rows |= self._found(list(missing.values()))
         return [rows.get(_key(name)) or self.get(_same(name)) for name in names]
 
-    def one(self, name: str):
-        """The row for this name, made when missing; None for no name (an unknown
-        place)."""
-        return self.named([name])[0] if name else None
+    def one(self, name: str) -> models.Model:
+        """The row for this name, made when missing."""
+        if not name:
+            raise ValueError("a name is needed")
+        return self.named([name])[0]
 
     def _found(self, names: list[str]) -> dict:
         same = Q()
@@ -64,7 +83,7 @@ class Person(models.Model):
         verbose_name = _("Person")
         verbose_name_plural = _("Persons")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -78,7 +97,7 @@ class Place(models.Model):
         verbose_name = _("Place")
         verbose_name_plural = _("Places")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -94,7 +113,7 @@ class Collection(models.Model):
         verbose_name = _("Collection")
         verbose_name_plural = _("Collections")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -120,10 +139,14 @@ class Batch(models.Model):
         verbose_name = _("Scan batch")
         verbose_name_plural = _("Scan batches")
 
-    def __str__(self):
+    def __str__(self) -> str:
         if self.is_uploads:
             return gettext("Members' uploads")
-        return f"{self.number:04d}"
+        return self.label
+
+    @property
+    def label(self) -> str:
+        return label(self.number)
 
     @property
     def is_uploads(self) -> bool:
@@ -137,20 +160,27 @@ def year_label(year: int | None, precision: str) -> str:
     if precision == Photo.YearPrecision.ABOUT:
         return gettext("about %(year)s") % {"year": year}
     if precision == Photo.YearPrecision.DECADE:
-        return gettext("%(decade)ss") % {"decade": year // 10 * 10}
+        return gettext("%(decade)ss") % {"decade": decade_of(year)}
     return str(year)
 
 
 class PhotoQuerySet(models.QuerySet):
-    def not_hidden(self):
+    def not_hidden(self) -> "PhotoQuerySet":
         """Photos no administrator has withdrawn, published or not."""
         return self.filter(hidden_at__isnull=True)
 
-    def shown(self):
+    def shown(self) -> "PhotoQuerySet":
         """Photos members see: published and not hidden."""
         return self.not_hidden().filter(published=True)
 
-    def visible_to(self, user):
+    def kept_for(self, merged: "Photo") -> "PhotoQuerySet":
+        """The photos `merged` may be merged into: another one not hidden, and for
+        a published photo a published one, so members' tags and comments stay in
+        their sight."""
+        others = self.shown() if merged.published else self.not_hidden()
+        return others.exclude(pk=merged.pk)
+
+    def visible_to(self, user: User) -> "PhotoQuerySet":
         if user.is_staff:
             return self
         return self.shown()
@@ -231,24 +261,53 @@ class Photo(models.Model):
         verbose_name = _("Photo")
         verbose_name_plural = _("Photos")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.label
 
     @property
     def label(self) -> str:
-        return f"{self.number:04d}"
+        return label(self.number)
 
     @property
     def folder(self) -> str:
         """Where its files are stored."""
         return f"photos/{self.label}"
 
+    def original(self, side: str) -> FieldFile:
+        """The stored original of one side."""
+        match side:
+            case "front":
+                return self.front
+            case "back":
+                return self.back
+        raise ValueError(side)
+
+    def set_side(self, side: str, original: str, web: str, thumb: str) -> None:
+        """Point one side at its stored files."""
+        match side:
+            case "front":
+                self.front, self.front_web, self.front_thumb = original, web, thumb
+            case "back":
+                self.back, self.back_web, self.back_thumb = original, web, thumb
+            case _:
+                raise ValueError(side)
+
+    @staticmethod
+    def side_fields(side: str) -> list[str]:
+        """The columns set_side writes, for save(update_fields=…)."""
+        match side:
+            case "front":
+                return ["front", "front_web", "front_thumb"]
+            case "back":
+                return ["back", "back_web", "back_thumb"]
+        raise ValueError(side)
+
     @property
-    def cover_thumb(self):
+    def cover_thumb(self) -> FieldFile:
         return self.front_thumb or self.back_thumb
 
     @property
-    def cover_web(self):
+    def cover_web(self) -> FieldFile:
         return self.front_web or self.back_web
 
     @property
@@ -260,6 +319,22 @@ class Photo(models.Model):
         return self.source == self.Source.PHONE
 
     @property
+    def orientation(self) -> str:
+        """landscape, portrait, or "" for a square photo, by its copy's size."""
+        if self.web_width > self.web_height:
+            return "landscape"
+        if self.web_width < self.web_height:
+            return "portrait"
+        return ""
+
+    @property
+    def review_state(self) -> str:
+        """Where the photo stands for members: hidden, shown or still waiting."""
+        if self.hidden_at:
+            return "hidden"
+        return "shown" if self.published else "waiting"
+
+    @property
     def has_writing(self) -> bool:
         # every back gets a thumb at import, so the gallery need not load `back`
         return bool(self.back_thumb)
@@ -268,7 +343,7 @@ class Photo(models.Model):
     def decade_label(self) -> str:
         if self.year is None:
             return gettext("Undated")
-        return str(self.year // 10 * 10)
+        return str(decade_of(self.year))
 
     @property
     def year_label(self) -> str:
@@ -283,7 +358,7 @@ class Photo(models.Model):
         ]
         return " · ".join(part for part in parts if part) or self.label
 
-    def tag(self, notes: dict["Person", str]):
+    def tag(self, notes: dict["Person", str]) -> None:
         """Tag these people, each with its position note; other tags stay."""
         # a fixed number of queries however many people come
         tagged = {tag.person_id: tag for tag in self.tags.filter(person__in=notes)}
@@ -322,7 +397,7 @@ class Tag(models.Model):
             models.UniqueConstraint(fields=["photo", "person"], name="tag_unique")
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.photo} · {self.person}"
 
     @staticmethod
@@ -330,16 +405,6 @@ class Tag(models.Model):
         """Two tags of one person on one photo become one (a photo or a person
         merge): the kept tag's note wins, the other's fills a gap."""
         return kept or other
-
-    @staticmethod
-    def notes_by_person(rows: list[tuple[str, str]]) -> dict[Person, str]:
-        """(name, note) rows as each person once with a note; the first row
-        naming a person wins."""
-        people = Person.objects.named([name for name, _note in rows])
-        notes = {}
-        for person, (_name, note) in zip(people, rows, strict=True):
-            notes.setdefault(person, note)
-        return notes
 
 
 class Comment(models.Model):
@@ -357,7 +422,7 @@ class Comment(models.Model):
         verbose_name = _("Comment")
         verbose_name_plural = _("Comments")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.photo} · {self.author}"
 
 
@@ -384,7 +449,7 @@ class Revision(models.Model):
         verbose_name = _("Revision")
         verbose_name_plural = _("Revisions")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.photo} · {self.created_at:%Y-%m-%d %H:%M}"
 
     @property

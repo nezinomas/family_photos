@@ -44,7 +44,7 @@ class PhotoMerge:
                 Photo.objects.filter(pk=other.pk).update(hidden_at=now)
         return True
 
-    def _fill_details(self):
+    def _fill_details(self) -> None:
         kept, other = self.kept, self.other
         if kept.year is None and other.year is not None:
             kept.year, kept.year_precision = other.year, other.year_precision
@@ -52,7 +52,7 @@ class PhotoMerge:
         kept.description = kept.description or other.description
         kept.save(update_fields=Photo.DETAIL_FIELDS)
 
-    def _move_tags(self):
+    def _move_tags(self) -> None:
         kept_tags = {tag.person_id: tag for tag in self.kept.tags.all()}
         moving, filled = [], []
         for tag in self.other.tags.all():

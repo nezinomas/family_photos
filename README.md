@@ -81,6 +81,9 @@ Limits, image sizes, link lifetimes and gallery page sizes are set in `.conf`'s
 optional `[options]` table (every key and its default in `.conf___TEMPLATE`).
 `client_max_body_size` must stay at least `archive_max_mb` and `upload_max_total_mb`.
 
+A server error (a 500) is written to `LOG_FILE` and mailed through `[email]` to the
+addresses in its `admins` list; production does not start without one.
+
 Do not add a `location /media/` block. Back up both the database and `MEDIA_ROOT`.
 
 ## Styling

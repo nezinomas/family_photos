@@ -19,7 +19,7 @@ def migrate(targets):
     return executor.loader.project_state(targets).apps
 
 
-@pytest.fixture()
+@pytest.fixture
 def rolled_back(settings):
     """Rolls the schema back with real migrations (the suite runs without them)."""
     settings.MIGRATION_MODULES = {}
@@ -35,7 +35,7 @@ def rolled_back(settings):
         recorder.flush()
 
 
-@pytest.fixture()
+@pytest.fixture
 def old_apps(rolled_back):
     """The schema before Stage 8."""
     return rolled_back(BEFORE)

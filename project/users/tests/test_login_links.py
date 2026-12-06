@@ -9,10 +9,12 @@ from django.utils import timezone
 from ..models import LoginLink
 from ..services.login_links import LoginLinkIssue
 from .factories import UserFactory
+from .helpers import give_password
 
 pytestmark = pytest.mark.django_db
 
 NEW = "Naujas-Albumas-1960"
+OLD = "Senas-Albumas-1955"
 
 
 def link_url(user):
@@ -32,6 +34,14 @@ def test_staff_makes_a_login_link_on_members(staff_client, member):
     assert "Prisijungimo nuoroda" in members
     assert "http://testserver/prisijungimas/" in page
     assert LoginLink.objects.get().user == member
+
+
+def test_a_login_link_starts_with_the_sites_own_address(staff_client, member, settings):
+    settings.SITE_URL = "https://albumas.example/"
+
+    response = staff_client.post(reverse("users:member_login_link", args=[member.pk]))
+
+    assert "https://albumas.example/prisijungimas/" in response.content.decode()
 
 
 def test_a_member_cannot_make_a_login_link(member_client, member):
@@ -76,6 +86,8 @@ def test_after_a_login_link_the_member_sets_a_password_without_the_old_one(
 
 
 def test_changing_a_password_otherwise_asks_for_the_old_one(member_client, member):
+    give_password(member, OLD)
+
     member_client.post(
         reverse("users:password_set"), {"new_password1": NEW, "new_password2": NEW}
     )
@@ -158,14 +170,16 @@ def test_a_new_login_link_drops_the_older_one(client, member):
 
 
 def test_any_login_drops_unused_login_links(client, member):
+    login = give_password(member, "Kastonai-1958")
     url = link_url(member)
 
-    client.login(username="ona", password="123")
+    client.login(**login)
 
     assert Client().post(url).status_code == 410
 
 
 def test_setting_a_password_without_the_old_one_lasts_minutes(client, member):
+    give_password(member, OLD)
     client.post(link_url(member))
     session = client.session
     session["sets_password"] = (timezone.now() - timedelta(minutes=31)).timestamp()
@@ -181,7 +195,8 @@ def test_setting_a_password_without_the_old_one_lasts_minutes(client, member):
 
 def test_a_reset_email_links_to_the_site_url(client, settings):
     settings.SITE_URL = "https://nuotraukos.example.lt"
-    UserFactory(username="ona", email="ona@example.com")
+    # a reset goes only to someone who has a password to forget
+    give_password(UserFactory(username="ona", email="ona@example.com"), OLD)
 
     client.post(reverse("users:password_reset"), {"email": "ona@example.com"})
 
@@ -221,3 +236,17 @@ def test_an_unknown_login_links_page_says_it_expired(client):
 
     assert response.status_code == 410
     assert "users/login_link_expired.html" in [t.name for t in response.templates]
+
+
+@pytest.mark.parametrize(
+    ("days", "said"),
+    [(7, "7 dienas"), (10, "10 dienų"), (1, "1 dieną")],
+)
+def test_the_new_link_says_how_long_it_lasts(
+    staff_client, member, settings, days, said
+):
+    settings.LOGIN_LINK_VALID_DAYS = days
+
+    response = staff_client.post(reverse("users:member_login_link", args=[member.pk]))
+
+    assert f"Ji veikia vieną kartą, {said}, ir rodoma tik dabar." in response.text

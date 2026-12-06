@@ -1,8 +1,9 @@
+from collections.abc import Callable
 from urllib.parse import urlsplit
 
 from django.contrib.auth.middleware import LoginRequiredMiddleware
 from django.contrib.auth.views import redirect_to_login
-from django.http import HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import resolve_url
 
 
@@ -11,7 +12,9 @@ class LoginRequired(LoginRequiredMiddleware):
     as a whole page, returning to the page it came from, instead of a login form
     swapped into the gallery."""
 
-    def handle_no_permission(self, request, view_func):
+    def handle_no_permission(
+        self, request: HttpRequest, view_func: Callable
+    ) -> HttpResponse:
         if "HX-Request" not in request.headers:
             return super().handle_no_permission(request, view_func)
 

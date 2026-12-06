@@ -164,6 +164,10 @@ msgstr "Nepakeista, numeris priklauso įkeltai nuotraukai: %(numbers)s"
 msgid "Year from scanning: %(text)s"
 msgstr "Metai iš skenavimo: %(text)s"
 
+#, python-format
+msgid "could not read %(column)s: %(text)s"
+msgstr "nepavyko perskaityti %(column)s: %(text)s"
+
 #: .\photos\services\archive_import.py:116
 msgid "manifest.csv not found"
 msgstr "Nerastas manifest.csv"
@@ -238,15 +242,6 @@ msgstr "Partija %(batch)s"
 #: .\users\templates\users\login.html:9
 msgid "Family photos"
 msgstr "Šeimos nuotraukos"
-
-#: .\photos\templates\photos\batch.html:8
-#, python-format
-msgid "Scanned %(date)s"
-msgstr "Skenuota %(date)s"
-
-#: .\photos\templates\photos\batch.html:8
-msgid "with backs"
-msgstr "su nugarėlėmis"
 
 #: .\photos\templates\photos\batch.html:8
 #: .\photos\templates\photos\review.html:30
@@ -526,10 +521,13 @@ msgid "New invite"
 msgstr "Naujas pakvietimas"
 
 #: .\users\templates\users\invites.html:11
-msgid "Send the link to a relative. It works once, within 7 days."
-msgstr ""
-"Nuorodą nusiųskite giminaičiui. Ja galima pasinaudoti vieną kartą per 7 "
-"dienas."
+#, python-format
+msgid "Send the link to a relative. It works once, within %(days)s day."
+msgid_plural "Send the link to a relative. It works once, within %(days)s days."
+msgstr[0] "Nuorodą nusiųskite giminaičiui. Ja galima pasinaudoti vieną kartą per %(days)s dieną."
+msgstr[1] "Nuorodą nusiųskite giminaičiui. Ja galima pasinaudoti vieną kartą per %(days)s dienas."
+msgstr[2] "Nuorodą nusiųskite giminaičiui. Ja galima pasinaudoti vieną kartą per %(days)s dienos."
+msgstr[3] "Nuorodą nusiųskite giminaičiui. Ja galima pasinaudoti vieną kartą per %(days)s dienų."
 
 #: .\users\templates\users\invites.html:15
 msgid "Make a link"
@@ -701,8 +699,13 @@ msgstr "Spauskite Ctrl+C"
 msgid "Log in as %(name)s, then set your password."
 msgstr "Prisijungsite kaip %(name)s, tada nusistatysite slaptažodį."
 
-msgid "Send this link to the member. It works once, within 7 days; it is shown only now."
-msgstr "Nusiųskite šią nuorodą nariui. Ji veikia vieną kartą, 7 dienas, ir rodoma tik dabar."
+#, python-format
+msgid "Send this link to the member. It works once, within %(days)s day; it is shown only now."
+msgid_plural "Send this link to the member. It works once, within %(days)s days; it is shown only now."
+msgstr[0] "Nusiųskite šią nuorodą nariui. Ji veikia vieną kartą, %(days)s dieną, ir rodoma tik dabar."
+msgstr[1] "Nusiųskite šią nuorodą nariui. Ji veikia vieną kartą, %(days)s dienas, ir rodoma tik dabar."
+msgstr[2] "Nusiųskite šią nuorodą nariui. Ji veikia vieną kartą, %(days)s dienos, ir rodoma tik dabar."
+msgstr[3] "Nusiųskite šią nuorodą nariui. Ji veikia vieną kartą, %(days)s dienų, ir rodoma tik dabar."
 
 msgid "Back to members"
 msgstr "Atgal į narius"
@@ -749,12 +752,14 @@ msgstr "Įrašykite, kas čia yra."
 msgid "Merge persons"
 msgstr "Sujungti asmenis"
 
+#, python-format
 msgid "Looks like %(number)s"
 msgstr "Panaši į %(number)s"
 
 msgid "Merge into"
 msgstr "Sujungti su"
 
+#, python-format
 msgid "Merge photo %(label)s"
 msgstr "Sujungti nuotrauką %(label)s"
 
@@ -857,6 +862,7 @@ msgstr "Administratoriams"
 msgid "Strike out"
 msgstr "Išbraukti"
 
+#, python-format
 msgid "Your name will be taken off photo %(label)s."
 msgstr "Jūsų vardas bus nuimtas nuo nuotraukos %(label)s."
 
@@ -1041,6 +1047,9 @@ msgstr "%(n)s iš %(total)s"
 msgid "Photo not available."
 msgstr "Nuotrauka nepasiekiama."
 
+msgid "The photos could not be loaded. Check the connection and try again."
+msgstr "Nuotraukų nepavyko įkelti. Patikrinkite ryšį ir bandykite dar kartą."
+
 msgid "Collection"
 msgstr "Rinkinys"
 
@@ -1107,3 +1116,17 @@ msgstr "Rinkiniai ir žmonės"
 #, python-format
 msgid "Everyone (%(count)s)"
 msgstr "Visi žmonės (%(count)s)"
+
+#, python-format
+msgid "Scanned %(date)s, with backs."
+msgstr "Skenuota %(date)s, su nugarėlėmis."
+
+#, python-format
+msgid "Scanned %(date)s, fronts only."
+msgstr "Skenuota %(date)s, tik priekiai."
+
+msgid "Merge into…"
+msgstr "Sujungti su…"
+
+msgid "Actions"
+msgstr "Veiksmai"

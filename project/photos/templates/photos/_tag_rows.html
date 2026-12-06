@@ -1,0 +1,12 @@
+{% load i18n %}<fieldset class="tag-rows" data-tag-rows>
+  <legend class="field__label">{{ legend }}</legend>
+  <p class="field__help">{{ help }}</p>
+  {{ rows.management_form }}
+  {% for name in before %}<input type="hidden" name="{{ rows.prefix }}_before" value="{{ name }}">{% endfor %}
+  {{ rows.non_form_errors }}
+  <div data-tag-list>
+    {% for row in rows %}{% include "photos/_tag_row.html" %}{% endfor %}
+  </div>
+  <template data-tag-blank>{% include "photos/_tag_row.html" with row=rows.empty_form %}</template>
+  <button class="button button--quiet tag-rows__add" type="button" data-tag-add hidden><span aria-hidden="true">+</span> {{ add }}</button>
+</fieldset>

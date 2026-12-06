@@ -1,5 +1,5 @@
-{% load i18n %}{# The full-screen viewer; viewer.js fills it from photos:viewer. Its buttons show only with JS (html.js). #}
-<dialog class="viewer" data-viewer data-list="{% url 'photos:viewer' %}" data-position="{% blocktranslate with n="%(n)s" total="%(total)s" %}{{ n }} of {{ total }}{% endblocktranslate %}"{% if page_size %} data-page-size="{{ page_size }}"{% endif %}{% if viewer_return %} data-return="{{ viewer_return }}"{% endif %} aria-labelledby="viewer-label">
+{% load i18n %}{# The full-screen viewer; viewer.js fills it from photos:viewer. Its buttons show only with JS (.js on html). #}
+<dialog class="viewer" data-viewer data-list="{% url 'photos:viewer' %}" data-key-viewer="{{ keys.viewer }}" data-key-page="{{ keys.page }}" data-key-loaded="{{ keys.loaded }}" data-key-next="{{ keys.next }}" data-position="{% blocktranslate with n="%(n)s" total="%(total)s" %}{{ n }} of {{ total }}{% endblocktranslate %}" data-alt="{% blocktranslate with label="%(label)s" %}Photo {{ label }}{% endblocktranslate %}" data-failed="{% translate 'The photos could not be loaded. Check the connection and try again.' %}"{% if page_size %} data-page-size="{{ page_size }}"{% endif %}{% if viewer_return %} data-return="{{ viewer_return }}"{% endif %} aria-labelledby="viewer-label">
   <div class="viewer__screen">
     <header class="viewer__top">
       <p class="viewer__title"><span class="viewer__label" id="viewer-label"></span> <span class="viewer__number"></span></p>

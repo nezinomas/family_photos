@@ -2,17 +2,16 @@
 {% load i18n %}
 
 {% block title %}{% translate "Edit comment" %} · {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
-{% block body_class %}page-comment{% endblock body_class %}
 
 {% block content %}
 <div class="comment-change">
-<p class="page-back"><a class="button button--quiet back" href="{{ back }}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
+{% include "includes/back.html" %}
 <section class="panel">
   <h1 class="panel__title">{% translate "Edit comment" %}</h1>
   <form method="post">
     {% csrf_token %}
     {% include "includes/form_fields.html" %}
-    <p class="comment-change__actions">
+    <p class="form-actions">
       <button class="button" type="submit">{% translate "Save" %}</button>
       <a class="button button--quiet" href="{{ back }}">{% translate "Cancel" %}</a>
     </p>

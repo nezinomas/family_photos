@@ -1,30 +1,27 @@
 {% extends "base.html" %}
 {% load static i18n %}
 
-{% block body_class %}page-gallery{% endblock body_class %}
-
 {% block content %}
+<h1 class="visually-hidden">{% translate "Family photos" %}</h1>
 <button class="button button--quiet filters-toggle" type="button" aria-controls="filters" aria-expanded="{% if filters_in_use %}true{% else %}false{% endif %}">
   {% translate "Filters" %}
 </button>
 <form class="filters" id="filters"{% if filters_in_use %} data-in-use{% endif %} method="get" role="search" aria-label="{% translate 'Filters' %}">
   <label class="filters__field filters__field--search">
     <span class="filters__label">{% translate "Search" %}</span>
-    <input type="search" name="paieska" value="{{ filters.data.paieska }}" maxlength="160">
+    <input type="search" name="{{ keys.search }}" value="{{ filters.data.paieska }}" maxlength="{{ search_length }}">
   </label>
   <label class="filters__field">
     <span class="filters__label">{% translate "Period" %}</span>
-    <select name="decade">
-      <option value="">{% translate "All" %}</option>
-      {% for decade in decades %}
-      <option value="{{ decade }}"{% if filters.cleaned_data.decade == decade|stringformat:"d" %} selected{% endif %}>{% blocktranslate %}{{ decade }}s{% endblocktranslate %}</option>
+    <select name="{{ keys.decade }}">
+      {% for link in decade_links %}
+      <option value="{{ link.value }}"{% if link.current %} selected{% endif %}>{{ link.label }}</option>
       {% endfor %}
-      <option value="{{ undated }}"{% if filters.cleaned_data.decade == undated %} selected{% endif %}>{% translate "Undated" %}</option>
     </select>
   </label>
   <label class="filters__field">
     <span class="filters__label">{% translate "Person" %}</span>
-    <select name="person">
+    <select name="{{ keys.person }}">
       <option value="">{% translate "All" %}</option>
       {% for person in people %}
       <option value="{{ person.pk }}"{% if filters.cleaned_data.person == person %} selected{% endif %}>{{ person.name }}</option>
@@ -33,7 +30,7 @@
   </label>
   <label class="filters__field">
     <span class="filters__label">{% translate "Place" %}</span>
-    <select name="place">
+    <select name="{{ keys.place }}">
       <option value="">{% translate "All places" %}</option>
       {% for place in places %}
       <option value="{{ place.pk }}"{% if filters.cleaned_data.place == place %} selected{% endif %}>{{ place.name }}</option>
@@ -43,7 +40,7 @@
   {% if collections %}
   <label class="filters__field">
     <span class="filters__label">{% translate "Collections" %}</span>
-    <select name="rinkinys">
+    <select name="{{ keys.collection }}">
       <option value="">{% translate "All collections" %}</option>
       {% for collection in collections %}
       <option value="{{ collection.pk }}"{% if filters.cleaned_data.rinkinys == collection %} selected{% endif %}>{{ collection.name }}</option>
@@ -52,10 +49,10 @@
   </label>
   {% endif %}
   <label class="filters__check">
-    <input type="checkbox" name="uzrasas" value="1"{% if filters.cleaned_data.uzrasas %} checked{% endif %}>
+    <input type="checkbox" name="{{ keys.writing }}" value="1"{% if filters.cleaned_data.uzrasas %} checked{% endif %}>
     {% translate "Only with writing" %}
   </label>
-  {% if newest %}<input type="hidden" name="tvarka" value="naujausios">{% endif %}
+  {% if newest %}<input type="hidden" name="{{ keys.order }}" value="{{ keys.newest }}">{% endif %}
   <button class="button" type="submit">{% translate "Show" %}</button>
   {% if filtered %}<a class="button button--quiet filters__reset" href="{% url 'photos:gallery' %}{% if order_only %}?{{ order_only }}{% endif %}">{% translate "Clear" %}</a>{% endif %}
 </form>

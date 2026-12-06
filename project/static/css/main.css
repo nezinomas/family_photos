@@ -9,6 +9,7 @@
 @import url("components/panel.css") layer(components);
 @import url("components/table.css") layer(components);
 @import url("components/viewer.css") layer(components);
+@import url("components/print.css") layer(components);
 @import url("gallery/filters.css") layer(gallery);
 @import url("gallery/grid.css") layer(gallery);
 @import url("gallery/browse.css") layer(gallery);

@@ -2,15 +2,22 @@
 
 Each option is a whole number with a default and the range it must fall in; a key
 left out takes its default, a key this file does not know or a value outside its
-range stops the site at start, so a typo cannot pass unnoticed. `as_settings`
+range stops the site at start, so a typo cannot pass unnoticed. settings/base.py
 turns them into the Django settings the code reads.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from django.core.exceptions import ImproperlyConfigured
 
 MB = 1024 * 1024
+MINUTE = 60
+HOUR = 60 * MINUTE
+DAY = 24 * HOUR
+
+# the settings the suite runs on: they read every option's default
+TESTING_SETTINGS = "settings.testing"
 
 
 @dataclass(frozen=True)
@@ -62,6 +69,15 @@ OPTIONS = {
 }
 
 
+def options_table(conf: dict, environ: Mapping[str, str]) -> dict:
+    """`.conf`'s [options] table; none under the suite's own settings, so the
+    tests run on the defaults whatever the developer's `.conf` says. Only the
+    settings module decides: no switch a shell could leave set reaches the site."""
+    if environ.get("DJANGO_SETTINGS_MODULE", "").endswith(TESTING_SETTINGS):
+        return {}
+    return conf.get("options", {})
+
+
 def read_options(table: dict) -> dict[str, int]:
     """Every option: the table's value where given, else its default."""
     unknown = set(table) - set(OPTIONS)
@@ -80,33 +96,3 @@ def read_options(table: dict) -> dict[str, int]:
             )
         values[key] = value
     return values
-
-
-def as_settings(options: dict[str, int]) -> dict[str, int]:
-    """The Django settings the options give, in the units the code reads."""
-    return {
-        "SESSION_COOKIE_AGE": options["session_days"] * 24 * 60 * 60,
-        "INVITE_VALID_DAYS": options["invite_valid_days"],
-        "LOGIN_LINK_VALID_DAYS": options["login_link_valid_days"],
-        "SET_PASSWORD_SECONDS": options["set_password_minutes"] * 60,
-        "ARCHIVE_UPLOAD_MAX_BYTES": options["archive_max_mb"] * MB,
-        # the MB for messages, the bytes for checks
-        "PHOTO_MAX_MB": options["photo_max_mb"],
-        "PHOTO_MAX_BYTES": options["photo_max_mb"] * MB,
-        "PHOTO_MAX_PIXELS": options["photo_max_megapixels"] * 1_000_000,
-        "UPLOAD_MAX_FILES": options["upload_max_files"],
-        "UPLOAD_MAX_TOTAL_MB": options["upload_max_total_mb"],
-        "UPLOAD_MAX_TOTAL_BYTES": options["upload_max_total_mb"] * MB,
-        "WEB_SIZE": options["web_size_px"],
-        "THUMB_SIZE": options["thumb_size_px"],
-        "WEB_QUALITY": options["web_quality"],
-        "THUMB_QUALITY": options["thumb_quality"],
-        "HEIC_QUALITY": options["heic_quality"],
-        "DUPLICATE_THRESHOLD": options["duplicate_threshold"],
-        "DIGEST_SETTLE_MINUTES": options["digest_settle_minutes"],
-        "GALLERY_PAGE_SIZE": options["gallery_page_size"],
-        "GALLERY_EAGER_TILES": options["gallery_eager_tiles"],
-        "GALLERY_TOP_PEOPLE": options["gallery_top_people"],
-        "GALLERY_MAX_PAGES": options["gallery_max_pages"],
-        "MEDIA_MAX_AGE": options["media_cache_hours"] * 60 * 60,
-    }

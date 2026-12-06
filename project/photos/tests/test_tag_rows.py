@@ -42,7 +42,8 @@ def test_the_form_carries_a_blank_row_and_its_buttons(member_client):
     content = edit_page(member_client, 12)
 
     blank = re.search(r"<template data-tag-blank>(.*?)</template>", content, re.S)
-    assert blank and 'name="tags-__prefix__-name"' in blank.group(1)
+    assert blank
+    assert 'name="tags-__prefix__-name"' in blank.group(1)
     assert 'list="people"' in blank.group(1)
     assert re.search(
         r'<button class="button button--quiet tag-rows__add"[^>]*data-tag-add hidden>'

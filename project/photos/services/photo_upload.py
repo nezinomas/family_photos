@@ -2,11 +2,11 @@
 9001 and shown at once (Before Wave 1 9, 10)."""
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 from django.db.models import Max
-from django.utils import timezone
 
 from ..models import FIRST_UPLOAD_NUMBER, UPLOADS_BATCH, Batch, Photo
 from .images import Derived, attach
@@ -28,10 +28,11 @@ class PhotoUpload:
     # a front, and a back where there is one
     sides: dict[str, Derived]
     phone: bool
+    now: datetime
 
     @classmethod
-    def run(cls, sides: dict[str, Derived], phone: bool) -> Photo:
-        upload = cls(sides, phone)
+    def run(cls, sides: dict[str, Derived], phone: bool, now: datetime) -> Photo:
+        upload = cls(sides, phone, now)
         try:
             return upload._save()
         except IntegrityError:
@@ -40,9 +41,8 @@ class PhotoUpload:
 
     @transaction.atomic
     def _save(self) -> Photo:
-        now = timezone.now()
         batch, _ = Batch.objects.get_or_create(
-            number=UPLOADS_BATCH, defaults={"with_backs": True, "scanned_at": now}
+            number=UPLOADS_BATCH, defaults={"with_backs": True, "scanned_at": self.now}
         )
         photo = Photo(
             number=self._next_number(),
@@ -52,7 +52,7 @@ class PhotoUpload:
             web_width=self.sides["front"].web_size[0],
             web_height=self.sides["front"].web_size[1],
             published=True,
-            shown_at=now,
+            shown_at=self.now,
         )
         # the row first: its number is claimed before any file is written under it
         photo.save()

@@ -18,14 +18,19 @@ class LoginLinkIssue:
     @classmethod
     def run(cls, user: User) -> str:
         token = new_token()
-        drop_login_links(user)
+        LoginLinkDrop.run(user)
         LoginLink.objects.create(token_hash=token_hash(token), user=user)
         return token
 
 
-def drop_login_links(user: User) -> None:
-    # a member has one way in by link at a time, and none once they are in
-    LoginLink.objects.filter(user=user, used_at=None).delete()
+@dataclass
+class LoginLinkDrop:
+    """A member's unused login links dropped: one way in by link at a time, and
+    none once they are in."""
+
+    @classmethod
+    def run(cls, user: User) -> None:
+        LoginLink.objects.filter(user=user, used_at=None).delete()
 
 
 @dataclass

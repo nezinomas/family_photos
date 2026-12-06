@@ -4,14 +4,14 @@ import html
 import re
 
 import pytest
+from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from ..models import Photo
-from ..services import photo_upload
 from ..services.upload_pairing import SIDE_PATTERN, FilePairing
 from .factories import PhotoFactory
-from .test_upload import jpeg, stored
+from .helpers import jpeg, stored
 
 pytestmark = pytest.mark.django_db
 
@@ -114,7 +114,7 @@ def test_a_bad_file_is_named_and_nothing_is_saved(member_client, media_root):
 
     assert not Photo.objects.exists()
     text = response.content.decode()
-    assert "laiskas.pdf" in text and "Tai ne nuotraukos failas." in text
+    assert "laiskas.pdf: Tai ne nuotraukos failas." in text
 
 
 def test_too_many_files_at_once_are_refused(member_client, settings):
@@ -150,21 +150,27 @@ def test_the_two_separate_fields_still_work_without_scripts(member_client):
     assert Photo.objects.get().status == Photo.Status.OK
 
 
+def uploaded(response) -> list[int]:
+    """The photos the upload page lists to describe next, by their edit links."""
+    links = r'class="uploaded__item" href="/nuotrauka/(\d+)/keisti/"'
+    return [int(n) for n in re.findall(links, response.content.decode())]
+
+
 def test_the_page_lists_the_photos_just_uploaded(member_client):
     PhotoFactory(number=9001, published=True)
     PhotoFactory(number=9002, published=False)
 
     response = member_client.get(reverse("photos:upload") + "?ikelta=9001,9002,x")
 
-    links = response.context["uploaded"]
-    assert [photo.number for photo in links] == [9001]
-    assert reverse("photos:photo_edit", args=[9001]) in response.content.decode()
+    assert uploaded(response) == [9001]
 
 
 def test_the_page_explains_how_to_name_a_back(member_client):
     text = member_client.get(reverse("photos:upload")).content.decode()
 
-    assert "vardas_front.jpg" in text and "vardas_back.jpg" in text
+    assert "vardas_front.jpg" in text
+
+    assert "vardas_back.jpg" in text
     assert "Pasirinkti failus" in text
 
 
@@ -172,8 +178,7 @@ def test_the_page_explains_how_to_name_a_back(member_client):
 def test_a_made_up_uploaded_list_shows_nothing(member_client, value):
     response = member_client.get(reverse("photos:upload") + f"?ikelta={value}")
 
-    assert response.status_code == 200
-    assert response.context["uploaded"] == []
+    assert (response.status_code, uploaded(response)) == (200, [])
 
 
 def test_dots_separate_the_side_too():
@@ -196,7 +201,8 @@ def test_every_bad_file_is_named_even_an_empty_one(member_client):
     )
 
     text = response.content.decode()
-    assert "tuscias.jpg" in text and "laiskas.pdf" in text
+    assert "tuscias.jpg" in text
+    assert "laiskas.pdf" in text
     assert not Photo.objects.exists()
 
 
@@ -212,19 +218,23 @@ def test_dropped_files_and_the_separate_fields_go_up_together(member_client):
 
 
 def test_a_failure_midway_saves_none_of_the_drop(member_client, monkeypatch):
-    real = photo_upload.attach
-    calls = iter([None, None, RuntimeError("disk full")])
+    # each photo writes its original, web copy and thumb: the disk fills on the
+    # third photo's first file
+    real = FileSystemStorage._save
+    names = []
 
-    def failing(photo, side, derived):
-        if error := next(calls, None):
-            raise error
-        real(photo, side, derived)
+    def disk_fills(storage, name, content):
+        names.append(name)
+        if len(names) == 7:
+            raise OSError("disk full")
+        return real(storage, name, content)
 
-    monkeypatch.setattr(photo_upload, "attach", failing)
+    monkeypatch.setattr(FileSystemStorage, "_save", disk_fills)
 
-    with pytest.raises(RuntimeError):
+    with pytest.raises(OSError, match="disk full"):
         drop(member_client, ("a.jpg", jpeg()), ("b.jpg", jpeg()), ("c.jpg", jpeg()))
 
+    assert names[-1].startswith("photos/9003/")
     assert not Photo.objects.exists()
 
 

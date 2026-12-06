@@ -1,7 +1,7 @@
-from django.conf import settings
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.urls import reverse
 
+from ....config.site import site_url
 from ...services.first_administrator import (
     AdministratorRefusedError,
     FirstAdministrator,
@@ -15,14 +15,14 @@ class Command(BaseCommand):
         "run again for them until they set one. Refuses once anyone else exists."
     )
 
-    def add_arguments(self, parser):
+    def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("username")
 
-    def handle(self, *args, **options):
+    def handle(self, *args, **options) -> None:
         try:
             user = FirstAdministrator.run(options["username"])
         except AdministratorRefusedError as e:
             raise CommandError(str(e)) from e
         path = reverse("users:login_link", args=[LoginLinkIssue.run(user)])
         self.stdout.write(f"Administrator {user.username}: log in once with")
-        self.stdout.write(settings.SITE_URL.rstrip("/") + path)
+        self.stdout.write(site_url(path))

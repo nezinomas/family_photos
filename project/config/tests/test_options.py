@@ -1,15 +1,17 @@
 import pytest
+from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-from ..options import OPTIONS, as_settings, read_options
+from ..options import OPTIONS, options_table, read_options
 
 
-def test_a_key_left_out_takes_its_default():
-    assert read_options({})["photo_max_mb"] == 7
-
-
-def test_a_given_key_wins():
-    assert read_options({"photo_max_mb": 12})["photo_max_mb"] == 12
+@pytest.mark.parametrize(
+    ("given", "read"),
+    [({}, 7), ({"photo_max_mb": 12}, 12)],
+    ids=["left out takes its default", "given wins"],
+)
+def test_a_key(given, read):
+    assert read_options(given)["photo_max_mb"] == read
 
 
 def test_every_option_comes_back():
@@ -34,7 +36,26 @@ def test_each_default_is_inside_its_range(key):
     assert option.low <= option.default <= option.high
 
 
-def test_the_settings_carry_bytes_for_checks_and_mb_for_messages():
-    values = as_settings(read_options({"photo_max_mb": 3}))
+def test_the_suite_reads_the_defaults_in_bytes_for_checks_and_mb_for_messages():
+    assert (settings.PHOTO_MAX_MB, settings.PHOTO_MAX_BYTES) == (7, 7 * 1024 * 1024)
 
-    assert (values["PHOTO_MAX_MB"], values["PHOTO_MAX_BYTES"]) == (3, 3 * 1024 * 1024)
+
+CONF = {"options": {"photo_max_mb": 12}}
+
+
+@pytest.mark.parametrize(
+    "module", ["project.config.settings.production", "project.config.settings.develop"]
+)
+def test_the_site_reads_conf_options_whatever_else_the_shell_has_set(module):
+    shell = {
+        "DJANGO_SETTINGS_MODULE": module,
+        "FAMILY_PHOTOS_DEFAULT_OPTIONS": "1",
+    }
+
+    assert options_table(CONF, shell) == {"photo_max_mb": 12}
+
+
+def test_the_suite_reads_the_defaults_whatever_the_developers_conf_says():
+    shell = {"DJANGO_SETTINGS_MODULE": "project.config.settings.testing"}
+
+    assert options_table(CONF, shell) == {}

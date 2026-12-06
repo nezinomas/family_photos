@@ -1,10 +1,10 @@
-{% load i18n %}{% for photo in tiles %}
-{% if photo.opens_decade %}
+{% load i18n %}{% for tile in tiles %}{% with photo=tile.photo %}
+{% if tile.opens_decade %}
 <li class="sheet__end" role="none"></li>
 <li class="decade" data-decade="{{ photo.decade_label }}"><h2 class="decade__title">{{ photo.decade_label }}{% if photo.year is None %} <span class="decade__count">{{ undated_count }}</span>{% endif %}</h2></li>
 {% endif %}
     {% include "photos/_tile.html" %}
-{% endfor %}
+{% endwith %}{% endfor %}
 {% if more %}
 <li class="more"><a class="pager__link" rel="next" href="?{{ more }}" hx-get="?{{ more }}" hx-trigger="revealed" hx-swap="outerHTML" hx-target="closest li" hx-sync="closest .sheet:drop" hx-indicator="#more-loading">{% translate "Next" %}</a></li>
 {% endif %}

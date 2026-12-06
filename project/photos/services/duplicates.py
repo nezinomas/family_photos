@@ -7,48 +7,114 @@ most DUPLICATE_THRESHOLD bits (a setting) are flagged; nothing is hidden on a
 flag alone.
 """
 
+import itertools
+from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 from django.conf import settings
 from PIL import Image
 
 from ..models import Photo
 
+# the grey grid a front shrinks to: one more column than compared pairs in a row
+COLUMNS, ROWS = 9, 8
+
 
 def difference_hash(img: Image.Image) -> str:
-    grey = img.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+    grey = img.convert("L").resize((COLUMNS, ROWS), Image.Resampling.LANCZOS)
     pixels = grey.tobytes()
     bits = 0
-    for row in range(8):
-        for col in range(8):
-            left = pixels[row * 9 + col]
-            bits = bits << 1 | (left > pixels[row * 9 + col + 1])
+    for row in range(ROWS):
+        for col in range(COLUMNS - 1):
+            left = pixels[row * COLUMNS + col]
+            bits = bits << 1 | (left > pixels[row * COLUMNS + col + 1])
     return f"{bits:016x}"
 
 
-def distance(a: str, b: str) -> int:
-    return (int(a, 16) ^ int(b, 16)).bit_count()
+HASH_BITS = 64
 
 
-def closest(front_hash: str, others: Iterable[tuple[int, str]]) -> list[int]:
-    """Numbers of the photos whose front looks like this one, closest first."""
-    if not front_hash:
-        return []
-    most = settings.DUPLICATE_THRESHOLD
-    near = [
-        (gap, number)
-        for number, other in others
-        if other and (gap := distance(front_hash, other)) <= most
-    ]
-    return [number for _, number in sorted(near)]
+class FrontIndex:
+    """Fronts by number, to find those within DUPLICATE_THRESHOLD bits of one
+    without comparing it with every other: two hashes that differ in at most t
+    bits agree exactly on at least one of t + 1 slices of them (pigeonhole), so
+    only the fronts sharing a slice are compared."""
+
+    def __init__(self, fronts: Iterable[tuple[int, str]] = ()) -> None:
+        self.most = settings.DUPLICATE_THRESHOLD
+        self.slices = [(0, 0)]
+        if self.most < HASH_BITS:
+            count = self.most + 1
+            bounds = [HASH_BITS * i // count for i in range(count + 1)]
+            self.slices = list(itertools.pairwise(bounds))
+        # else every front is near: one empty slice puts them all in one bucket
+        self.hashes: dict[int, int] = {}
+        self.buckets: dict[tuple[int, int], set[int]] = defaultdict(set)
+        for number, front_hash in fronts:
+            self.add(number, front_hash)
+
+    def add(self, number: int, front_hash: str) -> None:
+        """Index a front, in place of any this number had; no hash, no front."""
+        self.remove(number)
+        if not front_hash:
+            return
+        value = int(front_hash, 16)
+        self.hashes[number] = value
+        for key in self._keys(value):
+            self.buckets[key].add(number)
+
+    def remove(self, number: int) -> None:
+        value = self.hashes.pop(number, None)
+        if value is None:
+            return
+        for key in self._keys(value):
+            self.buckets[key].discard(number)
+
+    def like(self, front_hash: str, number: int) -> list[int]:
+        """Numbers of the fronts that look like this one, closest first; never
+        this photo's own number."""
+        if not front_hash:
+            return []
+        value = int(front_hash, 16)
+        candidates = set().union(
+            *(self.buckets.get(key, ()) for key in self._keys(value))
+        )
+        candidates.discard(number)
+        near = [
+            (gap, other)
+            for other in candidates
+            if (gap := (value ^ self.hashes[other]).bit_count()) <= self.most
+        ]
+        return [other for _, other in sorted(near)]
+
+    def _keys(self, value: int) -> list[tuple[int, int]]:
+        """Each slice of the hash, keyed by where it starts."""
+        return [
+            (start, value >> start & (1 << end - start) - 1)
+            for start, end in self.slices
+        ]
 
 
-def lookalikes(photo: Photo) -> list[int]:
-    """Shown photos that look like this one, in one query."""
-    others = (
-        Photo.objects.not_hidden()
-        .exclude(pk=photo.pk)
-        .exclude(front_hash="")
-        .values_list("number", "front_hash")
-    )
-    return closest(photo.front_hash, others) if photo.front_hash else []
+def closest(
+    number: int, front_hash: str, others: Iterable[tuple[int, str]]
+) -> list[int]:
+    """Numbers of the other photos whose front looks like photo number's, closest
+    first."""
+    return FrontIndex(others).like(front_hash, number)
+
+
+@dataclass
+class Lookalikes:
+    """Numbers of the photos not hidden that look like this one, closest first,
+    in one query."""
+
+    @classmethod
+    def run(cls, photo: Photo) -> list[int]:
+        others = (
+            Photo.objects.not_hidden()
+            .exclude(pk=photo.pk)
+            .exclude(front_hash="")
+            .values_list("number", "front_hash")
+        )
+        return closest(photo.number, photo.front_hash, others)

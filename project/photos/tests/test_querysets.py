@@ -4,6 +4,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from ..models import Person, Photo, Place
+from ..services.model_services import PhotoModelService
 from .factories import PhotoFactory
 
 pytestmark = pytest.mark.django_db
@@ -38,8 +39,11 @@ def test_one_name_gives_its_row_made_when_missing():
     assert (place.name, Place.objects.one("Kaunas")) == ("Kaunas", place)
 
 
-def test_no_name_gives_no_place():
-    assert Place.objects.one("") is None
+def test_no_name_makes_no_place():
+    with pytest.raises(ValueError, match="a name is needed"):
+        Place.objects.one("")
+
+    assert not Place.objects.exists()
 
 
 def queries(action) -> int:
@@ -68,7 +72,7 @@ def test_names_come_back_in_order_one_row_for_a_name_in_any_case():
     rows = Person.objects.named(["Jonas", "ONA", "jonas", "Ona"])
 
     assert [row.name for row in rows] == ["Jonas", "Ona", "Jonas", "Ona"]
-    assert rows[1] == ona and rows[0] == rows[2]
+    assert (rows[1], rows[2]) == (ona, rows[0])
     assert Person.objects.count() == 2
 
 
@@ -95,3 +99,15 @@ def test_tagging_writes_each_note_and_adds_the_new_people():
         ("Jonas", "viduryje"),
         ("Ona", "dešinėje"),
     ]
+
+
+def test_tiles_with_their_captions_cost_the_same_for_2_as_for_6(member):
+    numbers = range(1, 7)
+    for number in numbers:
+        PhotoFactory(number=number, place=Place.objects.create(name=f"Vieta {number}"))
+    photos = PhotoModelService(member)
+
+    two = queries(lambda: [p.caption for p in photos.tiles(numbers[:2])])
+    six = queries(lambda: [p.caption for p in photos.tiles(numbers)])
+
+    assert two == six

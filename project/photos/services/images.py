@@ -62,14 +62,16 @@ def attach(photo: Photo, side: str, derived: Derived) -> None:
     """Save a side's files under their plain names, replacing what is there,
     so a re-import keeps the names the photo already points to."""
     folder = photo.folder
-    files = {
-        side: (f"{side}{derived.suffix}", derived.original),
-        f"{side}_web": (f"{side}_web.jpg", derived.web),
-        f"{side}_thumb": (f"{side}_thumb.jpg", derived.thumb),
-    }
-    for attr, (name, data) in files.items():
-        default_storage.delete(f"{folder}/{name}")
-        saved = default_storage.save(f"{folder}/{name}", ContentFile(data))
-        setattr(photo, attr, saved)
+    photo.set_side(
+        side,
+        original=_replace(f"{folder}/{side}{derived.suffix}", derived.original),
+        web=_replace(f"{folder}/{side}_web.jpg", derived.web),
+        thumb=_replace(f"{folder}/{side}_thumb.jpg", derived.thumb),
+    )
     if side == "front":
         photo.front_hash = derived.front_hash
+
+
+def _replace(name: str, data: bytes) -> str:
+    default_storage.delete(name)
+    return default_storage.save(name, ContentFile(data))

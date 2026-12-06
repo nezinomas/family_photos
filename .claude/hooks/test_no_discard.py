@@ -23,7 +23,7 @@ def _denied(command: str) -> bool:
 
 
 @pytest.mark.parametrize(
-    "command, denied",
+    ("command", "denied"),
     [
         pytest.param("git checkout -- project/a.py", True, id="checkout_path"),
         pytest.param("git checkout .", True, id="checkout_dot"),

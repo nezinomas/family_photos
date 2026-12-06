@@ -3,8 +3,7 @@ import re
 import pytest
 from django.urls import reverse
 
-from ..models import Collection
-from .factories import PersonFactory, PhotoFactory, PlaceFactory
+from .factories import CollectionFactory, PersonFactory, PhotoFactory, PlaceFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -83,7 +82,7 @@ def test_the_period_a_person_or_a_collection_leaves_the_filters_folded(
     ona = PersonFactory(name="Ona")
     photo = PhotoFactory(number=1, year=1952)
     photo.people.add(ona)
-    classmates = Collection.objects.create(name="Klasiokai")
+    classmates = CollectionFactory(name="Klasiokai")
     photo.collections.add(classmates)
     value = {"decade": "1950", "person": ona.pk, "rinkinys": classmates.pk}[key]
 

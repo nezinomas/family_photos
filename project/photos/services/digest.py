@@ -12,6 +12,7 @@ from django.template.loader import render_to_string
 from django.utils import translation
 from django.utils.translation import gettext
 
+from ...config.site import site_url
 from ...users.models import User
 from ..models import Comment, Photo
 
@@ -83,7 +84,9 @@ class Digest:
         return Run(sent=sent, failed=failed)
 
     @classmethod
-    def _for(cls, member, photos, comments):
+    def _for(
+        cls, member: User, photos: list[Photo], comments: list[Comment]
+    ) -> "Digest":
         since = member.digest_sent_at
         return cls(
             member=member,
@@ -102,7 +105,7 @@ class Digest:
                 "member": self.member,
                 "photos": self.photos,
                 "comments": self.comments,
-                "site_url": settings.SITE_URL.rstrip("/"),
+                "site_url": site_url(),
             },
         )
         subject = gettext("New in the family album")

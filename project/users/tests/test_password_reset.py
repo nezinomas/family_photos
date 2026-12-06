@@ -4,11 +4,21 @@ import pytest
 from django.core import mail
 from django.urls import reverse
 
+from ..models import User
 from .factories import UserFactory
+from .helpers import give_password
 
 pytestmark = pytest.mark.django_db
 
 NEW = "Naujas-Albumas-1960"
+
+
+def ona(**fields: object) -> User:
+    """A member with an address and a password: a reset goes only to someone who
+    has a password to forget."""
+    user = UserFactory(username="ona", email="ona@example.com", **fields)
+    give_password(user, "Senas-Albumas-1955")
+    return user
 
 
 def test_login_page_links_to_password_reset(client):
@@ -19,7 +29,7 @@ def test_login_page_links_to_password_reset(client):
 
 
 def test_a_reset_email_carries_a_working_link(client):
-    user = UserFactory(username="ona", email="ona@example.com")
+    user = ona()
 
     client.post(reverse("users:password_reset"), {"email": "ONA@example.com"})
 
@@ -43,7 +53,7 @@ def test_a_reset_for_an_unknown_email_sends_nothing(client):
 
 
 def test_a_deactivated_member_gets_no_reset_email(client):
-    UserFactory(username="ona", email="ona@example.com", is_active=False)
+    ona(is_active=False)
 
     client.post(reverse("users:password_reset"), {"email": "ona@example.com"})
 
@@ -51,7 +61,7 @@ def test_a_deactivated_member_gets_no_reset_email(client):
 
 
 def test_a_used_reset_link_says_it_expired(client):
-    UserFactory(username="ona", email="ona@example.com")
+    ona()
     client.post(reverse("users:password_reset"), {"email": "ona@example.com"})
     url = re.search(r"https?://\S+", mail.outbox[0].body).group()
     form = client.get(url, follow=True)

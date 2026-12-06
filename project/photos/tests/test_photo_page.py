@@ -11,7 +11,7 @@ from django.urls import reverse
 from ...users.tests.factories import UserFactory
 from ..forms import PhotoForm
 from ..models import Collection, Comment, Person, Photo, Place, Tag
-from ..services.photo_details import PhotoDetailsSave
+from ..services.photo_details import PhotoDetails, PhotoDetailsSave
 from .factories import (
     CommentFactory,
     PersonFactory,
@@ -19,34 +19,9 @@ from .factories import (
     PlaceFactory,
     TagFactory,
 )
+from .helpers import edit, page, tags_of
 
 pytestmark = pytest.mark.django_db
-
-
-def page(client, number) -> str:
-    return client.get(reverse("photos:photo", args=[number])).content.decode()
-
-
-def edit(client, number, tags=(), **fields):
-    """Post the edit form as a browser does: fields as typed, tags as (name,
-    position note) rows, the photo's current tags counted as the initial rows."""
-    opened = list(
-        Tag.objects.filter(photo__number=number).values_list("person__name", flat=True)
-    )
-    data = {
-        "tags-TOTAL_FORMS": len(tags),
-        "tags-INITIAL_FORMS": len(opened),
-        "tags_before": opened,
-        **fields,
-    }
-    for i, (name, note) in enumerate(tags):
-        data[f"tags-{i}-name"] = name
-        data[f"tags-{i}-position_note"] = note
-    return client.post(reverse("photos:photo_edit", args=[number]), data)
-
-
-def tags_of(photo) -> list[tuple[str, str]]:
-    return sorted(photo.tags.values_list("person__name", "position_note"))
 
 
 def test_the_photo_flips_to_its_back(member_client):
@@ -94,7 +69,7 @@ def test_the_description_shows_on_the_photo_page(member_client):
 
 
 @pytest.mark.parametrize(
-    "year, precision, label",
+    ("year", "precision", "label"),
     [
         (1956, "exact", "1956"),
         (1956, "about", "apie 1956"),
@@ -125,7 +100,8 @@ def test_a_hidden_photo_is_skipped_by_members_and_seen_by_staff(member_client, s
     member_client.force_login(staff)
 
     assert re.search(r'rel="prev" href="/nuotrauka/3/"', content)
-    assert member_client.get(reverse("photos:photo", args=[8])).status_code == 200
+    hidden = member_client.get(reverse("photos:photo", args=[8])).content.decode()
+    assert "Nuotrauka 0008</h1>" in hidden
 
 
 def test_neighbours_link_to_the_previous_and_next_photo(member_client):
@@ -365,6 +341,7 @@ def test_an_edit_keeps_a_hide_made_while_the_form_was_open(member):
         QueryDict("year=1956&tags-TOTAL_FORMS=0&tags-INITIAL_FORMS=0"),
         instance=photo,
         this_year=2026,
+        stored=PhotoDetails.of(photo),
     )
     hidden_at = datetime(2026, 12, 1, tzinfo=timezone.utc)
     Photo.objects.filter(pk=photo.pk).update(hidden_at=hidden_at)
@@ -517,10 +494,12 @@ def test_an_empty_comment_is_refused_on_the_photo_page(member_client):
 
 
 def test_a_year_after_the_one_the_form_is_given_is_refused():
+    photo = PhotoFactory()
     form = PhotoForm(
         QueryDict("year=1956&tags-TOTAL_FORMS=0&tags-INITIAL_FORMS=0"),
-        instance=PhotoFactory(),
+        instance=photo,
         this_year=1955,
+        stored=PhotoDetails.of(photo),
     )
 
     assert form.errors["year"] == ["Metai turi būti tarp 1839 ir 1955."]

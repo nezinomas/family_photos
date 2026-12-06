@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from uuid import uuid4
 
@@ -31,8 +32,17 @@ def test_staff_makes_an_invite_and_sees_its_link(staff_client, staff):
     assert f"http://testserver/pakvietimas/{invite.token}/" in page
 
 
+def test_an_invite_link_starts_with_the_sites_own_address(staff_client, settings):
+    settings.SITE_URL = "https://albumas.example/"
+    invite = InviteFactory()
+
+    page = staff_client.get(reverse("users:invites")).content.decode()
+
+    assert f"https://albumas.example/pakvietimas/{invite.token}/" in page
+
+
 @pytest.mark.parametrize(
-    "client_name, status", [("member_client", 403), ("client", 302)]
+    ("client_name", "status"), [("member_client", 403), ("client", 302)]
 )
 def test_only_staff_opens_invites(request, client_name, status):
     response = request.getfixturevalue(client_name).get(reverse("users:invites"))
@@ -48,7 +58,7 @@ def test_an_open_invite_signs_up_and_logs_in(client):
     invite.refresh_from_db()
     assert response.url == reverse("photos:gallery")
     assert invite.accepted_by.username == "jonas"
-    assert client.get(reverse("photos:gallery")).status_code == 200
+    assert client.session["_auth_user_id"] == str(invite.accepted_by.pk)
 
 
 @pytest.mark.parametrize(
@@ -142,19 +152,14 @@ def test_a_member_cannot_revoke(member_client):
     assert invite.revoked_at is None
 
 
-def test_a_signup_rechecks_the_invite_inside_its_transaction(client, monkeypatch):
+def test_a_signup_rechecks_the_invite_inside_its_transaction(client, meanwhile):
     invite = InviteFactory()
-    real_is_open = Invite.is_open
-    calls = []
-
-    def open_once_then_revoked(self, now):
-        calls.append(1)
-        if len(calls) > 1:
-            Invite.objects.filter(pk=self.pk).update(revoked_at=now)
-            self.revoked_at = now
-        return real_is_open(self, now)
-
-    monkeypatch.setattr(Invite, "is_open", open_once_then_revoked)
+    # revoked after the page read the invite, before the signup reads it again
+    meanwhile(
+        "SELECT users_invite.",
+        lambda: Invite.objects.filter(pk=invite.pk).update(revoked_at=timezone.now()),
+        nth=2,
+    )
     users_before = get_user_model().objects.count()
 
     response = client.post(reverse("users:invite_signup", args=[invite.token]), SIGNUP)
@@ -194,3 +199,57 @@ def test_an_invite_without_a_name_is_refused(staff_client):
     assert response.status_code == 200
     assert response.context["form"].errors["name"] == ["Šis laukas yra privalomas."]
     assert not Invite.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("make", "state", "linked"),
+    [
+        (lambda: InviteFactory(), "Galioja iki", True),
+        (lambda: InviteFactory(revoked_at=timezone.now()), "Atšauktas", False),
+        (
+            lambda: InviteFactory(created_at=timezone.now() - timedelta(days=8)),
+            "Pasibaigė",
+            False,
+        ),
+        (
+            lambda: InviteFactory(accepted_by=UserFactory(username="jonas")),
+            "Prisijungė kaip jonas",
+            False,
+        ),
+    ],
+)
+def test_each_invite_shows_its_state_and_a_link_only_while_open(
+    staff_client, make, state, linked
+):
+    invite = make()
+
+    page = staff_client.get(reverse("users:invites")).content.decode()
+
+    cells = re.search(
+        rf"<tr>\s*<td>{invite.name}</td>\s*<td[^>]*>(.*?)</td>\s*<td[^>]*>\s*(.*?)\s*</td>",
+        page,
+        re.S,
+    )
+    link, words = cells.groups()
+    assert (invite.token in link, words[: len(state)]) == (linked, state)
+
+
+def test_on_a_phone_each_cell_names_its_column(staff_client):
+    InviteFactory(name="Ona")
+
+    page = staff_client.get(reverse("users:invites")).content.decode()
+
+    assert re.findall(r'<td data-label="([^"]+)">', page) == ["Nuoroda", "Būsena"]
+    assert '<th><span class="visually-hidden">Veiksmai</span></th>' in page
+
+
+@pytest.mark.parametrize(
+    ("days", "said"),
+    [(7, "per 7 dienas"), (14, "per 14 dienų"), (21, "per 21 dieną")],
+)
+def test_the_page_says_how_long_an_invite_lasts(staff_client, settings, days, said):
+    settings.INVITE_VALID_DAYS = days
+
+    page = staff_client.get(reverse("users:invites")).content.decode()
+
+    assert f"Ja galima pasinaudoti vieną kartą {said}." in page

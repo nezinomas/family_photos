@@ -6,6 +6,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from .factories import BatchFactory, CommentFactory, PhotoFactory, PlaceFactory
+from .helpers import tiles
 
 pytestmark = pytest.mark.django_db
 
@@ -19,8 +20,7 @@ def gallery_numbers(client, query: dict) -> list[int]:
     numbers, page = [], 1
     while True:
         content = client.get(reverse("photos:gallery"), query | {"page": page})
-        found = re.findall(r'class="tile__link" href="/nuotrauka/(\d+)/', content.text)
-        numbers += [int(n) for n in found]
+        numbers += tiles(content.text)
         if 'rel="next"' not in content.text:
             return numbers
         page += 1
@@ -60,8 +60,7 @@ def test_the_list_follows_the_filter_and_search_and_ignores_the_page(
 
     numbers = listed(response)
     assert len(numbers) == 4
-    assert 1 in numbers and 4 in numbers
-    assert 2 not in numbers and 3 not in numbers
+    assert [n in numbers for n in (1, 2, 3, 4)] == [True, False, False, True]
 
 
 @pytest.mark.parametrize(
@@ -133,10 +132,38 @@ def test_a_tile_has_its_link_and_a_separate_viewer_button(member_client):
 
     assert 'class="tile__link" href="/nuotrauka/3/' in content
     button = re.search(r'<button[^>]*data-viewer-open="3"[^>]*>.*?</button>', content)
-    assert button and "Žiūrėti per visą ekraną" in button.group()
+    assert button
+    assert "Žiūrėti per visą ekraną" in button.group()
     assert "Peržiūrėti visas" in content
     assert 'data-position="%(n)s iš %(total)s"' in content
     assert 'src="/static/js/viewer.js"' in content
+
+
+def test_the_viewer_carries_its_alt_text_and_its_failure_in_lithuanian(member_client):
+    PhotoFactory(number=3)
+
+    content = member_client.get(reverse("photos:gallery")).text
+
+    assert 'data-alt="Nuotrauka %(label)s"' in content
+    assert (
+        'data-failed="Nuotraukų nepavyko įkelti. Patikrinkite ryšį ir bandykite dar kartą."'
+        in content
+    )
+
+
+def test_view_all_shows_its_words_and_a_corner_keeps_them_for_screen_readers(
+    member_client,
+):
+    PhotoFactory(number=3)
+
+    content = member_client.get(reverse("photos:gallery")).text
+
+    assert re.search(
+        r'gallery-view-all"[^>]*>.*?<span>Peržiūrėti visas</span>', content
+    )
+    assert re.search(
+        r'viewer-corner"[^>]*>.*?<span class="visually-hidden">Žiūrėti', content
+    )
 
 
 def test_the_photo_page_has_a_viewer_button(member_client):
@@ -145,7 +172,8 @@ def test_the_photo_page_has_a_viewer_button(member_client):
     content = member_client.get(reverse("photos:photo", args=[3])).text
 
     button = re.search(r'<button[^>]*data-viewer-open="3"[^>]*>.*?</button>', content)
-    assert button and "Žiūrėti per visą ekraną" in button.group()
+    assert button
+    assert "Žiūrėti per visą ekraną" in button.group()
     assert 'src="/static/js/viewer.js"' in content
 
 
@@ -154,5 +182,8 @@ def test_the_gallery_ignores_the_shown_photo_in_its_links(member_client):
 
     content = member_client.get(reverse("photos:gallery"), {"rodyti": "3"}).text
 
-    assert "rodyti" not in content
+    # the viewer's own data-key-viewer names the key; nothing else carries it
+    assert re.findall(r'[\w-]+="[^"]*rodyti[^"]*"', content) == [
+        'data-key-viewer="rodyti"'
+    ]
     assert "Išvalyti" not in content

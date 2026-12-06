@@ -8,19 +8,13 @@ from django.urls import reverse
 from ..models import Person, Revision
 from ..services.person_merge import PersonMerge
 from .factories import PersonFactory, PhotoFactory, PlaceFactory, TagFactory
-from .test_photo_page import edit, tags_of
+from .helpers import edit, restore, tags_of
 
 pytestmark = pytest.mark.django_db
 
 
 def history(client, number):
     return client.get(reverse("photos:history", args=[number]))
-
-
-def restore(client, revision):
-    return client.post(
-        reverse("photos:restore", args=[revision.photo.number, revision.pk])
-    )
 
 
 def a_tagged_photo(number=12):

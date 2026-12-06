@@ -9,10 +9,16 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    name: tests (MariaDB ${{ matrix.mariadb }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # 12.2.2: the PC (plan photos-v1 P5); 11.8.9: the server, where the
+        # Lithuanian collation may sort differently
+        mariadb: ["12.2.2", "11.8.9"]
     services:
       mariadb:
-        # the minor the PC runs (plan photos-v1 P5)
-        image: mariadb:12.2.2
+        image: mariadb:${{ matrix.mariadb }}
         env:
           MARIADB_ROOT_PASSWORD: root
         ports:
@@ -37,7 +43,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2   # setup-uv has no floating v10 tag
       # uv takes Python from .python-version
       - run: uv sync --locked --extra dev
-      # settings read .conf; the tests take the database from DB_HOST
+      # settings read .conf, which needs a [database]; testing.py replaces it with
+      # MariaDB from DB_HOST, so this one is never opened
       - run: |
           cat > .conf <<'EOF'
           [django]
@@ -53,5 +60,5 @@ jobs:
           EOF
       - run: uv run ruff check project .claude
       - run: uv run ruff format --check project .claude
-      - run: uv run pytest -n auto
+      - run: uv run pytest -n auto --hypothesis-profile=gate
       - run: uv run pytest .claude/hooks -q -p no:django -o addopts=""

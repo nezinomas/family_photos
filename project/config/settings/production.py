@@ -1,5 +1,6 @@
 from django.utils.csp import CSP
 
+from ..logs import administrators, logging_config
 from .base import *
 
 DEBUG = False
@@ -27,6 +28,8 @@ MAILERS = {
     },
 }
 DEFAULT_FROM_EMAIL = SERVER_EMAIL = EMAIL["from"]
+# who gets a server error's mail (LOGGING below)
+ADMINS = administrators(EMAIL)
 
 
 # nginx serves a file only after photos:media allowed it, through this
@@ -70,29 +73,4 @@ CSRF_COOKIE_HTTPONLY = True
 X_FRAME_OPTIONS = "DENY"
 
 
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "timestamped": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}
-    },
-    "handlers": {
-        "logfile": {
-            "class": "logging.handlers.WatchedFileHandler",
-            "filename": ENV["LOG_FILE"],
-            "formatter": "timestamped",
-        },
-    },
-    "loggers": {
-        "django": {
-            "handlers": ["logfile"],
-            "level": "ERROR",
-            "propagate": False,
-        },
-        "project": {
-            "handlers": ["logfile"],
-            "level": "INFO",
-            "propagate": False,
-        },
-    },
-}
+LOGGING = logging_config(ENV["LOG_FILE"])

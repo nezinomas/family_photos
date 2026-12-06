@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from django.conf import settings
+from django.core.files import File
 from django.utils.translation import gettext as _
 
 
@@ -20,11 +21,11 @@ class UploadError(Exception):
 
 @dataclass
 class ArchiveUnpack:
-    upload: object
+    upload: File
     dest: Path
 
     @classmethod
-    def run(cls, upload, dest: Path) -> Path:
+    def run(cls, upload: File, dest: Path) -> Path:
         """Unpack upload into dest and return the folder holding manifest.csv."""
         return cls(upload, dest)._run()
 

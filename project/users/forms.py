@@ -13,7 +13,7 @@ class InviteForm(forms.ModelForm):
 
 class UniqueEmailMixin:
     # the column's own unique check is case-sensitive on sqlite
-    def clean_email(self):
+    def clean_email(self) -> str:
         email = self.cleaned_data["email"]
         taken = User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk)
         if email and taken.exists():
@@ -46,7 +46,7 @@ class ProfileForm(UniqueEmailMixin, forms.ModelForm):
         model = User
         fields = ["email"]
 
-    def clean_password(self):
+    def clean_password(self) -> str:
         password = self.cleaned_data["password"]
         if not self.instance.check_password(password):
             raise forms.ValidationError(_("The password is wrong."))

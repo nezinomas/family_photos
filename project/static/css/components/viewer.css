@@ -1,10 +1,10 @@
 /* The full-screen viewer: one photo on a dark ground, big labelled buttons above and
-   below it. The buttons that open it show only once JS runs (html.js). */
+   below it. The buttons that open it show only once JS runs (.js). */
 .viewer-open {
   display: none;
 }
 
-html.js .viewer-open {
+.js .viewer-open {
   display: inline-flex;
 }
 
@@ -14,7 +14,7 @@ html.js .viewer-open {
 
 /* A corner icon on a tile and the photo's print: shown on hover or focus, faint on a
    phone (no hover); a 44 px target, its words for screen readers. */
-html.js .viewer-corner {
+.js .viewer-corner {
   position: absolute;
   top: 0;
   right: 0;
@@ -43,25 +43,16 @@ html.js .viewer-corner {
     background: var(--accent);
     opacity: 1;
   }
-
-  .viewer-open__text {
-    position: absolute;
-    width: var(--stroke);
-    height: var(--stroke);
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 
 @media (hover: hover) {
-  html.js :is(.tile, .flip):not(:hover, :focus-within) .viewer-corner .viewer-open__icon {
+  .js :is(.tile, .flip):not(:hover, :focus-within) .viewer-corner .viewer-open__icon {
     opacity: 0;
   }
 }
 
 @media (hover: none) {
-  html.js .viewer-corner .viewer-open__icon {
+  .js .viewer-corner .viewer-open__icon {
     width: var(--icon-xs);
     height: var(--icon-xs);
     padding: var(--space-3);
@@ -70,7 +61,7 @@ html.js .viewer-corner {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.js .viewer-corner .viewer-open__icon {
+  .js .viewer-corner .viewer-open__icon {
     transition: none;
   }
 }

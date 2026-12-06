@@ -90,17 +90,10 @@
 .site-nav__user {
   color: var(--muted);
   font-size: var(--text-4);
-
-  &[aria-current="page"] {
-    color: var(--accent);
-    text-decoration: underline;
-    text-decoration-thickness: var(--stroke-2);
-    text-underline-offset: var(--underline-offset);
-  }
 }
 
 /* The page you are on: the accent and a rule under it. */
-.site-nav__link[aria-current="page"] {
+:is(.site-nav__link, .site-nav__user)[aria-current="page"] {
   color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: var(--stroke-2);

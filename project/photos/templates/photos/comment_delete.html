@@ -2,20 +2,19 @@
 {% load i18n %}
 
 {% block title %}{% translate "Delete comment" %} · {% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
-{% block body_class %}page-comment{% endblock body_class %}
 
 {% block content %}
 <div class="comment-change">
-<p class="page-back"><a class="button button--quiet back" href="{{ back }}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
+{% include "includes/back.html" %}
 <section class="panel">
   <h1 class="panel__title">{% translate "Delete comment" %}</h1>
   <article class="comment">
-    <header class="comment__meta"><span class="comment__author">{{ comment.author.display_name }}</span> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"Y-m-d H:i" }}</time>{% if comment.edited_at %} <span class="comment__edited">{% translate "(edited)" %}</span>{% endif %}</header>
+    {% include "photos/_comment_meta.html" %}
     <p>{{ comment.text|linebreaksbr }}</p>
   </article>
   <form method="post">
     {% csrf_token %}
-    <p class="comment-change__actions">
+    <p class="form-actions">
       <button class="button" type="submit">{% translate "Delete" %}</button>
       <a class="button button--quiet" href="{{ back }}">{% translate "Cancel" %}</a>
     </p>

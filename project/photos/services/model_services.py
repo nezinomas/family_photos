@@ -100,21 +100,22 @@ class PhotoModelService:
         """These photos, by number, as tiles."""
         return list(
             self.objects.filter(number__in=numbers)
+            .select_related("place")
             .only(*TILE_FIELDS)
             .order_by("number")
         )
 
-    def front_hashes(self) -> list[tuple[int, int, str]]:
-        """(pk, number, front hash) of each photo, in one query."""
-        return list(self.objects.values_list("pk", "number", "front_hash"))
+    def front_hashes(self) -> list[tuple[int, str]]:
+        """(number, front hash) of each photo, in one query."""
+        return list(self.objects.values_list("number", "front_hash"))
 
     def thumbs(self, numbers: list[int]) -> list[Photo]:
         """These photos with their thumbnails, in the order the numbers come."""
         photos = self.objects.filter(number__in=numbers).only(
             "number", "front_thumb", "back_thumb"
         )
-        place = {number: i for i, number in enumerate(numbers)}
-        return sorted(photos, key=lambda photo: place[photo.number])
+        position = {number: i for i, number in enumerate(numbers)}
+        return sorted(photos, key=lambda photo: position[photo.number])
 
     def of_person(self, person: Person) -> QuerySet:
         """The photos this person is tagged on, as tiles in the gallery's order."""
@@ -140,6 +141,15 @@ class PersonModelService:
     def objects(self) -> QuerySet:
         visible = PhotoModelService(self.user).objects
         return Person.objects.filter(photos__in=visible).distinct()
+
+    @property
+    def known(self) -> QuerySet:
+        """The persons whose page a member may open: an administrator every one,
+        a member those on a photo they may see, so a name seen only on photos
+        withheld from them stays unknown."""
+        if self.user.is_staff:
+            return Person.objects.all()
+        return self.objects
 
     def claimed_by(self, person: Person) -> User | None:
         """The member who said this person is them; None when nobody has."""
@@ -173,6 +183,11 @@ class TagModelService:
     def objects(self) -> QuerySet:
         visible = PhotoModelService(self.user).objects
         return Tag.objects.filter(photo__in=visible).select_related("photo")
+
+    def own_on(self, photo: Photo) -> list[Tag]:
+        """The tag naming this member on the photo, from its prefetched tags: one,
+        or none when they are not on it."""
+        return [tag for tag in photo.tags.all() if tag.person_id == self.user.person_id]
 
 
 class RevisionModelService:

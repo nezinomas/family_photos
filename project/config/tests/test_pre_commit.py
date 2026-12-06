@@ -36,38 +36,13 @@ def commit(tmp_path: Path, name: str, content: bytes = b"# x\n"):
     return git(repo, "commit", "-q", "-m", "x")
 
 
-FAMILY_DATA = [
-    "x.jpg",
-    "photos/X.JPG",
-    "Šeima/Ona Žemaitė.jpg",
-    "Šeima/manifest.csv",
-    "a.HEIC",
-    "b.tiff",
-    "c.webp",
-    "d.bmp",
-    "e.heif",
-    "f.avif",
-    "g.dng",
-    "h.pdf",
-    "i.mp4",
-    "j.MOV",
-    "sub/manifest.csv",
-    ".conf",
-    ".conf.bak",
-    "archive.zip",
-    "bundle.tgz",
-    "bundle.tar.gz",
-    "k.7z",
-    "l.rar",
-    ".plans/photos-v1.md",
-]
-
-
-@pytest.mark.parametrize("name", FAMILY_DATA)
-def test_family_data_is_refused(tmp_path, name):
-    result = commit(tmp_path, name)
+# every kind of name the hook refuses is in .claude/hooks/test_family_data.py; these
+# prove the hook itself runs on a commit
+def test_family_data_is_refused(tmp_path):
+    result = commit(tmp_path, "Šeima/Ona Žemaitė.jpg")
 
     assert result.returncode != 0
+
     assert REFUSED in result.stderr
 
 

@@ -6,9 +6,13 @@ the import took.
 
 import csv
 import random
+from datetime import UTC, datetime
 from pathlib import Path
 
 from PIL import Image
+
+# the moment a test's import runs: its clock
+NOW = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
 
 FIELDS = [
     "id",
@@ -28,7 +32,7 @@ FIELDS = [
 ]
 
 
-def image(path: Path, size=(2400, 1600), colour="gray") -> None:
+def image(path: Path, size=(600, 400), colour="gray") -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.new("RGB", size, colour).save(path)
 
@@ -75,7 +79,8 @@ def build(root: Path, rows: list[dict], images: bool = True) -> Path:
                     image(root / r[side])
                     enhanced(root, r[side])
         for batch in {r["batch"] for r in rows}:
-            image(root / "raw" / f"batch_{int(batch):04d}" / "front_preview.jpg")
+            for side in ("front", "back"):
+                image(root / "raw" / f"batch_{int(batch):04d}" / f"{side}_preview.jpg")
 
     return root
 

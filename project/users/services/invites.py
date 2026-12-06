@@ -3,31 +3,30 @@ from datetime import datetime
 
 from django.db import transaction
 
-from ..forms import SignupForm
 from ..models import Invite, User
 
 
 class InviteClosedError(Exception):
     """The invite was revoked or used, or grew too old; `invite` is as it is now."""
 
-    def __init__(self, invite: Invite):
+    def __init__(self, invite: Invite) -> None:
         super().__init__()
         self.invite = invite
 
 
 @dataclass
 class InviteAcceptance:
-    """A signup through an open invite: the new member, and the invite marked
-    used by them."""
+    """A signup through an open invite: the new member, given unsaved with their
+    password set, saved, and the invite marked used by them."""
 
     @classmethod
-    def run(cls, invite: Invite, form: SignupForm, now: datetime) -> User:
+    def run(cls, invite: Invite, user: User, now: datetime) -> User:
         with transaction.atomic():
             # a revoke or a second signup on the same token may have landed meanwhile
             invite = Invite.objects.select_for_update().get(pk=invite.pk)
             if not invite.is_open(now):
                 raise InviteClosedError(invite)
-            user = form.save()
+            user.save()
             invite.accepted_by = user
             invite.save(update_fields=["accepted_by"])
         return user
