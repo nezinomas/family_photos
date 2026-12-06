@@ -214,9 +214,11 @@ def _number(value: str) -> int:
 
 
 def _address(path: str, query: QueryDict, extra: dict) -> str:
-    """The path with the query and the extra keys; no "?" when both are empty."""
+    """The path with the query and the extra keys, each in place of any value the
+    query had for it; no "?" when both are empty."""
     whole = query.copy()
-    whole.update(extra)
+    for key, value in extra.items():
+        whole[key] = value
     return f"{path}?{whole.urlencode()}" if whole else path
 
 

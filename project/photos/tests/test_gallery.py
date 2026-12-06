@@ -4,12 +4,14 @@ from datetime import UTC, datetime
 
 import pytest
 from django.db import connection
+from django.http import QueryDict
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from .. import query
 from ..forms import GalleryFilterForm
 from ..models import Photo
+from ..services.gallery import _address
 from .factories import CommentFactory, PersonFactory, PhotoFactory, PlaceFactory
 from .helpers import tiles as tile_numbers
 
@@ -556,3 +558,9 @@ def test_the_search_box_takes_a_place_name_whole(member_client):
     assert re.search(
         r'<input type="search" name="paieska"[^>]* maxlength="160">', content
     )
+
+
+def test_an_address_key_given_again_takes_the_new_value():
+    query = QueryDict("decade=1950&iki=2")
+
+    assert _address("/", query, {"iki": 3}) == "/?decade=1950&iki=3"
