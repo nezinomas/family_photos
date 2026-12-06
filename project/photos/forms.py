@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 from .models import Comment, Person, Photo, Place, Tag
 from .services.archive_import import FIRST_PHOTO_YEAR
 from .services.photo_upload import MAX_BYTES, NotAPhotoError, read
+from .services.upload_pairing import FilePairing
 
 UNDATED = "be-datos"
 NEWEST = "naujausios"
@@ -230,24 +231,112 @@ class GalleryFilterForm(forms.Form):
         return photos
 
 
+class MultipleFileInput(forms.FileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    """Every file chosen or dropped at once, as a list (Django's own recipe)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("widget", MultipleFileInput())
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        # each file is checked in UploadForm._read, so every wrong one is named
+        if isinstance(data, list | tuple):
+            return [file for file in data if file]
+        return [data] if data else []
+
+
+PHOTO_FILES = "image/jpeg,.jpg,.jpeg,.heic,.heif"
+
+
 class UploadForm(forms.Form):
+    """Files dropped or chosen together, paired by name (FilePairing), or a front
+    and a back chosen one by one, which works without scripts and with a phone's
+    IMG_1234 names. `photos` is each photo's front and back, read."""
+
+    # each file is read into memory with its copies before any is saved
+    MAX_FILES = 20
+    # one request in all; nginx on /ikelti/ must let at least this much through
+    MAX_TOTAL_MB = 60
+
+    files = MultipleFileField(
+        label=_("Photos"),
+        required=False,
+        widget=MultipleFileInput(attrs={"accept": PHOTO_FILES, "data-drop-input": ""}),
+    )
     front = forms.FileField(
         label=_("Front of the photo"),
-        widget=forms.FileInput(attrs={"accept": "image/jpeg,.heic,.heif"}),
+        required=False,
+        widget=forms.FileInput(attrs={"accept": PHOTO_FILES}),
     )
     back = forms.FileField(
         label=_("Back of the photo, if something is written on it"),
         required=False,
-        widget=forms.FileInput(attrs={"accept": "image/jpeg,.heic,.heif"}),
+        widget=forms.FileInput(attrs={"accept": PHOTO_FILES}),
     )
     phone = forms.BooleanField(label=_("Taken with a phone"), required=False)
 
+    def clean_files(self):
+        files = self.cleaned_data["files"]
+        if len(files) > self.MAX_FILES:
+            raise forms.ValidationError(
+                _("At most %(count)s files at once; upload the rest after these."),
+                params={"count": self.MAX_FILES},
+            )
+        if sum(file.size for file in files) > self.MAX_TOTAL_MB * 1024 * 1024:
+            raise forms.ValidationError(
+                _(
+                    "Together the files are larger than %(size)s MB; upload some "
+                    "now and the rest after."
+                ),
+                params={"size": self.MAX_TOTAL_MB},
+            )
+        pairs, wrong = FilePairing.run([file.name for file in files])
+        errors = [f"{files[i].name}: {wrong[i]}" for i in sorted(wrong)]
+        photos = []
+        for pair in pairs:
+            front = self._read_named(files[pair.front], errors)
+            back = None
+            if pair.back is not None:
+                back = self._read_named(files[pair.back], errors)
+            photos.append((front, back))
+        if errors:
+            # every wrong file at once, by its name, so all can be fixed together
+            raise forms.ValidationError(errors)
+        return photos
+
+    @classmethod
+    def _read_named(cls, upload, errors: list[str]):
+        try:
+            return cls._read(upload)
+        except forms.ValidationError as e:
+            errors.append(f"{upload.name}: {e.messages[0]}")
+            return None
+
     def clean_front(self):
-        return self._read(self.cleaned_data["front"])
+        upload = self.cleaned_data["front"]
+        return self._read(upload) if upload else None
 
     def clean_back(self):
         upload = self.cleaned_data["back"]
         return self._read(upload) if upload else None
+
+    def clean(self):
+        data = super().clean()
+        if self.errors:
+            return data
+        photos = list(data["files"])
+        if data["front"]:
+            photos.append((data["front"], data["back"]))
+        elif data["back"]:
+            self.add_error("front", _("Choose the front too."))
+        elif not photos:
+            raise forms.ValidationError(_("Choose at least one photo."))
+        data["photos"] = photos
+        return data
 
     @staticmethod
     def _read(upload):

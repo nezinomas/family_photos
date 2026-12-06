@@ -40,8 +40,9 @@ from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import ArchiveUnpack, UploadError
 from .services.duplicates import PhotoMerge, closest, lookalikes
 from .services.person_merge import PersonMerge
-from .services.photo_upload import PhotoUpload
+from .services.photo_upload import MAX_BYTES, PhotoUpload
 from .services.revisions import RevisionRecord, RevisionRestore
+from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE
 
 PAGE_SIZE = 60
 # tiles above the fold load at once; the rest wait until scrolled near
@@ -172,12 +173,28 @@ def _decade(year: int | None) -> int | None:
     return None if year is None else year // 10 * 10
 
 
+# the photos just uploaded together, listed on the upload page to describe next
+UPLOADED = "ikelta"
+
+
 class Upload(GenericView):
     template_name = "photos/upload.html"
     form_class = UploadForm
 
     def get(self, request):
-        return self.render_to_response(self.get_context_data(form=self.get_form()))
+        return self.render_to_response(
+            self.get_context_data(form=self.get_form(), uploaded=self._uploaded())
+        )
+
+    def get_context_data(self, **kwargs):
+        # the drop zone checks the same as the form before sending (upload_drop.js)
+        return super().get_context_data(
+            max_bytes=MAX_BYTES,
+            max_total=UploadForm.MAX_TOTAL_MB * 1024 * 1024,
+            no_front=NO_FRONT,
+            same_side_twice=SAME_SIDE_TWICE,
+            **kwargs,
+        )
 
     def post(self, request):
         form = self.get_form(data=request.POST, files=request.FILES)
@@ -185,18 +202,47 @@ class Upload(GenericView):
             return self.render_to_response(self.get_context_data(form=form))
 
         data = form.cleaned_data
-        photo = PhotoUpload.run(data["front"], data["back"], data["phone"])
-        # only a photo this member may see is named
-        others = (
-            Photo.objects.visible_to(request.user)
-            .exclude(pk=photo.pk)
-            .values_list("number", "front_hash")
-        )
-        if like := closest(photo.front_hash, others):
-            messages.warning(
-                request, _("Looks like %(number)s") % {"number": f"{like[0]:04d}"}
+        # all or none: a failure on the third photo leaves no first two to upload again
+        with transaction.atomic():
+            photos = [
+                PhotoUpload.run(front, back, data["phone"])
+                for front, back in data["photos"]
+            ]
+        # only a photo this member may see is named; one query for them all
+        others = list(
+            Photo.objects.visible_to(request.user).values_list(
+                "pk", "number", "front_hash"
             )
-        return redirect("photos:photo_edit", number=photo.number)
+        )
+        for photo in photos:
+            rest = [(number, hash_) for pk, number, hash_ in others if pk != photo.pk]
+            if like := closest(photo.front_hash, rest):
+                like = f"{like[0]:04d}"
+                if len(photos) == 1:
+                    text = _("Looks like %(number)s") % {"number": like}
+                else:
+                    text = _("%(new)s looks like %(number)s") % {
+                        "new": photo.label,
+                        "number": like,
+                    }
+                messages.warning(request, text)
+        if len(photos) == 1:
+            return redirect("photos:photo_edit", number=photos[0].number)
+        numbers = ",".join(str(photo.number) for photo in photos)
+        return redirect(f"{reverse('photos:upload')}?{UPLOADED}={numbers}")
+
+    def _uploaded(self) -> list[Photo]:
+        """The photos ?ikelta= names that this member may see, to describe next."""
+        given = self.request.GET.get(UPLOADED, "").split(",")[: UploadForm.MAX_FILES]
+        # plain ASCII digits, no longer than a photo number: "²" or a run of
+        # thousands of digits would not convert or not fit the column
+        numbers = [int(n) for n in given if n.isascii() and n.isdigit() and len(n) <= 6]
+        return list(
+            Photo.objects.visible_to(self.request.user)
+            .filter(number__in=numbers)
+            .only(*TILE_FIELDS)
+            .order_by("number")
+        )
 
 
 def _return_to(request) -> str:
