@@ -25,7 +25,8 @@ def chips(response, group: str) -> list[tuple[str, str, str, bool]]:
     return [
         (name.strip(), count, href.replace("&amp;", "&"), bool(current))
         for href, current, name, count in re.findall(
-            r'<a class="browse__chip" href="([^"]*)"( aria-current="true")?>'
+            r'<a class="browse__chip browse__chip--\d" href="([^"]*)"'
+            r'( aria-current="true")?>'
             r'([^<]*) <span class="browse__count">(\d+)</span>',
             found.group(0),
         )
@@ -175,3 +176,25 @@ def test_a_phone_keeps_the_list_open_while_one_is_chosen(member_client):
 
     assert '<details class="browse">' in closed
     assert '<details class="browse" open>' in chosen
+
+
+def test_more_photos_set_the_name_larger(member_client):
+    names = {"Vienas": 1, "Du": 2, "Penki": 5, "Dvidešimt": 20}
+    number = 0
+    for name, count in names.items():
+        person = PersonFactory(name=name)
+        for _ in range(count):
+            number += 1
+            PhotoFactory(number=number).people.add(person)
+
+    content = member_client.get(reverse("photos:gallery")).content.decode()
+    sizes = re.findall(
+        r'class="browse__chip browse__chip--(\d)"[^>]*>([^<]*) <', content
+    )
+
+    assert {name: int(size) for size, name in sizes} == {
+        "Vienas": 1,
+        "Du": 2,
+        "Penki": 3,
+        "Dvidešimt": 4,
+    }

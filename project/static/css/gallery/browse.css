@@ -1,8 +1,8 @@
-/* Collections and people under the decades: chips that wrap, never scroll sideways.
+/* Collections and people under the decades: names that wrap, never scroll sideways.
    On a phone they fold under one button below the decade strip; a wide screen
    shows them open and hides the button where the browser can. */
 .browse {
-  margin-top: calc(var(--gap) * 1.5);
+  margin-top: var(--space-15);
 
   @media (max-width: 47.5rem) {
     margin: var(--gap) 0 0;
@@ -20,7 +20,7 @@
 
   &::after {
     content: "▾";
-    margin-left: calc(var(--gap) * 0.5);
+    margin-left: var(--space-6);
   }
 
   .browse[open] > &::after {
@@ -46,7 +46,7 @@
 }
 
 .browse__title {
-  margin: 0 0 calc(var(--gap) * 0.5);
+  margin: 0 0 var(--space-6);
   color: var(--muted);
   font-size: inherit;
   font-weight: 500;
@@ -55,46 +55,61 @@
 .browse__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--gap) * 0.4);
+  gap: 0 var(--space-10);
+  align-items: baseline;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Plain names, quiet as the decade links; the more photos, the larger. */
 .browse__chip {
   display: inline-flex;
-  gap: calc(var(--gap) * 0.5);
-  align-items: center;
-  min-height: var(--control);
-  padding: 0 calc(var(--gap) * 0.9);
-  border: var(--stroke) solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-3) 0;
   color: var(--ink);
+  line-height: 1.2;
 
   &:hover {
-    border-color: var(--accent);
     color: var(--accent);
+  }
+
+  @media (max-width: 47.5rem) {
+    padding: var(--space-6) 0;
   }
 
   /* the chosen one: tapped again, it shows all */
   &[aria-current="true"] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
+    color: var(--accent);
+    font-weight: 600;
 
     &::after {
       content: "✕" / "";
     }
-
-    .browse__count {
-      color: inherit;
-    }
   }
+}
+
+.browse__chip--1 {
+  font-size: var(--text-4);
+}
+
+.browse__chip--2 {
+  font-size: var(--text-7);
+}
+
+.browse__chip--3 {
+  font-size: var(--text-9);
+}
+
+.browse__chip--4 {
+  font-size: var(--text-12);
 }
 
 .browse__count {
   color: var(--muted);
+  font-size: var(--text-1);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
@@ -117,7 +132,7 @@
 
   &::after {
     content: "▾";
-    margin-left: calc(var(--gap) * 0.5);
+    margin-left: var(--space-6);
   }
 
   .browse__more[open] > &::after {

@@ -3,7 +3,8 @@ import re
 import pytest
 from django.urls import reverse
 
-from .factories import PersonFactory, PhotoFactory
+from ..models import Collection
+from .factories import PersonFactory, PhotoFactory, PlaceFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -64,24 +65,30 @@ def test_a_phone_folds_the_filters_behind_a_button(member_client):
 
 
 def test_a_filter_in_use_keeps_the_phone_filters_open(member_client):
-    ona = PersonFactory(name="Ona")
+    place = PlaceFactory(name="Šilai")
 
     content = member_client.get(
-        reverse("photos:gallery"), {"person": ona.pk}
+        reverse("photos:gallery"), {"place": place.pk}
     ).content.decode()
 
     assert '<form class="filters" id="filters" data-in-use method="get"' in content
     assert 'aria-expanded="true"' in content
 
 
-def test_the_period_alone_leaves_the_phone_filters_folded(member_client):
-    PhotoFactory(number=1, year=1952)
+@pytest.mark.parametrize("key", ["decade", "person", "rinkinys"])
+def test_the_period_a_person_or_a_collection_leaves_the_filters_folded(
+    member_client, key
+):
+    # each shows as chosen in its own list: the decade strip, or the names
+    ona = PersonFactory(name="Ona")
+    photo = PhotoFactory(number=1, year=1952)
+    photo.people.add(ona)
+    classmates = Collection.objects.create(name="Klasiokai")
+    photo.collections.add(classmates)
+    value = {"decade": "1950", "person": ona.pk, "rinkinys": classmates.pk}[key]
 
-    content = member_client.get(
-        reverse("photos:gallery"), {"decade": "1950"}
-    ).content.decode()
-
-    assert "data-in-use" not in content
+    content = member_client.get(reverse("photos:gallery"), {key: value}).content
+    assert "data-in-use" not in content.decode()
 
 
 def test_all_is_current_when_the_filters_are_invalid(member_client):

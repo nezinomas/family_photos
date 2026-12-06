@@ -1,3 +1,4 @@
+import math
 import mimetypes
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -51,6 +52,8 @@ EAGER_TILES = 12
 VIEWER_SHOWS = "rodyti"
 # people beside the prints before "Visi žmonės" folds the rest
 TOP_PEOPLE = 12
+# the steps of the collections' and people's type, by their photo count
+CLOUD_SIZES = 4
 # with ?iki=N, at most this many pages come back together
 MAX_PAGES = 10
 # decades oldest first, undated last; the photo page steps through the same order
@@ -156,11 +159,11 @@ class Gallery(GalleryListMixin, GenericView):
                 "decades": decades,
                 "decade_links": _decade_links(request.path, query, decades, decade),
                 **_browse(request.path, query, visible),
-                # a filter other than the period: a phone keeps the form open
+                # a filter not shown in its own list (the decades, the names): a
+                # phone keeps the form open
                 "filters_in_use": valid
                 and any(
-                    filters.cleaned_data[key]
-                    for key in ("person", "place", "rinkinys", "paieska", "uzrasas")
+                    filters.cleaned_data[key] for key in ("place", "paieska", "uzrasas")
                 ),
                 "undated": UNDATED,
                 "people": Person.objects.filter(photos__in=visible).distinct(),
@@ -395,7 +398,9 @@ def _browse(path, query, visible) -> dict:
             .annotate(count=Count("photos", filter=listed, distinct=True))
             .order_by("name")
         )
+        most = max((item.count for item in items), default=0)
         for item in items:
+            item.size = _cloud_size(item.count, most)
             chosen = others.copy()
             item.current = str(item.pk) == current
             if not item.current:
@@ -412,6 +417,14 @@ def _browse(path, query, visible) -> dict:
         # a phone keeps the fold open while one is chosen, so it shows
         "browse_open": any(query.get(key) for key in ("person", "rinkinys")),
     }
+
+
+def _cloud_size(count: int, most: int) -> int:
+    """1 to CLOUD_SIZES: the more photos, the larger the name, on a log scale so a
+    few large families do not leave everyone else the smallest."""
+    if count <= 1 or most <= 1:
+        return 1
+    return 1 + round((CLOUD_SIZES - 1) * math.log(count) / math.log(most))
 
 
 def _decades(photos) -> list[int]:
