@@ -58,6 +58,7 @@ def test_the_first_change_keeps_the_details_it_replaced(member_client):
         "place": "Kaunas",
         "description": "",
         "tags": [["Ona", "kairėje"]],
+        "collections": [],
     }
 
 

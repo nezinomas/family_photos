@@ -58,6 +58,22 @@ class Place(models.Model):
         return self.name
 
 
+class Collection(models.Model):
+    """A named set of photos any member gives ("classmates"); not a person."""
+
+    name = models.CharField(_("Collection"), max_length=120, unique=True)
+
+    objects = NameQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = _("Collection")
+        verbose_name_plural = _("Collections")
+
+    def __str__(self):
+        return self.name
+
+
 # Members' uploads share one batch of this number (Before Wave 1 9); a scanner
 # batch never reaches it.
 UPLOADS_BATCH = 9000
@@ -158,6 +174,7 @@ class Photo(models.Model):
     people = models.ManyToManyField(
         Person, through="Tag", blank=True, related_name="photos"
     )
+    collections = models.ManyToManyField(Collection, blank=True, related_name="photos")
     description = models.TextField(_("Description"), max_length=4000, blank=True)
     notes = models.TextField(_("Notes from scanning"), blank=True)
     published = models.BooleanField(_("Shown"), default=False)
@@ -270,7 +287,8 @@ class Comment(models.Model):
 
 
 class Revision(models.Model):
-    """A photo's details as one change left them: year, place, description, tags.
+    """A photo's details as one change left them: year, place, description, tags,
+    collections.
 
     Tags are kept as person names, so a snapshot outlives the person rows it names.
     """

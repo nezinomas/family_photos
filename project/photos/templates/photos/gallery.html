@@ -37,6 +37,17 @@
       {% endfor %}
     </select>
   </label>
+  {% if collections %}
+  <label class="filters__field">
+    <span class="filters__label">{% translate "Collections" %}</span>
+    <select name="rinkinys">
+      <option value="">{% translate "All collections" %}</option>
+      {% for collection in collections %}
+      <option value="{{ collection.pk }}"{% if filters.cleaned_data.rinkinys == collection %} selected{% endif %}>{{ collection.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
   <label class="filters__check">
     <input type="checkbox" name="uzrasas" value="1"{% if filters.cleaned_data.uzrasas %} checked{% endif %}>
     {% translate "Only with writing" %}

@@ -62,8 +62,9 @@ def lookalikes(photo: Photo) -> list[int]:
 @dataclass
 class PhotoMerge:
     """`other` found to be a copy of `kept`: its tags, comments and revisions move
-    to `kept`, its year, place and description fill what `kept` lacks, and `other`
-    is hidden. Nothing is deleted."""
+    to `kept`, its collections are added to `kept`'s, its year, place and
+    description fill what `kept` lacks, and `other` is hidden. Nothing is
+    deleted."""
 
     kept: Photo
     other: Photo
@@ -86,6 +87,7 @@ class PhotoMerge:
             with RevisionRecord.around(photos, author, always=True):
                 merge._fill_details()
                 merge._move_tags()
+                kept.collections.add(*other.collections.all())
                 Comment.objects.filter(photo=other).update(photo=kept)
                 Revision.objects.filter(photo=other).update(photo=kept)
                 Photo.objects.filter(pk=other.pk).update(hidden_at=timezone.now())

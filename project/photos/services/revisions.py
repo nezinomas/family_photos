@@ -6,13 +6,14 @@ from django.db import transaction
 from django.db.models import Prefetch, QuerySet
 
 from ...users.models import User
-from ..models import Person, Photo, Place, Revision, Tag
+from ..models import Collection, Person, Photo, Place, Revision, Tag
 
 
 def snapshots(photos: QuerySet) -> dict[int, dict]:
     """Each photo's details as a revision keeps them, in a fixed number of queries."""
     rows = photos.select_related("place").prefetch_related(
-        Prefetch("tags", queryset=Tag.objects.select_related("person"))
+        Prefetch("tags", queryset=Tag.objects.select_related("person")),
+        "collections",
     )
     return {photo.pk: _snapshot(photo) for photo in rows}
 
@@ -27,6 +28,7 @@ def _snapshot(photo: Photo) -> dict:
         "tags": sorted(
             [tag.person.name, tag.position_note] for tag in photo.tags.all()
         ),
+        "collections": sorted(c.name for c in photo.collections.all()),
     }
 
 
@@ -126,3 +128,6 @@ class RevisionRestore:
         ):
             notes.setdefault(person, note)
         photo.retag(notes)
+        # a revision from before collections says nothing about them
+        if "collections" in details:
+            photo.collections.set(Collection.objects.named(details["collections"]))

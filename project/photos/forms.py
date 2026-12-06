@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
-from .models import Comment, Person, Photo, Place, Tag
+from .models import Collection, Comment, Person, Photo, Place, Tag
 from .services.archive_import import FIRST_PHOTO_YEAR
 from .services.photo_upload import MAX_BYTES, NotAPhotoError, read
 from .services.upload_pairing import FilePairing
@@ -53,6 +53,29 @@ class TagRowForm(forms.Form):
 TagRows = forms.formset_factory(TagRowForm, extra=1)
 
 
+class CollectionRowForm(forms.Form):
+    name = forms.CharField(
+        label=_("Collection"),
+        max_length=Collection._meta.get_field("name").max_length,
+        required=False,
+        widget=forms.TextInput(
+            attrs={
+                "list": "collections",
+                "autocomplete": "off",
+                "placeholder": _("e.g. Mum's classmates"),
+            }
+        ),
+    )
+
+    def clean_name(self):
+        return clean_name(self.cleaned_data["name"])
+
+
+# the same rows as the people's, so tag_rows.js adds and strikes them out too
+CollectionRows = forms.formset_factory(CollectionRowForm, extra=1)
+COLLECTIONS = "collections"
+
+
 class PhotoForm(forms.ModelForm):
     place_name = forms.CharField(
         label=_("Place"),
@@ -75,17 +98,37 @@ class PhotoForm(forms.ModelForm):
         photo = self.instance
         if photo.place_id:
             self.initial["place_name"] = photo.place.name
+        # the rows' starting values only for the page: a sent row compared with
+        # values saved since would count as unchanged and be skipped
         self.tags = TagRows(
             self.data or None,
             prefix="tags",
-            initial=[
+            initial=None
+            if self.is_bound
+            else [
                 {"name": tag.person.name, "position_note": tag.position_note}
                 for tag in photo.tags.select_related("person")
             ],
         )
+        # a form sent without the rows (opened before they existed) leaves the
+        # photo's collections as they are
+        sent = f"{COLLECTIONS}-TOTAL_FORMS" in self.data
+        self.collections_before = [c.name for c in photo.collections.all()]
+        self.collection_rows = CollectionRows(
+            self.data if sent else None,
+            prefix=COLLECTIONS,
+            initial=None
+            if self.is_bound
+            else [{"name": name} for name in self.collections_before],
+        )
 
     def is_valid(self):
-        return super().is_valid() & self.tags.is_valid()
+        rows = self.collection_rows
+        return (
+            super().is_valid()
+            & self.tags.is_valid()
+            & (not rows.is_bound or rows.is_valid())
+        )
 
     def clean_year(self):
         year = self.cleaned_data["year"]
@@ -134,7 +177,24 @@ class PhotoForm(forms.ModelForm):
         photo.save(update_fields=["year", "year_precision", "description", "place"])
 
         photo.retag(self.tagged())
+        if self.collection_rows.is_bound:
+            self._recollect(photo)
         return photo
+
+    def _recollect(self, photo: Photo):
+        """Only what this member added or struck out since the form opened: a
+        collection another member added meanwhile stays."""
+        rows = self.collection_rows.cleaned_data
+        kept = set(
+            Collection.objects.named([row["name"] for row in rows if row.get("name")])
+        )
+        opened = set(
+            Collection.objects.filter(
+                name__in=self.data.getlist(f"{COLLECTIONS}_before")
+            )
+        )
+        photo.collections.remove(*(opened - kept))
+        photo.collections.add(*kept)
 
 
 class CommentForm(forms.ModelForm):
@@ -191,6 +251,7 @@ class GalleryFilterForm(forms.Form):
     decade = forms.CharField(required=False)
     person = forms.ModelChoiceField(Person.objects.all(), required=False)
     place = forms.ModelChoiceField(Place.objects.all(), required=False)
+    rinkinys = forms.ModelChoiceField(Collection.objects.all(), required=False)
     paieska = forms.CharField(required=False)
     uzrasas = forms.BooleanField(required=False)
 
@@ -214,6 +275,8 @@ class GalleryFilterForm(forms.Form):
             photos = photos.filter(people=data["person"])
         if data["place"]:
             photos = photos.filter(place=data["place"])
+        if data["rinkinys"]:
+            photos = photos.filter(collections=data["rinkinys"])
         if data["uzrasas"]:
             photos = photos.exclude(back_thumb="")
         # no name is longer than a place's; a longer search is cut, not refused
@@ -222,11 +285,15 @@ class GalleryFilterForm(forms.Form):
             # listed once
             people = Tag.objects.filter(person__name__icontains=words)
             comments = Comment.objects.filter(text__icontains=words)
+            collections = Photo.collections.through.objects.filter(
+                collection__name__icontains=words
+            )
             photos = photos.filter(
                 Q(place__name__icontains=words)
                 | Q(description__icontains=words)
                 | Q(pk__in=people.values("photo"))
                 | Q(pk__in=comments.values("photo"))
+                | Q(pk__in=collections.values("photo"))
             )
         return photos
 

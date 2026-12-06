@@ -25,6 +25,8 @@
         <dt>{% translate "Place" %}</dt><dd>{{ revision.snapshot.place|default:_("Unknown") }}</dd>
         <dt>{% translate "People" %}</dt>
         <dd class="facts__chips">{% for name, note in revision.snapshot.tags %}<span class="tag"><span class="chip">{{ name }}</span>{% if note %} <span class="tag__note">{{ note }}</span>{% endif %}</span>{% empty %}{% translate "Unknown people" %}{% endfor %}</dd>
+        {% if revision.snapshot.collections %}<dt>{% translate "Collections" %}</dt>
+        <dd class="facts__chips">{% for name in revision.snapshot.collections %}<span class="chip">{{ name }}</span>{% endfor %}</dd>{% endif %}
         {% if revision.snapshot.description %}<dt>{% translate "Description" %}</dt><dd>{{ revision.snapshot.description|linebreaksbr }}</dd>{% endif %}
       </dl>
     </article>

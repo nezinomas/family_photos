@@ -24,6 +24,18 @@
         <template data-tag-blank>{% include "photos/_tag_row.html" with row=form.tags.empty_form %}</template>
         <button class="button button--quiet tag-rows__add" type="button" data-tag-add hidden><span aria-hidden="true">+</span> {% translate "Add a person" %}</button>
       </fieldset>
+      <fieldset class="tag-rows" data-tag-rows>
+        <legend class="field__label">{% translate "Collections" %}</legend>
+        <p class="field__help">{% translate "A shared name for several photos, to find them together" %}</p>
+        {{ form.collection_rows.management_form }}
+        {% for name in form.collections_before %}<input type="hidden" name="collections_before" value="{{ name }}">{% endfor %}
+        {{ form.collection_rows.non_form_errors }}
+        <div data-tag-list>
+          {% for row in form.collection_rows %}{% include "photos/_tag_row.html" %}{% endfor %}
+        </div>
+        <template data-tag-blank>{% include "photos/_tag_row.html" with row=form.collection_rows.empty_form %}</template>
+        <button class="button button--quiet tag-rows__add" type="button" data-tag-add hidden><span aria-hidden="true">+</span> {% translate "Add a collection" %}</button>
+      </fieldset>
       <p class="form-actions">
         <button class="button" type="submit">{% translate "Save" %}</button>
         <a class="button button--quiet" href="{{ back }}">{% translate "Cancel" %}</a>
@@ -34,5 +46,6 @@
 
 <datalist id="places">{% for name in places %}<option value="{{ name }}">{% endfor %}</datalist>
 <datalist id="people">{% for name in people %}<option value="{{ name }}">{% endfor %}</datalist>
+<datalist id="collections">{% for name in collections %}<option value="{{ name }}">{% endfor %}</datalist>
 <script nonce="{{ csp_nonce }}" src="{% static 'js/tag_rows.js' %}"></script>
 {% endblock content %}

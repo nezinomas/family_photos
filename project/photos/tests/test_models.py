@@ -1,12 +1,12 @@
 import pytest
 from django.db import IntegrityError, connection
 
-from ..models import Person, Place
+from ..models import Collection, Person, Place
 
 pytestmark = [pytest.mark.mariadb, pytest.mark.django_db]
 
 
-@pytest.mark.parametrize("model", [Person, Place])
+@pytest.mark.parametrize("model", [Person, Place, Collection])
 def test_name_is_unique_in_any_case_under_the_lithuanian_collation(model):
     model.objects.create(name="Šiauliai")
 
@@ -14,7 +14,7 @@ def test_name_is_unique_in_any_case_under_the_lithuanian_collation(model):
         model.objects.create(name="ŠIAULIAI")
 
 
-@pytest.mark.parametrize("model", [Person, Place])
+@pytest.mark.parametrize("model", [Person, Place, Collection])
 def test_a_name_typed_in_another_case_reuses_the_row(model):
     first = model.objects.create(name="Šiauliai")
 
@@ -24,7 +24,7 @@ def test_a_name_typed_in_another_case_reuses_the_row(model):
     assert other != first
 
 
-@pytest.mark.parametrize("model", [Person, Place])
+@pytest.mark.parametrize("model", [Person, Place, Collection])
 def test_the_name_column_takes_the_lithuanian_collation(model):
     with connection.cursor() as cursor:
         cursor.execute(
@@ -38,7 +38,7 @@ def test_the_name_column_takes_the_lithuanian_collation(model):
     assert collation == "utf8mb4_uca1400_lithuanian_as_ci"
 
 
-@pytest.mark.parametrize("model", [Person, Place])
+@pytest.mark.parametrize("model", [Person, Place, Collection])
 def test_names_differing_by_a_lithuanian_letter_are_two(model):
     model.objects.create(name="Vytas")
     model.objects.create(name="Jūratė")

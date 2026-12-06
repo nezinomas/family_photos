@@ -1039,3 +1039,21 @@ msgstr "%(n)s iš %(total)s"
 
 msgid "Photo not available."
 msgstr "Nuotrauka nepasiekiama."
+
+msgid "Collection"
+msgstr "Rinkinys"
+
+msgid "Collections"
+msgstr "Rinkiniai"
+
+msgid "All collections"
+msgstr "Visi rinkiniai"
+
+msgid "Add a collection"
+msgstr "Pridėti rinkinį"
+
+msgid "e.g. Mum's classmates"
+msgstr "pvz., mamos klasiokai"
+
+msgid "A shared name for several photos, to find them together"
+msgstr "Bendras kelių nuotraukų pavadinimas, kad jas rastumėte kartu"

@@ -35,7 +35,7 @@ from .forms import (
     PhotoMergeForm,
     UploadForm,
 )
-from .models import Batch, Comment, Person, Photo, Place, Revision, Tag
+from .models import Batch, Collection, Comment, Person, Photo, Place, Revision, Tag
 from .services.archive_import import ArchiveError, ArchiveImport
 from .services.archive_upload import ArchiveUnpack, UploadError
 from .services.duplicates import PhotoMerge, closest, lookalikes
@@ -151,6 +151,7 @@ class Gallery(GalleryListMixin, GenericView):
                 "undated": UNDATED,
                 "people": Person.objects.filter(photos__in=visible).distinct(),
                 "places": Place.objects.filter(photos__in=visible).distinct(),
+                "collections": Collection.objects.filter(photos__in=visible).distinct(),
                 # a submitted form sends its empty fields too: only a value filters
                 "filtered": any(
                     value for key, value in query.items() if key != "tvarka"
@@ -348,7 +349,8 @@ class PhotoPage(GenericModelView):
             Photo.objects.visible_to(self.request.user)
             .select_related("place")
             .prefetch_related(
-                Prefetch("tags", queryset=Tag.objects.select_related("person"))
+                Prefetch("tags", queryset=Tag.objects.select_related("person")),
+                "collections",
             )
         )
 
@@ -495,6 +497,9 @@ class PhotoEdit(UpdateView):
             .distinct()
             .values_list("name", flat=True),
             places=Place.objects.filter(photos__in=visible)
+            .distinct()
+            .values_list("name", flat=True),
+            collections=Collection.objects.filter(photos__in=visible)
             .distinct()
             .values_list("name", flat=True),
             back=reverse("photos:photo", args=[self.object.number])

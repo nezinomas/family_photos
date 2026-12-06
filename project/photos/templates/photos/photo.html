@@ -45,6 +45,10 @@
         {% for tag in photo.tags.all %}<span class="tag"><a class="chip" href="{% url 'photos:person' tag.person.pk %}">{{ tag.person.name }}</a>{% if tag.position_note %} <span class="tag__note">{{ tag.position_note }}</span>{% endif %}</span>
         {% empty %}{% translate "Unknown people" %}{% endfor %}
       </dd>
+      {% with collections=photo.collections.all %}{% if collections %}
+      <dt>{% translate "Collections" %}</dt>
+      <dd class="facts__chips">{% for collection in collections %}<a class="chip" href="{% url 'photos:gallery' %}?rinkinys={{ collection.pk }}">{{ collection.name }}</a>{% endfor %}</dd>
+      {% endif %}{% endwith %}
       <dt>{% translate "Number" %}</dt><dd>{{ photo.label }}{% if photo.is_phone %} · {% translate "not a scan" %}{% endif %}</dd>
     </dl>
     {% for tag in photo.tags.all %}{% if user.person_id and tag.person_id == user.person_id %}

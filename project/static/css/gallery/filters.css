@@ -9,7 +9,8 @@
 }
 
 .filters__field {
-  flex: 1 1 12rem;
+  /* five fields, the check and the buttons stay on one line at 1500 */
+  flex: 1 1 10rem;
   max-width: 18rem;
 }
 

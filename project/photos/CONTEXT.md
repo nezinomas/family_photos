@@ -31,6 +31,10 @@ _Avoid_: people (for one), face, contact
 the left").
 _Avoid_: label, mark
 
+**Collection**: a named set of photos any member gives, shared across photos
+("classmates"); not a person.
+_Avoid_: tag, label, album
+
 **Place**: where a photo was taken.
 _Avoid_: location
 
