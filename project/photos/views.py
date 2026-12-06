@@ -10,11 +10,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
-from django.utils.http import (
-    content_disposition_header,
-    url_has_allowed_host_and_scheme,
-    urlencode,
-)
+from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from vanilla import DeleteView, GenericModelView, GenericView, UpdateView
 
@@ -29,6 +25,7 @@ from .forms import (
     UploadForm,
 )
 from .models import Batch, Comment, Person, Photo, Revision, Tag
+from .navigation import keep, keep_toward, return_to
 from .services.archive_import import ArchiveError
 from .services.archive_upload import ArchiveUpload, UploadError
 from .services.duplicates import PhotoMerge, lookalikes
@@ -141,35 +138,6 @@ class Upload(GenericView):
         return PhotoModelService(self.request.user).tiles(numbers)
 
 
-def _return_to(request) -> str:
-    """The page a photo was opened from, passed as ?next=; only a page of this site."""
-    target = request.GET.get("next", "")
-    if target.startswith("/") and url_has_allowed_host_and_scheme(
-        target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-    ):
-        return target
-    return ""
-
-
-def _keep(request) -> str:
-    """The query that carries the order and the return on to the next photo page."""
-    query = {"tvarka": NEWEST} if request.GET.get("tvarka") == NEWEST else {}
-    if target := _return_to(request):
-        query["next"] = target
-    return "?" + urlencode(query) if query else ""
-
-
-def _keep_toward(request, photo: Photo | None, newest: bool) -> str:
-    """The query for a neighbour: the order, and the return to the same page,
-    landing on the neighbour's tile."""
-    query = {"tvarka": NEWEST} if newest else {}
-    target = _return_to(request)
-    if target and photo is not None:
-        page = target.partition("#")[0]
-        query["next"] = f"{page}#nuotrauka-{photo.number}"
-    return "?" + urlencode(query) if query else ""
-
-
 class PhotoPage(GenericModelView):
     template_name = "photos/photo.html"
     lookup_field = "number"
@@ -192,11 +160,11 @@ class PhotoPage(GenericModelView):
             comments=self.object.comments.select_related("author"),
             previous=previous,
             next=following,
-            keep_previous=_keep_toward(self.request, previous, newest),
-            keep_next=_keep_toward(self.request, following, newest),
+            keep_previous=keep_toward(self.request, previous, newest),
+            keep_next=keep_toward(self.request, following, newest),
             lookalikes=lookalikes(self.object) if self.request.user.is_staff else [],
-            close=_return_to(self.request) or reverse("photos:gallery"),
-            keep=_keep(self.request),
+            close=return_to(self.request) or reverse("photos:gallery"),
+            keep=keep(self.request),
             **kwargs,
         )
 
@@ -216,7 +184,7 @@ class CommentCreate(PhotoPage):
         form.instance.author = request.user
         form.save()
         return redirect(
-            reverse("photos:photo", args=[number]) + _keep(request) + "#komentarai"
+            reverse("photos:photo", args=[number]) + keep(request) + "#komentarai"
         )
 
 
@@ -238,7 +206,7 @@ class CommentChange:
     def get_success_url(self):
         return (
             reverse("photos:photo", args=[self.object.photo.number])
-            + _keep(self.request)
+            + keep(self.request)
             + "#komentarai"
         )
 
@@ -279,7 +247,7 @@ class PhotoEdit(UpdateView):
         return PhotoModelService(self.request.user).objects
 
     def get_success_url(self):
-        return reverse("photos:photo", args=[self.object.number]) + _keep(self.request)
+        return reverse("photos:photo", args=[self.object.number]) + keep(self.request)
 
     def form_valid(self, form):
         photos = Photo.objects.filter(pk=self.object.pk)
@@ -290,7 +258,7 @@ class PhotoEdit(UpdateView):
         return super().get_context_data(
             **PhotoModelService(self.request.user).names(),
             back=reverse("photos:photo", args=[self.object.number])
-            + _keep(self.request),
+            + keep(self.request),
             **kwargs,
         )
 
@@ -435,7 +403,7 @@ class TagRemove(GenericModelView):
         return tag
 
     def back(self, tag: Tag) -> str:
-        return reverse("photos:photo", args=[tag.photo.number]) + _keep(self.request)
+        return reverse("photos:photo", args=[tag.photo.number]) + keep(self.request)
 
     def get(self, request, pk):
         self.object = self.get_object()
