@@ -23,24 +23,16 @@ NO_FRONT = _(
 SAME_SIDE_TWICE = _("Several files are the same photo's front or back.")
 
 
-@dataclass(frozen=True)
-class Pair:
-    """One photo: the indexes of its front and back among the files sent."""
-
-    front: int
-    back: int | None
-
-
 @dataclass
 class FilePairing:
     names: list[str]
 
     @classmethod
-    def run(cls, names: list[str]) -> tuple[list[Pair], dict[int, str]]:
+    def run(cls, names: list[str]) -> tuple[list[dict[str, int]], dict[int, str]]:
         """The photos in name order, and an error for each file that makes none."""
         return cls(names)._pair()
 
-    def _pair(self) -> tuple[list[Pair], dict[int, str]]:
+    def _pair(self) -> tuple[list[dict[str, int]], dict[int, str]]:
         sides: dict[str, dict[str, list[int]]] = {}
         for index, name in enumerate(self.names):
             key, side = _side(name)
@@ -54,7 +46,10 @@ class FilePairing:
             elif not fronts:
                 errors[backs[0]] = NO_FRONT
             else:
-                pairs.append(Pair(fronts[0], backs[0] if backs else None))
+                # one photo: the index of each side it has among the files sent
+                pairs.append(
+                    {"front": fronts[0]} | ({"back": backs[0]} if backs else {})
+                )
         return pairs, errors
 
 

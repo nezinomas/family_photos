@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from .models import FIRST_PHOTO_YEAR, Collection, Comment, Person, Photo, Place, Tag
+from .services.images import Derived
 from .services.photo_file import NotAPhotoError, read
 from .services.upload_pairing import FilePairing
 
@@ -326,13 +327,15 @@ class MultipleFileField(forms.FileField):
         return [data] if data else []
 
 
+SIDES = ("front", "back")
 PHOTO_FILES = "image/jpeg,.jpg,.jpeg,.heic,.heif"
 
 
 class UploadForm(forms.Form):
     """Files dropped or chosen together, paired by name (FilePairing), or a front
     and a back chosen one by one, which works without scripts and with a phone's
-    IMG_1234 names. `photos` is each photo's front and back, read."""
+    IMG_1234 names. `photos` is each photo's sides, read: a front, and a back
+    where there is one."""
 
     files = MultipleFileField(
         label=_("Photos"),
@@ -382,25 +385,25 @@ class UploadForm(forms.Form):
             )
         pairs, wrong = FilePairing.run([file.name for file in files])
         errors = [f"{files[i].name}: {wrong[i]}" for i in sorted(wrong)]
-        photos = []
-        for pair in pairs:
-            front = self._read_named(files[pair.front], errors)
-            back = None
-            if pair.back is not None:
-                back = self._read_named(files[pair.back], errors)
-            photos.append((front, back))
+        photos = [
+            self._read_sides({side: files[i] for side, i in pair.items()}, errors)
+            for pair in pairs
+        ]
         if errors:
             # every wrong file at once, by its name, so all can be fixed together
             raise forms.ValidationError(errors)
         return photos
 
     @classmethod
-    def _read_named(cls, upload, errors: list[str]):
-        try:
-            return cls._read(upload)
-        except forms.ValidationError as e:
-            errors.append(f"{upload.name}: {e.messages[0]}")
-            return None
+    def _read_sides(cls, uploads: dict, errors: list[str]) -> dict[str, Derived]:
+        """Each side read; one that is not a photo is named in `errors` instead."""
+        sides = {}
+        for side, upload in uploads.items():
+            try:
+                sides[side] = cls._read(upload)
+            except forms.ValidationError as e:
+                errors.append(f"{upload.name}: {e.messages[0]}")
+        return sides
 
     def clean_front(self):
         upload = self.cleaned_data["front"]
@@ -416,7 +419,7 @@ class UploadForm(forms.Form):
             return data
         photos = list(data["files"])
         if data["front"]:
-            photos.append((data["front"], data["back"]))
+            photos.append({side: data[side] for side in SIDES if data[side]})
         elif data["back"]:
             self.add_error("front", _("Choose the front too."))
         elif not photos:

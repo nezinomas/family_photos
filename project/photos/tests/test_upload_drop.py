@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from ..models import Photo
 from ..services import photo_upload
-from ..services.upload_pairing import FilePairing, Pair
+from ..services.upload_pairing import FilePairing
 from .factories import PhotoFactory
 from .test_upload import jpeg, stored
 
@@ -30,12 +30,12 @@ def drop(client, *files, **fields):
     ],
 )
 def test_a_front_and_a_back_pair_by_name(front, back):
-    assert FilePairing.run([back, front]) == ([Pair(1, 0)], {})
+    assert FilePairing.run([back, front]) == ([{"front": 1, "back": 0}], {})
 
 
 def test_a_file_without_a_side_is_a_front_alone():
     assert FilePairing.run(["IMG_0001.jpg", "IMG_0002.HEIC"]) == (
-        [Pair(0, None), Pair(1, None)],
+        [{"front": 0}, {"front": 1}],
         {},
     )
 
@@ -43,14 +43,14 @@ def test_a_file_without_a_side_is_a_front_alone():
 def test_photos_come_in_name_order():
     pairs, errors = FilePairing.run(["b.jpg", "a_back.jpg", "c.jpg", "a_front.jpg"])
 
-    assert pairs == [Pair(3, 1), Pair(0, None), Pair(2, None)]
+    assert pairs == [{"front": 3, "back": 1}, {"front": 0}, {"front": 2}]
     assert not errors
 
 
 def test_a_back_without_its_front_is_an_error():
     pairs, errors = FilePairing.run(["a_front.jpg", "b_back.jpg"])
 
-    assert pairs == [Pair(0, None)]
+    assert pairs == [{"front": 0}]
     assert list(errors) == [1]
 
 
@@ -63,7 +63,7 @@ def test_two_fronts_of_one_photo_are_an_error():
 
 def test_a_word_inside_the_name_is_not_a_side():
     assert FilePairing.run(["backyard.jpg", "frontier.jpg"]) == (
-        [Pair(0, None), Pair(1, None)],
+        [{"front": 0}, {"front": 1}],
         {},
     )
 
@@ -181,7 +181,10 @@ def test_a_made_up_uploaded_list_shows_nothing(member_client, value):
 
 
 def test_dots_separate_the_side_too():
-    assert FilePairing.run(["a.front.jpg", "a.back.jpg"]) == ([Pair(0, 1)], {})
+    assert FilePairing.run(["a.front.jpg", "a.back.jpg"]) == (
+        [{"front": 0, "back": 1}],
+        {},
+    )
 
 
 def test_the_same_name_twice_is_an_error():

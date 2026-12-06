@@ -25,13 +25,13 @@ def _clear(folder: str) -> None:
 
 @dataclass
 class PhotoUpload:
-    front: Derived
-    back: Derived | None
+    # a front, and a back where there is one
+    sides: dict[str, Derived]
     phone: bool
 
     @classmethod
-    def run(cls, front: Derived, back: Derived | None, phone: bool) -> Photo:
-        upload = cls(front, back, phone)
+    def run(cls, sides: dict[str, Derived], phone: bool) -> Photo:
+        upload = cls(sides, phone)
         try:
             return upload._save()
         except IntegrityError:
@@ -47,19 +47,18 @@ class PhotoUpload:
         photo = Photo(
             number=self._next_number(),
             batch=batch,
-            status=Photo.Status.OK if self.back else Photo.Status.FRONT_ONLY,
+            status=Photo.Status.OK if "back" in self.sides else Photo.Status.FRONT_ONLY,
             source=Photo.Source.PHONE if self.phone else Photo.Source.UPLOAD,
-            web_width=self.front.web_size[0],
-            web_height=self.front.web_size[1],
+            web_width=self.sides["front"].web_size[0],
+            web_height=self.sides["front"].web_size[1],
             published=True,
             shown_at=now,
         )
         # the row first: its number is claimed before any file is written under it
         photo.save()
         _clear(photo.folder)
-        attach(photo, "front", self.front)
-        if self.back:
-            attach(photo, "back", self.back)
+        for side, derived in self.sides.items():
+            attach(photo, side, derived)
         photo.save()
         return photo
 

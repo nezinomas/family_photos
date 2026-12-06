@@ -22,14 +22,14 @@ class MemberUpload:
     @classmethod
     def run(
         cls,
-        pairs: list[tuple[Derived, Derived | None]],
+        photos: list[dict[str, Derived]],
         phone: bool,
         user: User,
     ) -> "MemberUpload":
         # all or none: a failure on the third photo leaves no first two to upload again
         with transaction.atomic():
-            photos = [PhotoUpload.run(front, back, phone) for front, back in pairs]
-        return cls(photos, _warnings(photos, user))
+            made = [PhotoUpload.run(sides, phone) for sides in photos]
+        return cls(made, _warnings(made, user))
 
 
 def _warnings(photos: list[Photo], user: User) -> list[str]:
