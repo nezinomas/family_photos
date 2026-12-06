@@ -69,4 +69,127 @@
   --shadow-lift: 0 10px 30px -10px rgb(20 32 51 / 0.35);
   --shadow-fold: -2px -2px 5px -2px rgb(20 32 51 / 0.45);
   --flip-time: 0.7s;
+
+  /* Type scale, smallest first (px at the 16px root). */
+  --text-1: 0.75rem; /* 12 */
+  --text-2: 0.8rem; /* 12.8 */
+  --text-3: 0.85rem; /* 13.6 */
+  --text-4: 0.875rem; /* 14 */
+  --text-5: 0.9rem; /* 14.4 */
+  --text-6: 0.95rem; /* 15.2 */
+  --text-7: 1rem; /* 16, body */
+  --text-8: 1.05rem; /* 16.8 */
+  --text-9: 1.15rem; /* 18.4 */
+  --text-10: 1.2rem; /* 19.2 */
+  --text-11: 1.25rem; /* 20 */
+  --text-12: 1.35rem; /* 21.6 */
+  --text-13: 1.375rem; /* 22 */
+  --text-14: 2rem; /* 32, page titles */
+  --text-15: 2.25rem; /* 36 */
+  --text-larger: 1.2em; /* a glyph a little larger than its line */
+  --text-display: clamp(3.5rem, 8vw, 6rem); /* the gallery's decade numbers */
+
+  --tracking-tightest: -0.04em;
+  --tracking-tighter: -0.03em;
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.06em;
+
+  /* Space scale for margins, paddings and gaps, smallest first; --gap (1rem) sits
+     between 12 and 13. */
+  --space-1: 0.15rem; /* 2.4 */
+  --space-2: 0.2rem; /* 3.2 */
+  --space-3: 0.25rem; /* 4 */
+  --space-4: 0.35rem; /* 5.6 */
+  --space-5: 0.4rem; /* 6.4 */
+  --space-6: 0.5rem; /* 8 */
+  --space-7: 0.55rem; /* 8.8 */
+  --space-8: 0.6rem; /* 9.6 */
+  --space-9: 0.65rem; /* 10.4 */
+  --space-10: 0.75rem; /* 12 */
+  --space-11: 0.85rem; /* 13.6 */
+  --space-12: 0.9rem; /* 14.4 */
+  --space-13: 1.1rem; /* 17.6 */
+  --space-14: 1.25rem; /* 20 */
+  --space-15: 1.5rem; /* 24 */
+  --space-16: 1.75rem; /* 28 */
+
+  /* Lines: borders, rules, outlines. */
+  --stroke: 1px;
+  --stroke-2: 2px;
+  --stroke-3: 3px;
+  --stroke-4: 4px;
+  --focus-offset: 2px;
+  --underline-offset: 0.4em;
+  --radius-pill: 999px;
+
+  /* Controls and icons (--control above is the default button height). */
+  --control-sm: 2.25rem;
+  --control-md: 2.5rem;
+  --control-lg: 3rem;
+  --icon-xs: 0.85rem;
+  --icon-sm: 1.1rem;
+  --icon-md: 1.15rem;
+  --icon-xl: 2.5rem;
+  --spinner: 3rem;
+
+  /* Form and shared component widths. */
+  --field-basis: 16rem;
+  --copy-link-min: 18rem;
+  --copy-button-min: 8.5rem;
+  --viewer-step-min: 9rem;
+
+  /* The gallery direction: filters, tiles and the print's folded corner. */
+  --filter-basis: 10rem;
+  --filter-max: 18rem;
+  --tile-basis: 9.5rem;
+  --tile-max: 11rem;
+  --tile-wide-basis: 13.5rem;
+  --tile-wide-max: 15rem;
+  --tile-tall-basis: 7rem;
+  --tile-tall-max: 8.5rem;
+  --tile-basis-phone: 6.5rem;
+  --tile-wide-basis-phone: 9.5rem;
+  --tile-tall-basis-phone: 4.75rem;
+  --tile-scroll-margin: 8rem;
+  --tile-lift: -2px;
+  --fold: 1.6rem;
+
+  /* Login page: the stack of empty prints beside the form. */
+  --auth-art-basis: 26rem;
+  --auth-art-min: 16rem;
+  --auth-art-width: 21rem;
+  --auth-art-height: 18.5rem;
+  --auth-print-1-width: 13.75rem;
+  --auth-print-1-height: 10.3rem;
+  --auth-print-1-x: -3.5rem;
+  --auth-print-1-y: -3rem;
+  --auth-print-2-width: 11.25rem;
+  --auth-print-2-height: 14.4rem;
+  --auth-print-2-x: 3.5rem;
+  --auth-print-2-y: -1.5rem;
+  --auth-print-3-width: 12.5rem;
+  --auth-print-3-height: 8.75rem;
+  --auth-print-3-x: -0.5rem;
+  --auth-print-3-y: 4.5rem;
+  --auth-form-basis: 30rem;
+  --auth-form-max: 24rem;
+
+  /* Other pages. */
+  --photo-side-min: 20rem;
+  --flip-depth: 2400px;
+  --facts-label: 6rem;
+  --comment-form-max: 40rem;
+  --history-side: 14rem;
+  --history-main: 46rem;
+  --history-preview: 8rem;
+  --merge-print: 12rem;
+  --merge-form-max: 32rem;
+  --preview-max-height: 14rem;
+  --review-card-min: 16rem;
+  --upload-max: 44rem;
+  --drop-thumb-width: 5.5rem;
+  --drop-thumb-height: 4.25rem;
+  --drop-about-basis: 12rem;
+  --uploaded-min: 8rem;
 }
