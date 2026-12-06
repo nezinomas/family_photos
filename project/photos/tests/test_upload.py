@@ -9,7 +9,7 @@ from pillow_heif import register_heif_opener
 
 from ..forms import MultipleFileField
 from ..models import UPLOADS_BATCH, Batch, Photo
-from ..services import photo_file, photo_upload
+from ..services import photo_file
 from ..services.archive_import import ArchiveImport
 from . import archive
 from .factories import PhotoFactory
@@ -102,19 +102,14 @@ def test_the_next_upload_takes_the_next_number(member_client):
     assert Batch.objects.filter(number=UPLOADS_BATCH).count() == 1
 
 
-def test_a_number_taken_meanwhile_is_tried_once_more(member_client, monkeypatch):
-    PhotoFactory(number=9001)
-    taken = iter([9001])
-    real = photo_upload.PhotoUpload._next_number
-    monkeypatch.setattr(
-        photo_upload.PhotoUpload,
-        "_next_number",
-        staticmethod(lambda: next(taken, None) or real()),
-    )
+def test_a_number_taken_meanwhile_is_tried_once_more(member_client, meanwhile):
+    # another member's upload takes 9001 after this one counted, before it saves
+    meanwhile("INSERT INTO photos_photo (", lambda: PhotoFactory(number=9001))
 
-    upload(member_client, jpeg())
+    response = upload(member_client, jpeg())
 
-    assert Photo.objects.filter(number=9002).exists()
+    photo = Photo.objects.get()
+    assert (response.status_code, photo.number, photo.source) == (302, 9001, "upload")
 
 
 def test_a_front_and_a_back_make_a_photo_that_flips(member_client):

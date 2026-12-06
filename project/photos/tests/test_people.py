@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 
 import pytest
 from django.db import connection
-from django.db.models import QuerySet
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
@@ -299,30 +298,21 @@ def test_claiming_ones_own_person_again_changes_nothing(member_client, member):
 
 
 def test_a_person_claimed_by_another_a_moment_ago_answers_403(
-    member_client, member, monkeypatch
+    member_client, member, meanwhile
 ):
     ona = PersonFactory(name="Ona")
     TagFactory(photo=PhotoFactory(number=1), person=ona)
-    UserFactory(username="kita", person=ona)
+    other = UserFactory(username="kita")
     # the other member's claim lands after the check, before the save
-    exists = QuerySet.exists
-    checked = []
-
-    def not_yet_claimed(qs):
-        if qs.model is not User:
-            return exists(qs)
-        checked.append(qs.model)
-        return False
-
-    monkeypatch.setattr(QuerySet, "exists", not_yet_claimed)
+    meanwhile(
+        "UPDATE users_user SET",
+        lambda: User.objects.filter(pk=other.pk).update(person=ona),
+    )
 
     response = member_client.post(person_url(ona, "_me"))
 
     member.refresh_from_db()
-    # the check was passed, so the save itself met the other member's claim
-    assert checked == [User]
-    assert response.status_code == 403
-    assert member.person is None
+    assert (response.status_code, member.person) == (403, None)
 
 
 def test_a_revision_naming_the_merged_person_only_in_its_text_keeps_its_tags():

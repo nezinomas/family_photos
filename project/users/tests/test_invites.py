@@ -152,19 +152,14 @@ def test_a_member_cannot_revoke(member_client):
     assert invite.revoked_at is None
 
 
-def test_a_signup_rechecks_the_invite_inside_its_transaction(client, monkeypatch):
+def test_a_signup_rechecks_the_invite_inside_its_transaction(client, meanwhile):
     invite = InviteFactory()
-    real_is_open = Invite.is_open
-    calls = []
-
-    def open_once_then_revoked(self, now):
-        calls.append(1)
-        if len(calls) > 1:
-            Invite.objects.filter(pk=self.pk).update(revoked_at=now)
-            self.revoked_at = now
-        return real_is_open(self, now)
-
-    monkeypatch.setattr(Invite, "is_open", open_once_then_revoked)
+    # revoked after the page read the invite, before the signup reads it again
+    meanwhile(
+        "SELECT users_invite.",
+        lambda: Invite.objects.filter(pk=invite.pk).update(revoked_at=timezone.now()),
+        nth=2,
+    )
     users_before = get_user_model().objects.count()
 
     response = client.post(reverse("users:invite_signup", args=[invite.token]), SIGNUP)

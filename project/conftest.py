@@ -1,6 +1,8 @@
 import os
 import shutil
 import tempfile
+from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -74,3 +76,34 @@ def member_client(client, member):
 def staff_client(client, staff):
     client.force_login(staff)
     return client
+
+
+class _Meanwhile:
+    """A database wrapper that runs `change` once, just before the `nth` statement
+    starting with `sql` (quotes left out, so it reads the same on every backend)."""
+
+    def __init__(self, sql: str, change: Callable[[], object], nth: int) -> None:
+        self.sql, self.change, self.left = sql, change, nth
+
+    def __call__(self, execute, sql, params, many, context):
+        if self.left and sql.replace('"', "").replace("`", "").startswith(self.sql):
+            self.left -= 1
+            if not self.left:
+                # the change's own statements pass through: left is 0 by now
+                self.change()
+        return execute(sql, params, many, context)
+
+
+@pytest.fixture
+def meanwhile():
+    """meanwhile(sql, change, nth=1): another member's write landing between two
+    of the site's own statements, through Django's own database hook rather than
+    by patching the site's code."""
+    with ExitStack() as stack:
+
+        def arrange(sql: str, change: Callable[[], object], nth: int = 1) -> None:
+            stack.enter_context(
+                connection.execute_wrapper(_Meanwhile(sql, change, nth))
+            )
+
+        yield arrange
