@@ -216,7 +216,7 @@ class InviteSignup(GenericModelView):
             return self.render_to_response(self.get_context_data(form=form))
 
         try:
-            user = InviteAcceptance.run(invite, form, now)
+            user = InviteAcceptance.run(invite, form.save(commit=False), now)
         except InviteClosedError as e:
             self.object = e.invite
             return self._closed()
