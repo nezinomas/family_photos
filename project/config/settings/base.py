@@ -4,7 +4,7 @@ from pathlib import Path
 
 from django.utils.translation import gettext_lazy as _
 
-from ..options import DAY, DEFAULT_OPTIONS, HOUR, MB, MINUTE, read_options
+from ..options import DAY, HOUR, MB, MINUTE, options_table, read_options
 
 PROJECT_APPS = [
     "users",
@@ -29,10 +29,8 @@ with open(PROJECT_ROOT / ".conf", "rb") as f:
     EMAIL = conf.get("email", {})
     SITE = conf.get("site", {})
     # what an administrator may change, each with a default (config/options.py);
-    # the suite tests the defaults, whatever the developer's .conf says (testing.py)
-    OPTIONS = read_options(
-        {} if os.environ.get(DEFAULT_OPTIONS) else conf.get("options", {})
-    )
+    # the suite tests the defaults, whatever the developer's .conf says
+    OPTIONS = read_options(options_table(conf, os.environ))
 
 
 LOGOUT_REDIRECT_URL = "users:login"

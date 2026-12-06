@@ -1,11 +1,7 @@
 import os
 
-from ..options import DEFAULT_OPTIONS
-
-# the suite tests the defaults, whatever the developer's .conf [options] says
-os.environ[DEFAULT_OPTIONS] = "1"
-
-from .base import *  # noqa: E402
+# .conf [options] is left out under these settings (options.options_table)
+from .base import *
 
 DEBUG = False
 

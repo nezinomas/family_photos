@@ -6,6 +6,7 @@ range stops the site at start, so a typo cannot pass unnoticed. settings/base.py
 turns them into the Django settings the code reads.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from django.core.exceptions import ImproperlyConfigured
@@ -15,8 +16,8 @@ MINUTE = 60
 HOUR = 60 * MINUTE
 DAY = 24 * HOUR
 
-# set by settings/testing.py: the suite reads every option's default
-DEFAULT_OPTIONS = "FAMILY_PHOTOS_DEFAULT_OPTIONS"
+# the settings the suite runs on: they read every option's default
+TESTING_SETTINGS = "settings.testing"
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,15 @@ OPTIONS = {
     # how long a browser keeps a photo's file before asking again
     "media_cache_hours": Option(24, 0, 8760),
 }
+
+
+def options_table(conf: dict, environ: Mapping[str, str]) -> dict:
+    """`.conf`'s [options] table; none under the suite's own settings, so the
+    tests run on the defaults whatever the developer's `.conf` says. Only the
+    settings module decides: no switch a shell could leave set reaches the site."""
+    if environ.get("DJANGO_SETTINGS_MODULE", "").endswith(TESTING_SETTINGS):
+        return {}
+    return conf.get("options", {})
 
 
 def read_options(table: dict) -> dict[str, int]:
