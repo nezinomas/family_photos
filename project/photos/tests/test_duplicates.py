@@ -148,8 +148,8 @@ def test_the_photo_page_tells_an_administrator_which_photo_it_looks_like(
 
     staff_page = staff_client.get(reverse("photos:photo", args=[2])).content.decode()
 
-    assert "Panaši į" in staff_page
-    assert reverse("photos:photo", args=[1]) in staff_page
+    link = f'<a class="photo__lookalike" href="{reverse("photos:photo", args=[1])}">'
+    assert f"{link}Panaši į 0001</a>" in staff_page
     assert reverse("photos:photo_merge", args=[2]) in staff_page
 
 

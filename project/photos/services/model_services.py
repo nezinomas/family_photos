@@ -184,6 +184,12 @@ class TagModelService:
         visible = PhotoModelService(self.user).objects
         return Tag.objects.filter(photo__in=visible).select_related("photo")
 
+    def own_on(self, photo: Photo) -> Tag | None:
+        """The tag naming this member on the photo, from its prefetched tags; None
+        when they are not on it."""
+        mine = [tag for tag in photo.tags.all() if tag.person_id == self.user.person_id]
+        return mine[0] if mine else None
+
 
 class RevisionModelService:
     """Revisions, for administrators only: nothing to scope by member."""

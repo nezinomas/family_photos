@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n labels %}
 
 {% block title %}{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %} · {% translate "Family photos" %}{% endblock title %}
 {% block body_class %}page-photo{% endblock body_class %}
 
 {% block content %}
-<p class="page-back"><a class="button button--quiet back" href="{{ close }}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
+{% include "includes/back.html" with back=close %}
 
 <article class="photo">
   <div class="photo__stage">
@@ -51,9 +51,9 @@
       {% endif %}{% endwith %}
       <dt>{% translate "Number" %}</dt><dd>{{ photo.label }}{% if photo.is_phone %} · {% translate "not a scan" %}{% endif %}</dd>
     </dl>
-    {% for tag in photo.tags.all %}{% if user.person_id and tag.person_id == user.person_id %}
-    <p class="photo__my-tag"><a class="button button--quiet" href="{% url 'photos:tag_remove' tag.pk %}{{ keep }}">{% translate "Remove my tag" %}</a></p>
-    {% endif %}{% endfor %}
+    {% if my_tag %}
+    <p class="photo__my-tag"><a class="button button--quiet" href="{% url 'photos:tag_remove' my_tag.pk %}{{ keep }}">{% translate "Remove my tag" %}</a></p>
+    {% endif %}
     {% if photo.notes %}<p class="photo__notes">{{ photo.notes|linebreaksbr }}</p>{% endif %}
 
     <p class="photo__actions">
@@ -69,7 +69,7 @@
     {% if user.is_staff %}
     <section class="photo__admin" aria-labelledby="administratoriams">
       <h2 class="photo__admin-title" id="administratoriams">{% translate "For administrators" %}</h2>
-      {% if lookalikes %}<p class="photo__lookalikes">{% for like in lookalikes %}<a class="photo__lookalike" href="{% url 'photos:photo' like %}">{% blocktranslate with number=like|stringformat:"04d" %}Looks like {{ number }}{% endblocktranslate %}</a>{% endfor %}</p>{% endif %}
+      {% if lookalikes %}<p class="photo__lookalikes">{% for like in lookalikes %}<a class="photo__lookalike" href="{% url 'photos:photo' like %}">{% blocktranslate with number=like|label %}Looks like {{ number }}{% endblocktranslate %}</a>{% endfor %}</p>{% endif %}
       <p class="photo__admin-actions">
         <a class="button button--quiet button--small" href="{% url 'photos:history' photo.number %}">{% translate "Change history" %}</a>
         <a class="button button--quiet button--small" href="{% url 'photos:photo_merge' photo.number %}">{% translate "Merge into" %}…</a>
@@ -82,7 +82,7 @@
       {% for comment in comments %}
       <article class="comment">
         <div class="comment__body">
-          <header class="comment__meta"><span class="comment__author">{{ comment.author.display_name }}</span> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"Y-m-d H:i" }}</time>{% if comment.edited_at %} <span class="comment__edited">{% translate "(edited)" %}</span>{% endif %}</header>
+          {% include "photos/_comment_meta.html" %}
           <p>{{ comment.text|linebreaksbr }}</p>
         </div>
         {% if comment.author_id == user.pk or user.is_staff %}

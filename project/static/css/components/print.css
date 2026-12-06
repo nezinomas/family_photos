@@ -1,0 +1,16 @@
+/* A photo shown as a print: a paper border and a shadow under it. */
+.print {
+  padding: var(--print-border);
+  background: var(--paper);
+  box-shadow: var(--shadow-print);
+}
+
+/* Read by screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: var(--stroke);
+  height: var(--stroke);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

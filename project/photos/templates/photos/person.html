@@ -5,7 +5,7 @@
 {% block body_class %}page-person{% endblock body_class %}
 
 {% block content %}
-<p class="page-back"><a class="button button--quiet back" href="{% url 'photos:gallery' %}"><span aria-hidden="true">←</span> {% translate "All photos" %}</a></p>
+{% url 'photos:gallery' as back %}{% include "includes/back.html" with text=_("All photos") %}
 
 <header class="person">
   <div>

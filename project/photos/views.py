@@ -165,6 +165,7 @@ class PhotoPage(GenericModelView):
             keep_previous=keep_toward(self.request, previous, newest),
             keep_next=keep_toward(self.request, following, newest),
             lookalikes=lookalikes(self.object) if self.request.user.is_staff else [],
+            my_tag=TagModelService(self.request.user).own_on(self.object),
             close=return_to(self.request) or reverse("photos:gallery"),
             keep=keep(self.request),
             **kwargs,

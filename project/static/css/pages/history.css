@@ -13,9 +13,6 @@
 .history__preview {
   width: 100%;
   height: auto;
-  padding: var(--print-border);
-  background: var(--paper);
-  box-shadow: var(--shadow-print);
 
   @media (max-width: 47.5rem) {
     width: var(--history-preview);

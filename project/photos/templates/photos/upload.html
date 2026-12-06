@@ -7,7 +7,8 @@
 
 {% block content %}
 <div class="upload">
-<p class="page-back"><a class="button button--quiet back" href="{% url 'photos:gallery' %}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
+{% url 'photos:gallery' as back %}{% include "includes/back.html" %}
+<h1 class="page-title">{% translate "Upload photos" %}</h1>
 
 {% if uploaded %}
 <section class="panel" aria-labelledby="uploaded-title">
@@ -28,7 +29,6 @@
 {% endif %}
 
 <section class="panel">
-  <h1 class="panel__title">{% translate "Upload photos" %}</h1>
   <p class="panel__lead">{% blocktranslate with size=max_mb %}A JPEG or a phone's HEIC photo, up to {{ size }} MB. Relatives see it at once; where it was taken is removed from the file.{% endblocktranslate %}</p>
   <form method="post" enctype="multipart/form-data" data-drop-form>
     {% csrf_token %}
@@ -74,13 +74,8 @@
     <details class="upload__single"{% if form.front.errors or form.back.errors %} open{% endif %}>
       <summary>{% translate "Or choose the front and the back one by one" %}</summary>
       <p class="field__help">{% translate "Handy on a phone, where photos are named like IMG_1234." %}</p>
-      {% for field in form %}{% if field.name == "front" or field.name == "back" %}
-      <div class="field{% if field.errors %} field--error{% endif %}">
-        <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% for error in field.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
-      </div>
-      {% endif %}{% endfor %}
+      {% include "includes/field.html" with field=form.front %}
+      {% include "includes/field.html" with field=form.back %}
     </details>
 
     <p class="upload__actions">

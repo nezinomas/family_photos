@@ -85,17 +85,6 @@
   font-size: var(--text-7);
 }
 
-/* With the script, the input hides inside the zone; without it, it shows the
-   browser's own "3 files chosen". */
-.drop--ready [data-drop-input] {
-  position: absolute;
-  width: var(--stroke);
-  height: var(--stroke);
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .drop__help {
   margin-top: var(--gap);
   padding: var(--space-10) var(--gap);

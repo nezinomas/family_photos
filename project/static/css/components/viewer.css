@@ -43,15 +43,6 @@ html.js .viewer-corner {
     background: var(--accent);
     opacity: 1;
   }
-
-  .viewer-open__text {
-    position: absolute;
-    width: var(--stroke);
-    height: var(--stroke);
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 
 @media (hover: hover) {

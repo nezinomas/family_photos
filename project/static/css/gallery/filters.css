@@ -22,6 +22,15 @@
   font-weight: 500;
 }
 
+.filters__field :is(select, input[type="search"]) {
+  width: 100%;
+  min-height: var(--control);
+  padding: 0 var(--space-10);
+  border: var(--stroke) solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
 .filters__check {
   display: inline-flex;
   gap: var(--space-6);

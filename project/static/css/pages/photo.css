@@ -274,12 +274,6 @@
   }
 }
 
-.edit__preview {
-  padding: var(--print-border);
-  background: var(--paper);
-  box-shadow: var(--shadow-print);
-}
-
 /* One block a person: the name with "Remove" beside it, where they are underneath.
    "Where" waits until a second person is named (tag_rows.js sets data-single). */
 .tag-rows {

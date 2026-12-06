@@ -69,9 +69,7 @@
 
 .field input:is([type="text"], [type="number"], [type="password"], [type="email"], [type="file"]),
 .field textarea,
-.field select,
-.filters select,
-.filters input[type="search"] {
+.field select {
   width: 100%;
   min-height: var(--control);
   padding: 0 var(--space-10);
@@ -123,7 +121,6 @@
   border-color: var(--danger);
 }
 
-.form-row,
 .inline-form {
   display: flex;
   flex-wrap: wrap;

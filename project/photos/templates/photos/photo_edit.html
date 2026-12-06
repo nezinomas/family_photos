@@ -5,38 +5,18 @@
 {% block body_class %}page-photo-edit{% endblock body_class %}
 
 {% block content %}
-<p class="page-back"><a class="button button--quiet back" href="{{ back }}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
+{% include "includes/back.html" %}
 <div class="edit">
-  <img class="edit__preview" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
+  <img class="print" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
   <section class="panel">
     <h1 class="panel__title">{% translate "What do you know about this photo?" %}</h1>
     <form method="post">
       {% csrf_token %}
       {% include "includes/form_fields.html" %}
-      <fieldset class="tag-rows" data-tag-rows>
-        <legend class="field__label">{% translate "People" %}</legend>
-        <p class="field__help">{% translate "Write who is in the photo" %}</p>
-        {{ form.tags.management_form }}
-        {% for name in form.tags_before %}<input type="hidden" name="tags_before" value="{{ name }}">{% endfor %}
-        {{ form.tags.non_form_errors }}
-        <div data-tag-list>
-          {% for row in form.tags %}{% include "photos/_tag_row.html" %}{% endfor %}
-        </div>
-        <template data-tag-blank>{% include "photos/_tag_row.html" with row=form.tags.empty_form %}</template>
-        <button class="button button--quiet tag-rows__add" type="button" data-tag-add hidden><span aria-hidden="true">+</span> {% translate "Add a person" %}</button>
-      </fieldset>
-      <fieldset class="tag-rows" data-tag-rows>
-        <legend class="field__label">{% translate "Collections" %}</legend>
-        <p class="field__help">{% translate "A shared name for several photos, to find them together" %}</p>
-        {{ form.collection_rows.management_form }}
-        {% for name in form.collections_before %}<input type="hidden" name="collections_before" value="{{ name }}">{% endfor %}
-        {{ form.collection_rows.non_form_errors }}
-        <div data-tag-list>
-          {% for row in form.collection_rows %}{% include "photos/_tag_row.html" %}{% endfor %}
-        </div>
-        <template data-tag-blank>{% include "photos/_tag_row.html" with row=form.collection_rows.empty_form %}</template>
-        <button class="button button--quiet tag-rows__add" type="button" data-tag-add hidden><span aria-hidden="true">+</span> {% translate "Add a collection" %}</button>
-      </fieldset>
+      {% translate "People" as legend %}{% translate "Write who is in the photo" as help %}{% translate "Add a person" as add %}
+      {% include "photos/_tag_rows.html" with rows=form.tags before=form.tags_before %}
+      {% translate "Collections" as legend %}{% translate "A shared name for several photos, to find them together" as help %}{% translate "Add a collection" as add %}
+      {% include "photos/_tag_rows.html" with rows=form.collection_rows before=form.collections_before %}
       <p class="form-actions">
         <button class="button" type="submit">{% translate "Save" %}</button>
         <a class="button button--quiet" href="{{ back }}">{% translate "Cancel" %}</a>
@@ -48,5 +28,8 @@
 <datalist id="places">{% for name in places %}<option value="{{ name }}">{% endfor %}</datalist>
 <datalist id="people">{% for name in people %}<option value="{{ name }}">{% endfor %}</datalist>
 <datalist id="collections">{% for name in collections %}<option value="{{ name }}">{% endfor %}</datalist>
-<script nonce="{{ csp_nonce }}" src="{% static 'js/tag_rows.js' %}"></script>
 {% endblock content %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}" src="{% static 'js/tag_rows.js' %}"></script>
+{% endblock scripts %}

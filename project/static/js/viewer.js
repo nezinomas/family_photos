@@ -156,7 +156,7 @@
     const list = await load();
     if (list === EXPIRED) {
       // the page itself goes to log in; ?rodyti in its next opens this photo after
-      const target = at ? String(at).padStart(4, "0") : "";
+      const target = at ? String(at) : "";
       history.replaceState(plainState(), "", urlWith(target));
       location.reload();
       return;
