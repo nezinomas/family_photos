@@ -5,7 +5,7 @@ from PIL import Image
 
 from ..models import Comment, Photo, Revision
 from ..services.archive_import import ArchiveImport
-from ..services.duplicates import difference_hash
+from ..services.duplicates import closest, difference_hash
 from . import archive
 from .factories import CommentFactory, PhotoFactory, PlaceFactory, TagFactory
 
@@ -254,3 +254,17 @@ def test_the_duplicates_details_fill_what_the_kept_photo_lacks(staff_client):
         "Biržai",
         "Vestuvės",
     )
+
+
+def test_an_unpublished_photo_merges_into_another_unpublished_one(staff_client):
+    PhotoFactory(number=1, published=False)
+    PhotoFactory(number=2, published=False)
+
+    response = merge(staff_client, 2, kept=1)
+
+    assert response["Location"] == reverse("photos:photo", args=[1])
+    assert Photo.objects.get(number=2).hidden_at is not None
+
+
+def test_a_photo_without_a_front_hash_looks_like_nothing():
+    assert closest("", [(1, "0" * 16)]) == []

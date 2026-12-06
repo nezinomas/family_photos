@@ -1,10 +1,11 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from hypothesis import example, given
 from hypothesis import strategies as st
 from PIL import Image
@@ -115,6 +116,7 @@ def test_a_second_run_imports_only_new_rows(tmp_path):
         ({"id": "²"}, "²: netinkamas numeris"),
         ({"id": "٠٠٠٥"}, "٠٠٠٥: netinkamas numeris"),
         ({"front": "", "back": ""}, "0005: nėra nei priekio, nei nugarėlės"),
+        ({"batch": "x"}, "0005: netinkamas partijos numeris"),
     ],
 )
 def test_a_bad_row_is_reported_and_left_out(tmp_path, overrides, error):
@@ -465,3 +467,55 @@ def test_manifest_paths_written_on_windows_are_found(tmp_path):
     report = ArchiveImport.run(root)
 
     assert (report.created, report.errors) == ([1], [])
+
+
+def test_a_front_whose_suffix_changed_leaves_no_old_original(tmp_path, media_root):
+    root = archive.build(tmp_path / "a", [archive.row(1)])
+    ArchiveImport.run(root)
+    archive.build(root, [archive.row(1, front="photos/0001_front.png")], images=False)
+    archive.image(root / "enhanced" / "0001_front.png", colour="black")
+
+    report = ArchiveImport.run(root)
+
+    photo = Photo.objects.get()
+    assert (report.updated, photo.front.name) == ([1], "photos/0001/front.png")
+    assert not (media_root / "photos" / "0001" / "front.jpg").exists()
+
+
+def test_a_file_of_another_kind_is_reported_as_missing(tmp_path):
+    rows = [archive.row(1, front="photos/0001_front.gif", back="")]
+    root = archive.build(tmp_path / "a", rows, images=False)
+    archive.image(root / "enhanced" / "0001_front.gif")
+
+    report = ArchiveImport.run(root)
+
+    assert (report.created, report.errors) == (
+        [],
+        ["0001: nėra failo enhanced/0001_front.gif"],
+    )
+
+
+def test_a_size_that_is_not_a_number_comes_in_as_0(tmp_path):
+    root = archive.build(tmp_path / "a", [archive.row(1, width_cm="10,2")])
+
+    ArchiveImport.run(root)
+
+    assert Photo.objects.get().width_cm == 0.0
+
+
+def test_a_scan_time_with_its_offset_is_kept(tmp_path):
+    rows = [archive.row(1, scanned_at="2026-12-01T18:30:00+02:00")]
+    root = archive.build(tmp_path / "a", rows)
+
+    ArchiveImport.run(root)
+
+    assert Batch.objects.get().scanned_at == datetime(2026, 12, 1, 16, 30, tzinfo=UTC)
+
+
+def test_a_scan_time_that_cannot_be_read_is_the_import_time(tmp_path):
+    root = archive.build(tmp_path / "a", [archive.row(1, scanned_at="vakar")])
+    before = timezone.now()
+
+    ArchiveImport.run(root)
+
+    assert Batch.objects.get().scanned_at >= before

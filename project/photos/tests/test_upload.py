@@ -7,6 +7,7 @@ from django.urls import reverse
 from PIL import Image
 from pillow_heif import register_heif_opener
 
+from ..forms import MultipleFileField
 from ..models import Batch, Photo
 from ..services import photo_upload
 from ..services.archive_import import ArchiveImport
@@ -410,3 +411,48 @@ def test_the_stored_original_names_no_camera_or_owner(member_client):
         exif = img.getexif()
         assert exif[ORIENTATION] == 6
         assert exif.get_ifd(EXIF_IFD)[DATE_TAKEN] == "1975:06:01 12:00:00"
+
+
+def test_exif_too_big_without_an_orientation_keeps_nothing():
+    exif = Image.Exif()
+    exif[0x010E] = "x" * 70_000
+
+    kept = Image.Exif()
+    kept.load(photo_upload._exif_bytes(exif))
+
+    assert dict(kept) == {}
+
+
+@pytest.mark.parametrize(
+    "data, error",
+    [
+        (b"GIF89a", "no JPEG start"),
+        (b"\xff\xd8\x00\x00", "no marker"),
+        (b"\xff\xd8\xff\xdb\x00\x10ab", "cut short"),
+    ],
+)
+def test_a_broken_jpeg_is_refused(data, error):
+    with pytest.raises(ValueError, match=error):
+        photo_upload._jpeg_without_location(data)
+
+
+def test_a_fill_byte_is_dropped_and_a_standalone_marker_kept():
+    sent = jpeg()
+    # a fill byte, then TEM, a marker with no length
+    kept = photo_upload._jpeg_without_location(sent[:2] + b"\xff\xff\x01" + sent[2:])
+
+    assert kept.startswith(b"\xff\xd8\xff\x01\xff")
+
+
+def test_a_scan_runs_past_stuffed_bytes_and_restart_markers():
+    scan = b"\xff\xda\x00\x04ab" + b"\x12\xff\x00\x34\xff\xd0\x56"
+    data = b"\xff\xd8" + scan + b"\xff\xd9"
+
+    assert photo_upload._jpeg_without_location(data) == data
+
+
+def test_one_file_or_none_comes_back_as_a_list():
+    field = MultipleFileField(required=False)
+    file = SimpleUploadedFile("a.jpg", b"x")
+
+    assert (field.clean(file), field.clean(None)) == ([file], [])

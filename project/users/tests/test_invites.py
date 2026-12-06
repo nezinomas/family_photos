@@ -186,3 +186,11 @@ def test_invites_queries_do_not_grow_with_invites(staff_client):
         return len(queries)
 
     assert count(2) == count(4)
+
+
+def test_an_invite_without_a_name_is_refused(staff_client):
+    response = staff_client.post(reverse("users:invites"), {"name": ""})
+
+    assert response.status_code == 200
+    assert "name" in response.context["form"].errors
+    assert not Invite.objects.exists()

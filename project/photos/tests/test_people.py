@@ -3,11 +3,14 @@ from datetime import datetime, timezone
 
 import pytest
 from django.db import connection
+from django.db.models import QuerySet
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from ...users.models import User
 from ...users.tests.factories import UserFactory
-from ..models import Person, Tag
+from ..models import Person, Revision, Tag
+from ..services.person_merge import PersonMerge
 from .factories import PersonFactory, PhotoFactory, TagFactory
 
 pytestmark = pytest.mark.django_db
@@ -266,3 +269,62 @@ def test_a_member_linked_to_one_person_cannot_claim_another(member_client, membe
     member.refresh_from_db()
     assert response.status_code == 403
     assert member.person == ona
+
+
+def test_undo_on_a_person_one_is_not_changes_nothing(member_client, member):
+    ona, jonas = PersonFactory(name="Ona"), PersonFactory(name="Jonas")
+    TagFactory(photo=PhotoFactory(number=1), person=ona)
+    TagFactory(photo=PhotoFactory(number=2), person=jonas)
+    member.person = jonas
+    member.save()
+
+    response = member_client.post(person_url(ona, "_me"), {"undo": "1"})
+
+    member.refresh_from_db()
+    assert response.url == person_url(ona)
+    assert member.person == jonas
+
+
+def test_claiming_ones_own_person_again_changes_nothing(member_client, member):
+    ona = PersonFactory(name="Ona")
+    TagFactory(photo=PhotoFactory(number=1), person=ona)
+    member.person = ona
+    member.save()
+
+    response = member_client.post(person_url(ona, "_me"))
+
+    member.refresh_from_db()
+    assert response.url == person_url(ona)
+    assert member.person == ona
+
+
+def test_a_person_claimed_by_another_a_moment_ago_answers_403(
+    member_client, member, monkeypatch
+):
+    ona = PersonFactory(name="Ona")
+    TagFactory(photo=PhotoFactory(number=1), person=ona)
+    UserFactory(username="kita", person=ona)
+    # the other member's claim lands after the check, before the save
+    exists = QuerySet.exists
+    monkeypatch.setattr(
+        QuerySet, "exists", lambda qs: False if qs.model is User else exists(qs)
+    )
+
+    response = member_client.post(person_url(ona, "_me"))
+
+    member.refresh_from_db()
+    assert response.status_code == 403
+    assert member.person is None
+
+
+def test_a_revision_naming_the_merged_person_only_in_its_text_keeps_its_tags():
+    kept, other = PersonFactory(name="Ona"), PersonFactory(name="Jonas")
+    revision = Revision.objects.create(
+        photo=PhotoFactory(number=1),
+        snapshot={"description": "Jonas", "tags": [["Petras", ""]]},
+    )
+
+    PersonMerge.run(kept, other, UserFactory(username="kita"))
+
+    revision.refresh_from_db()
+    assert revision.snapshot["tags"] == [["Petras", ""]]

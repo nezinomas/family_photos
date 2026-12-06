@@ -213,3 +213,10 @@ def test_members_offers_a_login_link_only_for_members(staff_client, member):
 
     assert reverse("users:member_login_link", args=[member.pk]) in page
     assert reverse("users:member_login_link", args=[admin.pk]) not in page
+
+
+def test_an_unknown_login_links_page_says_it_expired(client):
+    response = client.get(reverse("users:login_link", args=["nope"]))
+
+    assert response.status_code == 410
+    assert "users/login_link_expired.html" in [t.name for t in response.templates]

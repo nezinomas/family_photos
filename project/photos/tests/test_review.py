@@ -267,3 +267,22 @@ def test_review_queries_do_not_grow_with_batches(staff_client):
         return len(queries)
 
     assert count(2) == count(4)
+
+
+def test_a_review_post_without_an_archive_shows_the_form_again(staff_client):
+    response = staff_client.post(reverse("photos:review"), {})
+
+    assert response.status_code == 200
+    assert "archive" in response.context["form"].errors
+
+
+def test_a_zip_upload_names_each_bad_row(staff_client, tmp_path):
+    folder = archive.build(
+        tmp_path / "a", [archive.row(1), archive.row(5, status="lost")]
+    )
+
+    response = staff_client.post(
+        reverse("photos:review"), {"archive": zipped(folder)}, follow=True
+    )
+
+    assert "0005: nežinoma būsena lost" in response.content.decode()

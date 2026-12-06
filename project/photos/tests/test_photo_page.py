@@ -502,3 +502,13 @@ def test_photo_page_queries_do_not_grow_with_tags_comments_collections(
         return len(queries)
 
     assert count(2) == count(4)
+
+
+def test_an_empty_comment_is_refused_on_the_photo_page(member_client):
+    PhotoFactory(number=12)
+
+    response = member_client.post(reverse("photos:comment", args=[12]), {"text": ""})
+
+    assert response.status_code == 400
+    assert "photos/photo.html" in [t.name for t in response.templates]
+    assert not Comment.objects.exists()
