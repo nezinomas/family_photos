@@ -54,9 +54,6 @@ from .services.revisions import RevisionRecord, RevisionRestore
 from .services.tag_removal import TagRemoval
 from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE, SIDE_PATTERN
 
-# the full-size sides are only linked to download; the copies show in the page
-ORIGINALS = ("front", "back")
-
 
 class Gallery(GenericView):
     """One page of tiles, or with ?iki=N the pages loaded so far; an htmx request
@@ -133,7 +130,7 @@ class Upload(GenericView):
     def _uploaded(self) -> list[Photo]:
         """The photos ?ikelta= names that this member may see, to describe next."""
         given = self.request.GET.get(UPLOADED, "").split(",")
-        given = given[: settings.UPLOAD_MAX_FILES]
+        given = given[: UploadForm.limits()["max_files"]]
         # plain ASCII digits, no longer than a photo number: "²" or a run of
         # thousands of digits would not convert or not fit the column
         numbers = [int(n) for n in given if n.isascii() and n.isdigit() and len(n) <= 6]
@@ -322,7 +319,7 @@ class PhotoMergeView(StaffOnlyMixin, GenericModelView):
             response.status_code = 400
             return response
         kept = form.cleaned_data["kept"]
-        if not PhotoMerge.run(kept, self.object, request.user):
+        if not PhotoMerge.run(kept, self.object, request.user, timezone.now()):
             messages.error(request, _("One of the two photos is hidden."))
             return redirect("photos:photo_merge", number=number)
         return redirect("photos:photo", number=kept.number)
@@ -440,7 +437,8 @@ class Media(GenericView):
             )
         response["Cache-Control"] = f"private, max-age={settings.MEDIA_MAX_AGE}"
         file = PurePosixPath(path)
-        if file.stem in ORIGINALS:
+        # the full-size sides are only linked to download; the copies show in the page
+        if file.stem in Photo.SIDES:
             response["Content-Disposition"] = content_disposition_header(
                 as_attachment=True, filename=f"{file.parts[1]}-{file.name}"
             )
@@ -496,7 +494,7 @@ class BatchPublish(StaffOnlyMixin, GenericModelView):
     lookup_field = "number"
 
     def post(self, request, number):
-        BatchPublication.run(self.get_object())
+        BatchPublication.run(self.get_object(), timezone.now())
         return redirect("photos:batch", number=number)
 
 
@@ -506,5 +504,5 @@ class PhotoToggle(StaffOnlyMixin, GenericModelView):
 
     def post(self, request, number):
         item = self.get_object()
-        PhotoVisibility.run(item)
+        PhotoVisibility.run(item, timezone.now())
         return redirect("photos:batch", number=item.batch.number)

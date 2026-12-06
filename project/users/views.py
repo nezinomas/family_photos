@@ -33,7 +33,6 @@ from .services.model_services import InviteModelService, MemberModelService
 # set by a login link: for a short while the member may set a password without the
 # old one, so a browser left logged in does not keep that power for months
 SETS_PASSWORD = "sets_password"
-SETS_PASSWORD_SECONDS = 30 * 60
 
 
 class StaffOnlyMixin(UserPassesTestMixin):
@@ -78,7 +77,7 @@ class PasswordSet(auth_views.PasswordChangeView):
 
     def get_form_class(self):
         since = self.request.session.get(SETS_PASSWORD, 0)
-        fresh = time.time() - since < SETS_PASSWORD_SECONDS
+        fresh = time.time() - since < settings.SET_PASSWORD_SECONDS
         if fresh or not self.request.user.has_usable_password():
             return SetPasswordForm
         return super().get_form_class()
@@ -130,7 +129,7 @@ class LoginLinkUse(GenericView):
 
     def get(self, request, token):
         try:
-            member = LoginLinkCheck.run(token)
+            member = LoginLinkCheck.run(token, timezone.now())
         except LinkExpiredError:
             return self._expired()
 
@@ -138,7 +137,7 @@ class LoginLinkUse(GenericView):
 
     def post(self, request, token):
         try:
-            member = LoginLinkSpend.run(token)
+            member = LoginLinkSpend.run(token, timezone.now())
         except LinkExpiredError:
             return self._expired()
 
@@ -199,8 +198,9 @@ class InviteSignup(GenericModelView):
         return self.render_to_response(self.get_context_data(form=self.get_form()))
 
     def post(self, request, token):
+        now = timezone.now()
         invite = self.object = self.get_object()
-        if not invite.is_open(timezone.now()):
+        if not invite.is_open(now):
             return self._closed()
 
         form = self.get_form(data=request.POST)
@@ -208,7 +208,7 @@ class InviteSignup(GenericModelView):
             return self.render_to_response(self.get_context_data(form=form))
 
         try:
-            user = InviteAcceptance.run(invite, form)
+            user = InviteAcceptance.run(invite, form, now)
         except InviteClosedError as e:
             self.object = e.invite
             return self._closed()
@@ -230,7 +230,7 @@ class InviteRevoke(StaffOnlyMixin, GenericModelView):
     queryset = Invite.objects.all()
 
     def post(self, request, pk):
-        InviteRevocation.run(self.get_object())
+        InviteRevocation.run(self.get_object(), timezone.now())
         return redirect("users:invites")
 
 

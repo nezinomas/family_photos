@@ -39,6 +39,7 @@ from = "Family photos <photos@example.com>"
 # duplicate_threshold = 8
 # invite_valid_days = 7
 # login_link_valid_days = 7
+# set_password_minutes = 30
 # session_days = 90
 # digest_settle_minutes = 5
 # gallery_page_size = 60

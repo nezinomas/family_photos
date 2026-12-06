@@ -1,7 +1,7 @@
 import pytest
 from django.core.exceptions import ImproperlyConfigured
 
-from ..options import OPTIONS, read_options
+from ..options import OPTIONS, as_settings, read_options
 
 
 def test_a_key_left_out_takes_its_default():
@@ -27,6 +27,14 @@ def test_a_value_out_of_its_range_or_not_a_whole_number_stops_the_site(value):
         read_options({"photo_max_mb": value})
 
 
-def test_each_default_is_inside_its_range():
-    for option in OPTIONS.values():
-        assert option.low <= option.default <= option.high
+@pytest.mark.parametrize("key", list(OPTIONS))
+def test_each_default_is_inside_its_range(key):
+    option = OPTIONS[key]
+
+    assert option.low <= option.default <= option.high
+
+
+def test_the_settings_carry_bytes_for_checks_and_mb_for_messages():
+    values = as_settings(read_options({"photo_max_mb": 3}))
+
+    assert (values["PHOTO_MAX_MB"], values["PHOTO_MAX_BYTES"]) == (3, 3 * 1024 * 1024)

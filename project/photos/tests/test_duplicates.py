@@ -5,6 +5,7 @@ from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 
 from ..models import Comment, Photo, Revision
@@ -295,7 +296,7 @@ def test_a_merge_costs_the_same_for_2_shared_people_as_for_6(staff):
             TagFactory(photo=kept, person=person)
             TagFactory(photo=other, person=person, position_note="kairėje")
         with CaptureQueriesContext(connection) as queries:
-            PhotoMerge.run(kept, other, staff)
+            PhotoMerge.run(kept, other, staff, timezone.now())
         return len(queries)
 
     assert count(2) == count(6)

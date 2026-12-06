@@ -1,7 +1,7 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 from django.db import transaction
-from django.utils import timezone
 
 from ...users.models import User
 from ..models import Comment, Photo, Revision, Tag
@@ -19,7 +19,7 @@ class PhotoMerge:
     other: Photo
 
     @classmethod
-    def run(cls, kept: Photo, other: Photo, author: User) -> bool:
+    def run(cls, kept: Photo, other: Photo, author: User, now: datetime) -> bool:
         """Merge; False when either photo was hidden meanwhile."""
         with transaction.atomic():
             # both locked and read again: two merges at once must not hide both
@@ -41,7 +41,7 @@ class PhotoMerge:
                 kept.collections.add(*other.collections.all())
                 Comment.objects.filter(photo=other).update(photo=kept)
                 Revision.objects.filter(photo=other).update(photo=kept)
-                Photo.objects.filter(pk=other.pk).update(hidden_at=timezone.now())
+                Photo.objects.filter(pk=other.pk).update(hidden_at=now)
         return True
 
     def _fill_details(self):

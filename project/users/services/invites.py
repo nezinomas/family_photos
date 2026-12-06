@@ -1,7 +1,7 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 from django.db import transaction
-from django.utils import timezone
 
 from ..forms import SignupForm
 from ..models import Invite, User
@@ -21,11 +21,11 @@ class InviteAcceptance:
     used by them."""
 
     @classmethod
-    def run(cls, invite: Invite, form: SignupForm) -> User:
+    def run(cls, invite: Invite, form: SignupForm, now: datetime) -> User:
         with transaction.atomic():
             # a revoke or a second signup on the same token may have landed meanwhile
             invite = Invite.objects.select_for_update().get(pk=invite.pk)
-            if not invite.is_open(timezone.now()):
+            if not invite.is_open(now):
                 raise InviteClosedError(invite)
             user = form.save()
             invite.accepted_by = user
@@ -38,9 +38,9 @@ class InviteRevocation:
     """An open invite closed by an administrator; a used one stays as it is."""
 
     @classmethod
-    def run(cls, invite: Invite) -> None:
+    def run(cls, invite: Invite, now: datetime) -> None:
         with transaction.atomic():
             invite = Invite.objects.select_for_update().get(pk=invite.pk)
-            if invite.is_open(timezone.now()):
-                invite.revoked_at = timezone.now()
+            if invite.is_open(now):
+                invite.revoked_at = now
                 invite.save(update_fields=["revoked_at"])

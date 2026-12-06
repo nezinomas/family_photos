@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from django.db import transaction
 
@@ -26,7 +26,6 @@ class PhotoDetails:
             description=snapshot["description"],
             place=snapshot["place"],
             tags=[(name, note) for name, note in snapshot["tags"]],
-            # a revision from before collections says nothing about them
             collections=snapshot.get("collections", []),
         )
 
@@ -36,17 +35,15 @@ class Seen:
     """The people and collections the writer saw on the photo: only these can be
     taken off, so one another member added meanwhile stays."""
 
-    tags: list[str] = field(default_factory=list)
-    collections: list[str] = field(default_factory=list)
+    tags: list[str]
+    collections: list[str]
 
     @classmethod
-    def all_on(cls, photo: Photo, collections: bool = True) -> "Seen":
-        """All a photo's people, and its collections unless left out, for a
-        writer who replaces them."""
-        names = photo.collections.values_list("name", flat=True)
+    def all_on(cls, photo: Photo) -> "Seen":
+        """All a photo's people and collections, for a writer who replaces them."""
         return cls(
             tags=list(photo.tags.values_list("person__name", flat=True)),
-            collections=list(names) if collections else [],
+            collections=list(photo.collections.values_list("name", flat=True)),
         )
 
 

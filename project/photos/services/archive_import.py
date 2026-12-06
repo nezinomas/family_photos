@@ -221,7 +221,7 @@ class ArchiveImport:
         manifest reaches outside enhanced/."""
         named = {
             side: PurePosixPath(row[side].strip().replace("\\", "/")).name
-            for side in ("front", "back")
+            for side in Photo.SIDES
             if row[side].strip()
         }
         paths = {
@@ -393,7 +393,7 @@ class ArchiveImport:
 
     def _attach_previews(self, batch: Batch) -> None:
         folder = self.root / "raw" / f"batch_{batch.number:04d}"
-        for side in ("front", "back"):
+        for side in Photo.SIDES:
             preview = folder / f"{side}_preview.jpg"
             if not preview.is_file():
                 continue

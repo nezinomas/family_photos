@@ -1,6 +1,7 @@
 """Several files dropped on the upload page at once, paired by their names."""
 
 import html
+import re
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -116,22 +117,15 @@ def test_a_bad_file_is_named_and_nothing_is_saved(member_client, media_root):
     assert "laiskas.pdf" in text and "Tai ne nuotraukos failas." in text
 
 
-def test_a_big_file_is_named(member_client, settings):
-    settings.PHOTO_MAX_MB = 0
-    response = drop(member_client, ("didele.jpg", jpeg()))
-
-    assert "didele.jpg" in response.content.decode()
-    assert not Photo.objects.exists()
-
-
 def test_too_many_files_at_once_are_refused(member_client, settings):
-    files = [(f"{n}.jpg", b"x") for n in range(settings.UPLOAD_MAX_FILES + 1)]
+    settings.UPLOAD_MAX_FILES = 3
+    files = [(f"{n}.jpg", b"x") for n in range(4)]
 
     response = drop(member_client, *files)
 
     assert response.status_code == 200
     assert not Photo.objects.exists()
-    assert f"daugiausia {settings.UPLOAD_MAX_FILES}" in response.content.decode()
+    assert "Vienu kartu daugiausia 3 failų" in response.content.decode()
 
 
 def test_nothing_chosen_asks_for_a_photo(member_client):
@@ -242,7 +236,7 @@ def test_a_lookalike_in_a_drop_names_both_photos(member_client):
 
 
 def test_files_too_large_together_are_refused(member_client, settings):
-    settings.UPLOAD_MAX_TOTAL_MB = 0
+    settings.UPLOAD_MAX_TOTAL_MB = settings.UPLOAD_MAX_TOTAL_BYTES = 0
 
     response = drop(member_client, ("a.jpg", jpeg()))
 
@@ -251,23 +245,28 @@ def test_files_too_large_together_are_refused(member_client, settings):
 
 
 def test_the_upload_page_names_the_limits_the_settings_give(member_client, settings):
-    settings.PHOTO_MAX_MB = 12
+    settings.PHOTO_MAX_MB, settings.PHOTO_MAX_BYTES = 12, 12_000_000
+    settings.UPLOAD_MAX_TOTAL_MB, settings.UPLOAD_MAX_TOTAL_BYTES = 30, 30_000_000
     settings.UPLOAD_MAX_FILES = 5
 
     text = member_client.get(reverse("photos:upload")).content.decode()
 
-    assert "iki 12 MB" in text
-    assert "Failas didesnis nei 12 MB." in text
-    assert f'data-max-bytes="{12 * 1024 * 1024}"' in text
+    assert re.search(
+        r'class="panel__lead">JPEG arba telefono HEIC nuotrauka, iki 12 MB', text
+    )
+    assert 'data-text-too-big="Failas didesnis nei 12 MB."' in text
+    assert 'data-max-bytes="12000000"' in text
+    assert 'data-max-total="30000000"' in text
     assert 'data-max-files="5"' in text
 
 
 def test_a_big_file_is_refused_with_the_size_the_settings_give(member_client, settings):
-    settings.PHOTO_MAX_MB = 0
+    settings.PHOTO_MAX_MB = settings.PHOTO_MAX_BYTES = 0
 
     response = drop(member_client, ("didele.jpg", jpeg()))
 
     assert "didele.jpg: Failas didesnis nei 0 MB." in response.content.decode()
+    assert not Photo.objects.exists()
 
 
 def test_the_drop_zone_pairs_by_the_pattern_the_server_pairs_by(member_client):

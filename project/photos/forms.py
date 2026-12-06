@@ -13,7 +13,6 @@ from .services.upload_pairing import FilePairing
 
 UNDATED = "be-datos"
 NEWEST = "naujausios"
-MB = 1024 * 1024
 SEARCH_LENGTH = Place._meta.get_field("name").max_length
 
 
@@ -278,7 +277,6 @@ class MultipleFileField(forms.FileField):
         return [data] if data else []
 
 
-SIDES = ("front", "back")
 PHOTO_FILES = "image/jpeg,.jpg,.jpeg,.heic,.heif"
 
 
@@ -313,9 +311,9 @@ class UploadForm(forms.Form):
         return {
             "max_files": settings.UPLOAD_MAX_FILES,
             "max_mb": settings.PHOTO_MAX_MB,
-            "max_bytes": settings.PHOTO_MAX_MB * MB,
+            "max_bytes": settings.PHOTO_MAX_BYTES,
             "max_total_mb": settings.UPLOAD_MAX_TOTAL_MB,
-            "max_total": settings.UPLOAD_MAX_TOTAL_MB * MB,
+            "max_total": settings.UPLOAD_MAX_TOTAL_BYTES,
         }
 
     def clean_files(self):
@@ -370,7 +368,7 @@ class UploadForm(forms.Form):
             return data
         photos = list(data["files"])
         if data["front"]:
-            photos.append({side: data[side] for side in SIDES if data[side]})
+            photos.append({side: data[side] for side in Photo.SIDES if data[side]})
         elif data["back"]:
             self.add_error("front", _("Choose the front too."))
         elif not photos:

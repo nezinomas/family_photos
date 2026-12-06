@@ -219,6 +219,8 @@ class Photo(models.Model):
     # NULL is a photo members have never seen
     shown_at = models.DateTimeField(null=True, blank=True)
 
+    # a print's two sides, front first; each has its original, web copy and thumb
+    SIDES = ("front", "back")
     # what a member edits on the photo page, a revision keeps and a merge fills
     DETAIL_FIELDS = ("year", "year_precision", "description", "place")
 

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 from django.db import transaction
-from django.utils import timezone
 
 from ..models import LoginLink, User, new_token, token_hash
 
@@ -33,8 +33,8 @@ class LoginLinkCheck:
     """The member a login link logs in, while it still works."""
 
     @classmethod
-    def run(cls, token: str) -> User:
-        return _working(token).user
+    def run(cls, token: str, now: datetime) -> User:
+        return _working(token, now).user
 
 
 @dataclass
@@ -43,19 +43,19 @@ class LoginLinkSpend:
     spent."""
 
     @classmethod
-    def run(cls, token: str) -> User:
+    def run(cls, token: str, now: datetime) -> User:
         with transaction.atomic():
-            link = _working(token, lock=True)
-            link.used_at = timezone.now()
+            link = _working(token, now, lock=True)
+            link.used_at = now
             link.save(update_fields=["used_at"])
         return link.user
 
 
-def _working(token: str, lock: bool = False) -> LoginLink:
+def _working(token: str, now: datetime, lock: bool = False) -> LoginLink:
     links = LoginLink.objects.select_related("user")
     if lock:
         links = links.select_for_update()
     link = links.filter(token_hash=token_hash(token)).first()
-    if link is None or not link.works(timezone.now()):
+    if link is None or not link.works(now):
         raise LinkExpiredError
     return link

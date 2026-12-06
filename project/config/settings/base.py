@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.utils.translation import gettext_lazy as _
 
-from ..options import read_options
+from ..options import as_settings, read_options
 
 PROJECT_APPS = [
     "users",
@@ -118,7 +118,8 @@ MIDDLEWARE = [
 
 
 SESSION_SERIALIZER = "django.contrib.sessions.serializers.JSONSerializer"
-SESSION_COOKIE_AGE = OPTIONS["session_days"] * 24 * 60 * 60
+# SESSION_COOKIE_AGE and what an administrator may change: config/options.py
+globals().update(as_settings(OPTIONS))
 
 
 INSTALLED_APPS = [
@@ -151,42 +152,3 @@ AUTH_PASSWORD_VALIDATORS = [
         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
-
-
-MB = 1024 * 1024
-
-# An invite link works this many days after it is made.
-INVITE_VALID_DAYS = OPTIONS["invite_valid_days"]
-
-# A login link made on the Members page works once, this many days after it is made.
-LOGIN_LINK_VALID_DAYS = OPTIONS["login_link_valid_days"]
-
-# The largest archive zip the review page takes (bigger ones: import_archive).
-ARCHIVE_UPLOAD_MAX_BYTES = OPTIONS["archive_max_mb"] * MB
-
-# What a member's upload may be: one photo, how many at once, all of them together.
-PHOTO_MAX_MB = OPTIONS["photo_max_mb"]
-PHOTO_MAX_PIXELS = OPTIONS["photo_max_megapixels"] * 1_000_000
-UPLOAD_MAX_FILES = OPTIONS["upload_max_files"]
-UPLOAD_MAX_TOTAL_MB = OPTIONS["upload_max_total_mb"]
-
-# The copies made of each side: the longer edge in pixels, and their JPEG quality.
-WEB_SIZE = OPTIONS["web_size_px"]
-THUMB_SIZE = OPTIONS["thumb_size_px"]
-WEB_QUALITY = OPTIONS["web_quality"]
-THUMB_QUALITY = OPTIONS["thumb_quality"]
-HEIC_QUALITY = OPTIONS["heic_quality"]
-
-# Fronts whose hashes differ in at most this many bits are flagged as lookalikes.
-DUPLICATE_THRESHOLD = OPTIONS["duplicate_threshold"]
-
-# A digest run leaves what was shown or said this close to its start for the next.
-DIGEST_SETTLE_MINUTES = OPTIONS["digest_settle_minutes"]
-
-GALLERY_PAGE_SIZE = OPTIONS["gallery_page_size"]
-GALLERY_EAGER_TILES = OPTIONS["gallery_eager_tiles"]
-GALLERY_TOP_PEOPLE = OPTIONS["gallery_top_people"]
-GALLERY_MAX_PAGES = OPTIONS["gallery_max_pages"]
-
-# How long a browser keeps a photo's file before asking again.
-MEDIA_MAX_AGE = OPTIONS["media_cache_hours"] * 60 * 60

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 from django.db import transaction
-from django.utils import timezone
 
 from ..models import Batch, Photo
 
@@ -12,13 +12,11 @@ class BatchPublication:
     first shown."""
 
     @classmethod
-    def run(cls, batch: Batch) -> None:
+    def run(cls, batch: Batch, now: datetime) -> None:
         photos = batch.photos
         with transaction.atomic():
             photos.update(published=True)
-            photos.not_hidden().filter(shown_at__isnull=True).update(
-                shown_at=timezone.now()
-            )
+            photos.not_hidden().filter(shown_at__isnull=True).update(shown_at=now)
 
 
 @dataclass
@@ -27,14 +25,12 @@ class PhotoVisibility:
     time, it records when."""
 
     @classmethod
-    def run(cls, photo: Photo) -> None:
+    def run(cls, photo: Photo, now: datetime) -> None:
         row = Photo.objects.filter(pk=photo.pk)
         # conditional updates, so a batch published meanwhile keeps its shown_at
         with transaction.atomic():
             if photo.hidden_at:
                 row.update(hidden_at=None)
-                row.shown().filter(shown_at__isnull=True).update(
-                    shown_at=timezone.now()
-                )
+                row.shown().filter(shown_at__isnull=True).update(shown_at=now)
             else:
-                row.update(hidden_at=timezone.now())
+                row.update(hidden_at=now)

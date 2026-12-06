@@ -1,6 +1,6 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.db import transaction
 from django.db.models import Prefetch, QuerySet
@@ -114,7 +114,9 @@ class RevisionRestore:
 
     def _apply(self, photo: Photo):
         snapshot = self.revision.snapshot
-        # every tag and collection goes back as kept; a revision from before
-        # collections leaves them as they are
-        seen = Seen.all_on(photo, collections="collections" in snapshot)
+        # every tag and collection goes back as kept
+        seen = Seen.all_on(photo)
+        if "collections" not in snapshot:
+            # a revision from before collections says nothing about them
+            seen = replace(seen, collections=[])
         PhotoDetailsSave.run(photo, PhotoDetails.from_snapshot(snapshot), seen)
