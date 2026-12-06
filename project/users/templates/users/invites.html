@@ -22,19 +22,19 @@
     <tr><th>{% translate "For" %}</th><th>{% translate "Link" %}</th><th>{% translate "State" %}</th><th></th></tr>
   </thead>
   <tbody>
-    {% for invite, link, is_open in links %}
+    {% for row in rows %}{% with invite=row.invite %}
     <tr>
       <td>{{ invite.name }}</td>
-      <td>{% if is_open %}{% blocktranslate with name=invite.name asvar label %}Link: {{ name }}{% endblocktranslate %}{% include "includes/copy_link.html" with link=link label=label %}{% else %}—{% endif %}</td>
+      <td>{% if row.link %}{% blocktranslate with name=invite.name asvar label %}Link: {{ name }}{% endblocktranslate %}{% include "includes/copy_link.html" with link=row.link label=label %}{% else %}—{% endif %}</td>
       <td>
-        {% if invite.accepted_by_id %}{% blocktranslate with name=invite.accepted_by.display_name %}Joined as {{ name }}{% endblocktranslate %}
-        {% elif invite.revoked_at %}{% translate "Revoked" %}
-        {% elif not is_open %}{% translate "Expired" %}
+        {% if row.state == "joined" %}{% blocktranslate with name=invite.accepted_by.display_name %}Joined as {{ name }}{% endblocktranslate %}
+        {% elif row.state == "revoked" %}{% translate "Revoked" %}
+        {% elif row.state == "expired" %}{% translate "Expired" %}
         {% else %}{% blocktranslate with date=invite.expires_at|date:"Y-m-d" %}Valid until {{ date }}{% endblocktranslate %}{% endif %}
       </td>
-      <td>{% if is_open %}<form method="post" action="{% url 'users:invite_revoke' invite.pk %}">{% csrf_token %}<button class="button button--quiet button--small button--danger" type="submit">{% translate "Revoke" %}</button></form>{% endif %}</td>
+      <td>{% if row.state == "open" %}<form method="post" action="{% url 'users:invite_revoke' invite.pk %}">{% csrf_token %}<button class="button button--quiet button--small button--danger" type="submit">{% translate "Revoke" %}</button></form>{% endif %}</td>
     </tr>
-    {% empty %}
+    {% endwith %}{% empty %}
     <tr><td colspan="4">{% translate "No invites yet." %}</td></tr>
     {% endfor %}
   </tbody>

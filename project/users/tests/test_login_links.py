@@ -35,6 +35,14 @@ def test_staff_makes_a_login_link_on_members(staff_client, member):
     assert LoginLink.objects.get().user == member
 
 
+def test_a_login_link_starts_with_the_sites_own_address(staff_client, member, settings):
+    settings.SITE_URL = "https://albumas.example/"
+
+    response = staff_client.post(reverse("users:member_login_link", args=[member.pk]))
+
+    assert "https://albumas.example/prisijungimas/" in response.content.decode()
+
+
 def test_a_member_cannot_make_a_login_link(member_client, member):
     response = member_client.post(reverse("users:member_login_link", args=[member.pk]))
 

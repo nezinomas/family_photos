@@ -66,10 +66,14 @@ class Invite(models.Model):
     def expires_at(self) -> datetime:
         return self.created_at + timedelta(days=settings.INVITE_VALID_DAYS)
 
+    @property
+    def is_revoked(self) -> bool:
+        return self.revoked_at is not None
+
     def is_open(self, now: datetime) -> bool:
         return (
             self.accepted_by_id is None
-            and self.revoked_at is None
+            and not self.is_revoked
             and now < self.expires_at()
         )
 

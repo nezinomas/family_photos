@@ -14,7 +14,7 @@ from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from vanilla import DeleteView, GenericModelView, GenericView, UpdateView
 
-from ..users.views import StaffOnlyMixin
+from ..users.mixins import StaffOnlyMixin
 from .forms import (
     ArchiveUploadForm,
     CommentForm,

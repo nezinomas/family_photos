@@ -1,7 +1,7 @@
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.urls import reverse
 
+from ....config.site import site_url
 from ...services.first_administrator import (
     AdministratorRefusedError,
     FirstAdministrator,
@@ -25,4 +25,4 @@ class Command(BaseCommand):
             raise CommandError(str(e)) from e
         path = reverse("users:login_link", args=[LoginLinkIssue.run(user)])
         self.stdout.write(f"Administrator {user.username}: log in once with")
-        self.stdout.write(settings.SITE_URL.rstrip("/") + path)
+        self.stdout.write(site_url(path))

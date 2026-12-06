@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from uuid import uuid4
 
@@ -29,6 +30,15 @@ def test_staff_makes_an_invite_and_sees_its_link(staff_client, staff):
     page = staff_client.get(response.url).content.decode()
     assert (invite.name, invite.created_by) == ("Dėdė Petras", staff)
     assert f"http://testserver/pakvietimas/{invite.token}/" in page
+
+
+def test_an_invite_link_starts_with_the_sites_own_address(staff_client, settings):
+    settings.SITE_URL = "https://albumas.example/"
+    invite = InviteFactory()
+
+    page = staff_client.get(reverse("users:invites")).content.decode()
+
+    assert f"https://albumas.example/pakvietimas/{invite.token}/" in page
 
 
 @pytest.mark.parametrize(
@@ -194,3 +204,36 @@ def test_an_invite_without_a_name_is_refused(staff_client):
     assert response.status_code == 200
     assert response.context["form"].errors["name"] == ["Šis laukas yra privalomas."]
     assert not Invite.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("make", "state", "linked"),
+    [
+        (lambda: InviteFactory(), "Galioja iki", True),
+        (lambda: InviteFactory(revoked_at=timezone.now()), "Atšauktas", False),
+        (
+            lambda: InviteFactory(created_at=timezone.now() - timedelta(days=8)),
+            "Pasibaigė",
+            False,
+        ),
+        (
+            lambda: InviteFactory(accepted_by=UserFactory(username="jonas")),
+            "Prisijungė kaip jonas",
+            False,
+        ),
+    ],
+)
+def test_each_invite_shows_its_state_and_a_link_only_while_open(
+    staff_client, make, state, linked
+):
+    invite = make()
+
+    page = staff_client.get(reverse("users:invites")).content.decode()
+
+    cells = re.search(
+        rf"<tr>\s*<td>{invite.name}</td>\s*<td>(.*?)</td>\s*<td>\s*(.*?)\s*</td>",
+        page,
+        re.S,
+    )
+    link, words = cells.groups()
+    assert (invite.token in link, words[: len(state)]) == (linked, state)
