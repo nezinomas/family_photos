@@ -15,8 +15,8 @@ from django.utils.translation import gettext_lazy as _
 from vanilla import GenericModelView, GenericView
 
 from .forms import DigestForm, InviteForm, ProfileForm, SignupForm
-from .members import MemberChange, MemberChangeRefusedError
 from .models import Invite, LoginLink, User, token_hash
+from .services.members import MemberChange, MemberChangeRefusedError
 
 # set by a login link: for a short while the member may set a password without the
 # old one, so a browser left logged in does not keep that power for months

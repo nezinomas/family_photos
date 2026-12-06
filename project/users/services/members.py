@@ -4,7 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import Invite, User, drop_login_links
+from ..models import Invite, User, drop_login_links
 
 
 class MemberChangeRefusedError(Exception):
