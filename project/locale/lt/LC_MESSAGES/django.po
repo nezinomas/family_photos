@@ -518,10 +518,10 @@ msgid "New invite"
 msgstr "Naujas pakvietimas"
 
 #: .\users\templates\users\invites.html:11
-msgid "Send the link to a relative. It works once, within 30 days."
+msgid "Send the link to a relative. It works once, within 7 days."
 msgstr ""
-"Nuorodą nusiųskite giminaičiui. Ja galima pasinaudoti vieną kartą per 30 "
-"dienų."
+"Nuorodą nusiųskite giminaičiui. Ja galima pasinaudoti vieną kartą per 7 "
+"dienas."
 
 #: .\users\templates\users\invites.html:15
 msgid "Make a link"
@@ -564,3 +564,51 @@ msgid ""
 " invite."
 msgstr ""
 "Archyvas skirtas tik šeimai. Prisijunkite su pakvietime sukurtu vardu."
+
+#: .\templates\base.html:22 .\users\templates\users\members.html:4
+msgid "Members"
+msgstr "Nariai"
+
+#: .\users\templates\users\members.html:15
+msgid "Deactivated"
+msgstr "Išjungta"
+
+#: .\users\templates\users\members.html:15
+msgid "Administrator"
+msgstr "Administratorius"
+
+#: .\users\templates\users\members.html:15
+msgid "Member"
+msgstr "Narys"
+
+#: .\users\templates\users\members.html:22
+msgid "Remove administrator rights"
+msgstr "Atimti administratoriaus teises"
+
+#: .\users\templates\users\members.html:27
+msgid "Make administrator"
+msgstr "Padaryti administratoriumi"
+
+#: .\users\templates\users\members.html:32
+msgid "Deactivate account"
+msgstr "Išjungti paskyrą"
+
+#: .\users\members.py:47
+msgid "The last administrator cannot be removed."
+msgstr "Paskutinio administratoriaus pašalinti negalima."
+
+#: .\users\members.py:49
+msgid "You cannot change your own account."
+msgstr "Savo paskyros keisti negalima."
+
+#: .\users\templates\users\invites.html:32
+msgid "Revoked"
+msgstr "Atšauktas"
+
+#: .\users\templates\users\invites.html:36
+msgid "Revoke"
+msgstr "Atšaukti"
+
+#: .\users\templates\users\invite_closed.html:8
+msgid "This invite was revoked."
+msgstr "Šis pakvietimas atšauktas."

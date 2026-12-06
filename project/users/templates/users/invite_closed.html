@@ -5,6 +5,6 @@
 
 {% block auth %}
 <h1 class="auth__title">{% translate "The invite is no longer valid" %}</h1>
-<p class="auth__lead">{% translate "This link has been used already or has expired. Ask for a new invite." %}</p>
+<p class="auth__lead">{% if revoked %}{% translate "This invite was revoked." %}{% else %}{% translate "This link has been used already or has expired. Ask for a new invite." %}{% endif %}</p>
 <a class="button button--wide" href="{% url 'users:login' %}">{% translate "Log in" %}</a>
 {% endblock auth %}

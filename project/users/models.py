@@ -33,6 +33,9 @@ class Invite(models.Model):
         related_name="invite",
     )
 
+    # NULL while not revoked: most invites never are
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
     class Meta:
         ordering = ["-created_at"]
 
@@ -43,4 +46,8 @@ class Invite(models.Model):
         return self.created_at + timedelta(days=settings.INVITE_VALID_DAYS)
 
     def is_open(self, now: datetime) -> bool:
-        return self.accepted_by_id is None and now < self.expires_at()
+        return (
+            self.accepted_by_id is None
+            and self.revoked_at is None
+            and now < self.expires_at()
+        )

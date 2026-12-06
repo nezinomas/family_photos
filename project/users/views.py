@@ -44,16 +44,18 @@ class Invites(StaffOnlyMixin, GenericView):
 
     def _render(self, form):
         invites = Invite.objects.select_related("accepted_by")
+        now = timezone.now()
         links = [
             (
                 invite,
                 self.request.build_absolute_uri(
                     reverse("users:invite_signup", args=[invite.token])
                 ),
+                invite.is_open(now),
             )
             for invite in invites
         ]
-        context = self.get_context_data(form=form, links=links, now=timezone.now())
+        context = self.get_context_data(form=form, links=links)
         return self.render_to_response(context)
 
 
@@ -64,14 +66,14 @@ class InviteSignup(GenericModelView):
     lookup_field = "token"
 
     def get(self, request, token):
-        invite = self.get_object()
+        invite = self.object = self.get_object()
         if not invite.is_open(timezone.now()):
             return self._closed()
 
         return self.render_to_response(self.get_context_data(form=self.get_form()))
 
     def post(self, request, token):
-        invite = self.get_object()
+        invite = self.object = self.get_object()
         if not invite.is_open(timezone.now()):
             return self._closed()
 
@@ -80,6 +82,10 @@ class InviteSignup(GenericModelView):
             return self.render_to_response(self.get_context_data(form=form))
 
         with transaction.atomic():
+            # a revoke or a second signup on the same token may have landed meanwhile
+            invite = self.object = Invite.objects.select_for_update().get(pk=invite.pk)
+            if not invite.is_open(timezone.now()):
+                return self._closed()
             user = form.save()
             invite.accepted_by = user
             invite.save(update_fields=["accepted_by"])
@@ -88,4 +94,24 @@ class InviteSignup(GenericModelView):
         return redirect("photos:gallery")
 
     def _closed(self):
-        return TemplateResponse(self.request, "users/invite_closed.html", status=410)
+        invite = self.object
+        return TemplateResponse(
+            self.request,
+            "users/invite_closed.html",
+            {"revoked": invite.revoked_at is not None},
+            status=410,
+        )
+
+
+class InviteRevoke(StaffOnlyMixin, GenericModelView):
+    queryset = Invite.objects.all()
+
+    def post(self, request, pk):
+        with transaction.atomic():
+            invite = (
+                self.get_queryset().select_for_update().get(pk=self.get_object().pk)
+            )
+            if invite.is_open(timezone.now()):
+                invite.revoked_at = timezone.now()
+                invite.save(update_fields=["revoked_at"])
+        return redirect("users:invites")

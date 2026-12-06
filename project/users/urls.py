@@ -10,6 +10,11 @@ urlpatterns = [
     path("atsijungti/", views.Logout.as_view(), name="logout"),
     path("pakvietimai/", views.Invites.as_view(), name="invites"),
     path(
+        "pakvietimai/<int:pk>/atsaukti/",
+        views.InviteRevoke.as_view(),
+        name="invite_revoke",
+    ),
+    path(
         "pakvietimas/<str:token>/",
         login_not_required(views.InviteSignup.as_view()),
         name="invite_signup",

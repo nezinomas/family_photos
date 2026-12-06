@@ -96,3 +96,65 @@ def test_an_invite_8_days_old_is_closed(client):
 
     assert response.status_code == 410
     assert "Pakvietimas nebegalioja" in response.content.decode()
+
+
+def test_a_revoked_invite_says_so_and_makes_no_user(client):
+    invite = InviteFactory(revoked_at=timezone.now())
+    users_before = get_user_model().objects.count()
+
+    response = client.post(reverse("users:invite_signup", args=[invite.token]), SIGNUP)
+
+    assert response.status_code == 410
+    assert "Šis pakvietimas atšauktas." in response.content.decode()
+    assert get_user_model().objects.count() == users_before
+
+
+def test_staff_revokes_an_open_invite(staff_client):
+    invite = InviteFactory()
+
+    response = staff_client.post(reverse("users:invite_revoke", args=[invite.pk]))
+
+    invite.refresh_from_db()
+    assert response.url == reverse("users:invites")
+    assert invite.revoked_at is not None
+    assert "Atšauktas" in staff_client.get(response.url).content.decode()
+
+
+def test_a_used_invite_cannot_be_revoked(staff_client):
+    invite = InviteFactory(accepted_by=UserFactory(username="x"))
+
+    staff_client.post(reverse("users:invite_revoke", args=[invite.pk]))
+
+    invite.refresh_from_db()
+    assert invite.revoked_at is None
+
+
+def test_a_member_cannot_revoke(member_client):
+    invite = InviteFactory()
+
+    response = member_client.post(reverse("users:invite_revoke", args=[invite.pk]))
+
+    invite.refresh_from_db()
+    assert response.status_code == 403
+    assert invite.revoked_at is None
+
+
+def test_a_signup_rechecks_the_invite_inside_its_transaction(client, monkeypatch):
+    invite = InviteFactory()
+    real_is_open = Invite.is_open
+    calls = []
+
+    def open_once_then_revoked(self, now):
+        calls.append(1)
+        if len(calls) > 1:
+            Invite.objects.filter(pk=self.pk).update(revoked_at=now)
+            self.revoked_at = now
+        return real_is_open(self, now)
+
+    monkeypatch.setattr(Invite, "is_open", open_once_then_revoked)
+    users_before = get_user_model().objects.count()
+
+    response = client.post(reverse("users:invite_signup", args=[invite.token]), SIGNUP)
+
+    assert response.status_code == 410
+    assert get_user_model().objects.count() == users_before
