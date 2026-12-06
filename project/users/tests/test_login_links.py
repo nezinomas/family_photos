@@ -193,3 +193,12 @@ def test_a_new_login_link_has_a_copy_button(staff_client, member):
     assert "Nukopijuota" in page
     assert "Spauskite Ctrl+C" in page
     assert "js/copy_link.js" in page
+
+
+def test_members_offers_a_login_link_only_for_members(staff_client, member):
+    admin = UserFactory(username="petras", is_staff=True)
+
+    page = staff_client.get(reverse("users:members")).content.decode()
+
+    assert reverse("users:member_login_link", args=[member.pk]) in page
+    assert reverse("users:member_login_link", args=[admin.pk]) not in page
