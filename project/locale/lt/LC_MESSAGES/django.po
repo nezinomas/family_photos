@@ -692,6 +692,15 @@ msgstr "Ši nuoroda nebegalioja."
 msgid "Login link"
 msgstr "Prisijungimo nuoroda"
 
+msgid "Copy"
+msgstr "Kopijuoti"
+
+msgid "Copied"
+msgstr "Nukopijuota"
+
+msgid "Press Ctrl+C"
+msgstr "Spauskite Ctrl+C"
+
 #, python-format
 msgid "Log in as %(name)s, then set your password."
 msgstr "Prisijungsite kaip %(name)s, tada nusistatysite slaptažodį."

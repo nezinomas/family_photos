@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% translate "Login link" %} · {% translate "Family photos" %}{% endblock title %}
 
@@ -9,7 +9,11 @@
 <section class="panel">
   <h2 class="panel__title">{{ member.display_name }}</h2>
   <p class="panel__lead">{% translate "Send this link to the member. It works once, within 7 days; it is shown only now." %}</p>
-  <input class="copy-link" type="text" readonly value="{{ link }}" aria-label="{% translate "Login link" %}">
+  {% translate "Login link" as label %}{% include "includes/copy_link.html" with link=link label=label %}
 </section>
 <a class="button button--quiet" href="{% url 'users:members' %}">{% translate "Back to members" %}</a>
 {% endblock content %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}" src="{% static 'js/copy_link.js' %}"></script>
+{% endblock scripts %}

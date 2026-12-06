@@ -1,0 +1,5 @@
+{% load i18n %}{# A link to send, with a button that copies it; the button shows once copy_link.js runs. #}
+<div class="copy-link" data-copy>
+  <input class="copy-link__field" type="text" readonly value="{{ link }}" aria-label="{{ label }}">
+  <button class="button copy-link__button" type="button" aria-live="polite" data-copy-button data-done="{% translate "Copied" %}" data-by-hand="{% translate "Press Ctrl+C" %}" hidden>{% translate "Copy" %}</button>
+</div>

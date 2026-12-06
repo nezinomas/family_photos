@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% translate "Invites" %} · {% translate "Family photos" %}{% endblock title %}
 
@@ -25,7 +25,7 @@
     {% for invite, link, is_open in links %}
     <tr>
       <td>{{ invite.name }}</td>
-      <td>{% if is_open %}<input class="copy-link" type="text" readonly value="{{ link }}" aria-label="{% blocktranslate with name=invite.name %}Link: {{ name }}{% endblocktranslate %}">{% else %}—{% endif %}</td>
+      <td>{% if is_open %}{% blocktranslate with name=invite.name asvar label %}Link: {{ name }}{% endblocktranslate %}{% include "includes/copy_link.html" with link=link label=label %}{% else %}—{% endif %}</td>
       <td>
         {% if invite.accepted_by_id %}{% blocktranslate with name=invite.accepted_by.display_name %}Joined as {{ name }}{% endblocktranslate %}
         {% elif invite.revoked_at %}{% translate "Revoked" %}
@@ -41,3 +41,7 @@
 </table>
 </div>
 {% endblock content %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}" src="{% static 'js/copy_link.js' %}"></script>
+{% endblock scripts %}

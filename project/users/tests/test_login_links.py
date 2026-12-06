@@ -182,3 +182,14 @@ def test_no_login_link_for_a_deactivated_member(staff_client):
     response = staff_client.post(reverse("users:member_login_link", args=[gone.pk]))
 
     assert response.status_code == 404
+
+
+def test_a_new_login_link_has_a_copy_button(staff_client, member):
+    response = staff_client.post(reverse("users:member_login_link", args=[member.pk]))
+
+    page = response.content.decode()
+    assert "data-copy-button" in page
+    assert "Kopijuoti" in page
+    assert "Nukopijuota" in page
+    assert "Spauskite Ctrl+C" in page
+    assert "js/copy_link.js" in page

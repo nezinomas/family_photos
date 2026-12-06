@@ -158,3 +158,14 @@ def test_a_signup_rechecks_the_invite_inside_its_transaction(client, monkeypatch
 
     assert response.status_code == 410
     assert get_user_model().objects.count() == users_before
+
+
+def test_an_open_invite_link_has_a_copy_button(staff_client):
+    InviteFactory()
+
+    page = staff_client.get(reverse("users:invites")).content.decode()
+
+    assert "data-copy-button" in page
+    assert "Kopijuoti" in page
+    assert "Nukopijuota" in page
+    assert "js/copy_link.js" in page

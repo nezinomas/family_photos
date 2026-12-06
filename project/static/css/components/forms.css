@@ -130,15 +130,34 @@
   }
 }
 
+/* A link to send on, and the button that copies it. */
 .copy-link {
-  width: 100%;
-  min-height: 2.25rem;
-  padding: 0 0.6rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 18rem;
+}
+
+.copy-link__field {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--control);
+  padding: 0 0.75rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--stage);
   color: var(--muted);
-  font: 0.85rem/1.4 var(--face);
+  font: 0.9rem/1.4 var(--face);
+}
+
+.copy-link__button {
+  flex: none;
+  min-width: 8.5rem;
+}
+
+.copy-link__button--done {
+  border-color: var(--ok);
+  background: var(--ok);
 }
 
 .field__help ul {
