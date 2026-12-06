@@ -44,14 +44,14 @@ def test_createadmin_prints_a_login_link_from_the_site_url(settings):
 def test_createadmin_refuses_when_a_user_exists():
     UserFactory(username="jonas")
 
-    with pytest.raises(CommandError):
+    with pytest.raises(CommandError, match="A user already exists"):
         run("ona")
 
     assert list(User.objects.values_list("username", flat=True)) == ["jonas"]
 
 
 def test_createadmin_refuses_an_invalid_username():
-    with pytest.raises(CommandError):
+    with pytest.raises(CommandError, match="Įveskite korektišką vartotojo vardą"):
         run("ona jonaitė!")
 
     assert not User.objects.exists()
@@ -72,5 +72,5 @@ def test_createadmin_refuses_once_the_administrator_has_a_password():
     user.set_password("Senas-Albumas-1955")
     user.save()
 
-    with pytest.raises(CommandError):
+    with pytest.raises(CommandError, match="A user already exists"):
         run("ona")

@@ -125,7 +125,7 @@ def test_mariadb_keeps_many_members_without_email_and_one_per_address():
     UserFactory(username="b", email=None)
     UserFactory(username="c", email="ona@example.com")
 
-    with pytest.raises(IntegrityError), transaction.atomic():
+    with pytest.raises(IntegrityError, match="Duplicate entry"), transaction.atomic():
         UserFactory(username="d", email="ONA@example.com")
 
 

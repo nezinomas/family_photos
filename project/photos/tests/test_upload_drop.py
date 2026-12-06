@@ -4,11 +4,11 @@ import html
 import re
 
 import pytest
+from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from ..models import Photo
-from ..services import photo_upload
 from ..services.upload_pairing import SIDE_PATTERN, FilePairing
 from .factories import PhotoFactory
 from .test_upload import jpeg, stored
@@ -212,17 +212,19 @@ def test_dropped_files_and_the_separate_fields_go_up_together(member_client):
 
 
 def test_a_failure_midway_saves_none_of_the_drop(member_client, monkeypatch):
-    real = photo_upload.attach
-    calls = iter([None, None, RuntimeError("disk full")])
+    # each photo writes its original, web copy and thumb: the disk fills on the
+    # third photo's first file
+    real = FileSystemStorage._save
+    writes = iter(range(1, 100))
 
-    def failing(photo, side, derived):
-        if error := next(calls, None):
-            raise error
-        real(photo, side, derived)
+    def disk_fills(storage, name, content):
+        if next(writes) == 7:
+            raise OSError("disk full")
+        return real(storage, name, content)
 
-    monkeypatch.setattr(photo_upload, "attach", failing)
+    monkeypatch.setattr(FileSystemStorage, "_save", disk_fills)
 
-    with pytest.raises(RuntimeError):
+    with pytest.raises(OSError, match="disk full"):
         drop(member_client, ("a.jpg", jpeg()), ("b.jpg", jpeg()), ("c.jpg", jpeg()))
 
     assert not Photo.objects.exists()

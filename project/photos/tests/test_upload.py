@@ -404,9 +404,9 @@ def test_the_stored_original_names_no_camera_or_owner(member_client):
     upload(member_client, out.getvalue())
 
     kept = stored(Photo.objects.get())
-    for text in (b"Jonas", b"SN123456789", b"LN987654321", b"MAKERSN", b"UID0123"):
-        assert text not in kept
-    assert "Jonas".encode("utf-16-le") not in kept
+    traces = [b"Jonas", b"SN123456789", b"LN987654321", b"MAKERSN", b"UID0123"]
+    traces.append("Jonas".encode("utf-16-le"))
+    assert [text for text in traces if text in kept] == []
     with Image.open(io.BytesIO(kept)) as img:
         exif = img.getexif()
         assert exif[ORIENTATION] == 6
