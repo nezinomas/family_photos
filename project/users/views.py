@@ -15,7 +15,8 @@ from django.utils.translation import gettext_lazy as _
 from vanilla import GenericModelView, GenericView
 
 from .forms import DigestForm, InviteForm, ProfileForm, SignupForm
-from .models import Invite, LoginLink, User, token_hash
+from .models import Invite, LoginLink, User
+from .services.login_links import LinkExpiredError, LoginLinkCheck, LoginLinkSpend
 from .services.members import MemberChange, MemberChangeRefusedError
 
 # set by a login link: for a short while the member may set a password without the
@@ -125,29 +126,22 @@ class LoginLinkUse(GenericView):
     template_name = "users/login_link.html"
 
     def get(self, request, token):
-        link = self._link(token)
-        if link is None or not link.works(timezone.now()):
+        try:
+            member = LoginLinkCheck.run(token)
+        except LinkExpiredError:
             return self._expired()
 
-        return self.render_to_response(self.get_context_data(member=link.user))
+        return self.render_to_response(self.get_context_data(member=member))
 
     def post(self, request, token):
-        with transaction.atomic():
-            link = self._link(token, lock=True)
-            if link is None or not link.works(timezone.now()):
-                return self._expired()
-            link.used_at = timezone.now()
-            link.save(update_fields=["used_at"])
+        try:
+            member = LoginLinkSpend.run(token)
+        except LinkExpiredError:
+            return self._expired()
 
-        login(request, link.user, backend="django.contrib.auth.backends.ModelBackend")
+        login(request, member, backend="django.contrib.auth.backends.ModelBackend")
         request.session[SETS_PASSWORD] = time.time()
         return redirect("users:password_set")
-
-    def _link(self, token, lock=False):
-        links = LoginLink.objects.select_related("user")
-        if lock:
-            links = links.select_for_update()
-        return links.filter(token_hash=token_hash(token)).first()
 
     def _expired(self):
         return TemplateResponse(
