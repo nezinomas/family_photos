@@ -125,7 +125,8 @@ def test_a_hidden_photo_is_skipped_by_members_and_seen_by_staff(member_client, s
     member_client.force_login(staff)
 
     assert re.search(r'rel="prev" href="/nuotrauka/3/"', content)
-    assert member_client.get(reverse("photos:photo", args=[8])).status_code == 200
+    hidden = member_client.get(reverse("photos:photo", args=[8])).content.decode()
+    assert "Nuotrauka 0008</h1>" in hidden
 
 
 def test_neighbours_link_to_the_previous_and_next_photo(member_client):

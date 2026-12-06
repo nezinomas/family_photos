@@ -150,15 +150,19 @@ def test_the_two_separate_fields_still_work_without_scripts(member_client):
     assert Photo.objects.get().status == Photo.Status.OK
 
 
+def uploaded(response) -> list[int]:
+    """The photos the upload page lists to describe next, by their edit links."""
+    links = r'class="uploaded__item" href="/nuotrauka/(\d+)/keisti/"'
+    return [int(n) for n in re.findall(links, response.content.decode())]
+
+
 def test_the_page_lists_the_photos_just_uploaded(member_client):
     PhotoFactory(number=9001, published=True)
     PhotoFactory(number=9002, published=False)
 
     response = member_client.get(reverse("photos:upload") + "?ikelta=9001,9002,x")
 
-    links = response.context["uploaded"]
-    assert [photo.number for photo in links] == [9001]
-    assert reverse("photos:photo_edit", args=[9001]) in response.content.decode()
+    assert uploaded(response) == [9001]
 
 
 def test_the_page_explains_how_to_name_a_back(member_client):
@@ -172,8 +176,7 @@ def test_the_page_explains_how_to_name_a_back(member_client):
 def test_a_made_up_uploaded_list_shows_nothing(member_client, value):
     response = member_client.get(reverse("photos:upload") + f"?ikelta={value}")
 
-    assert response.status_code == 200
-    assert response.context["uploaded"] == []
+    assert (response.status_code, uploaded(response)) == (200, [])
 
 
 def test_dots_separate_the_side_too():

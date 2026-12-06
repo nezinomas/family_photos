@@ -83,7 +83,9 @@ def test_staff_get_unpublished_files_and_previews(staff_client, stored, path):
 def test_anonymous_gets_the_login_page(client, stored):
     PhotoFactory(number=1, front_web=stored("photos/0001/front_web.jpg"))
 
-    assert get(client, "photos/0001/front_web.jpg").status_code == 302
+    response = get(client, "photos/0001/front_web.jpg")
+
+    assert response["Location"].startswith("/prisijungti/?next=/media/photos/0001/")
 
 
 @pytest.mark.parametrize(

@@ -90,7 +90,8 @@ def test_uploads_are_shown_at_once_in_the_members_batch(member_client):
         True,
     )
     assert photo.batch == Batch.objects.get(number=UPLOADS_BATCH)
-    assert member_client.get(reverse("photos:photo", args=[9001])).status_code == 200
+    page = member_client.get(reverse("photos:photo", args=[9001])).content.decode()
+    assert "Nuotrauka 9001</h1>" in page
 
 
 def test_the_next_upload_takes_the_next_number(member_client):

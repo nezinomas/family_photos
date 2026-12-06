@@ -46,7 +46,8 @@ def test_a_promoted_member_reaches_members(staff_client, client, member):
     act(staff_client, "promote", member)
 
     client.force_login(member)
-    assert client.get(reverse("users:members")).status_code == 200
+    page = client.get(reverse("users:members")).content.decode()
+    assert '<h1 class="page-title">Nariai</h1>' in page
 
 
 def test_a_demoted_administrator_loses_members(staff_client, client):

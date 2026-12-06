@@ -243,7 +243,9 @@ def test_merging_two_claimed_persons_tells_staff_the_link_went(staff_client):
 
 
 def test_staff_open_a_person_left_without_tags(staff_client):
-    assert staff_client.get(person_url(PersonFactory(name="Ona"))).status_code == 200
+    page = staff_client.get(person_url(PersonFactory(name="Ona"))).content.decode()
+
+    assert '<h1 class="page-title">Ona</h1>' in page
 
 
 def test_a_person_seen_only_on_hidden_photos_cannot_be_claimed(member_client, member):

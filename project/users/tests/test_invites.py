@@ -58,7 +58,7 @@ def test_an_open_invite_signs_up_and_logs_in(client):
     invite.refresh_from_db()
     assert response.url == reverse("photos:gallery")
     assert invite.accepted_by.username == "jonas"
-    assert client.get(reverse("photos:gallery")).status_code == 200
+    assert client.session["_auth_user_id"] == str(invite.accepted_by.pk)
 
 
 @pytest.mark.parametrize(
