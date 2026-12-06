@@ -16,7 +16,7 @@ class BatchPublication:
         photos = batch.photos
         with transaction.atomic():
             photos.update(published=True)
-            photos.filter(shown_at__isnull=True, hidden_at__isnull=True).update(
+            photos.not_hidden().filter(shown_at__isnull=True).update(
                 shown_at=timezone.now()
             )
 
@@ -33,7 +33,7 @@ class PhotoVisibility:
         with transaction.atomic():
             if photo.hidden_at:
                 row.update(hidden_at=None)
-                row.filter(published=True, shown_at__isnull=True).update(
+                row.shown().filter(shown_at__isnull=True).update(
                     shown_at=timezone.now()
                 )
             else:

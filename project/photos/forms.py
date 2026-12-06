@@ -244,10 +244,11 @@ class PhotoMergeForm(forms.Form):
         self.photo = photo
 
     def clean_kept(self):
-        others = Photo.objects.exclude(pk=self.photo.pk).filter(hidden_at__isnull=True)
+        others = Photo.objects.not_hidden()
         if self.photo.published:
             # members' tags and comments must not move out of their sight
-            others = others.filter(published=True)
+            others = Photo.objects.shown()
+        others = others.exclude(pk=self.photo.pk)
         kept = others.filter(number=self.cleaned_data["kept"]).first()
         if kept is None:
             raise forms.ValidationError(

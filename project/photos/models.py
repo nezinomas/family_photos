@@ -112,10 +112,18 @@ def year_label(year: int | None, precision: str) -> str:
 
 
 class PhotoQuerySet(models.QuerySet):
+    def not_hidden(self):
+        """Photos no administrator has withdrawn, published or not."""
+        return self.filter(hidden_at__isnull=True)
+
+    def shown(self):
+        """Photos members see: published and not hidden."""
+        return self.not_hidden().filter(published=True)
+
     def visible_to(self, user):
         if user.is_staff:
             return self
-        return self.filter(published=True, hidden_at__isnull=True)
+        return self.shown()
 
 
 class Photo(models.Model):

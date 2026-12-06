@@ -51,8 +51,8 @@ def closest(front_hash: str, others: Iterable[tuple[int, str]]) -> list[int]:
 def lookalikes(photo: Photo) -> list[int]:
     """Shown photos that look like this one, in one query."""
     others = (
-        Photo.objects.exclude(pk=photo.pk)
-        .filter(hidden_at__isnull=True)
+        Photo.objects.not_hidden()
+        .exclude(pk=photo.pk)
         .exclude(front_hash="")
         .values_list("number", "front_hash")
     )
@@ -74,8 +74,10 @@ class PhotoMerge:
         """Merge; False when either photo was hidden meanwhile."""
         with transaction.atomic():
             # both locked and read again: two merges at once must not hide both
-            both = Photo.objects.select_for_update().filter(
-                pk__in=[kept.pk, other.pk], hidden_at__isnull=True
+            both = (
+                Photo.objects.not_hidden()
+                .select_for_update()
+                .filter(pk__in=[kept.pk, other.pk])
             )
             if len(both) != 2:
                 return False

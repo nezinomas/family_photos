@@ -41,19 +41,14 @@ class Digest:
 
         since = min(member.digest_sent_at for member in members)
         photos = list(
-            Photo.objects.filter(
-                published=True,
-                hidden_at__isnull=True,
-                shown_at__gt=since,
-                shown_at__lte=until,
-            )
+            Photo.objects.shown()
+            .filter(shown_at__gt=since, shown_at__lte=until)
             .select_related("place")
             .order_by("shown_at", "number")
         )
         comments = list(
             Comment.objects.filter(
-                photo__published=True,
-                photo__hidden_at__isnull=True,
+                photo__in=Photo.objects.shown(),
                 created_at__gt=since,
                 created_at__lte=until,
             ).select_related("photo", "author")
