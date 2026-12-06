@@ -2,10 +2,11 @@ from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
-from django.views import View
+from vanilla import GenericModelView, GenericView
 
 from .forms import InviteForm, SignupForm
 from .models import Invite
@@ -25,14 +26,15 @@ class Logout(auth_views.LogoutView):
     pass
 
 
-class Invites(StaffOnlyMixin, View):
+class Invites(StaffOnlyMixin, GenericView):
     template_name = "users/invites.html"
+    form_class = InviteForm
 
     def get(self, request):
-        return self._render(InviteForm())
+        return self._render(self.get_form())
 
     def post(self, request):
-        form = InviteForm(request.POST)
+        form = self.get_form(data=request.POST)
         if not form.is_valid():
             return self._render(form)
 
@@ -51,28 +53,31 @@ class Invites(StaffOnlyMixin, View):
             )
             for invite in invites
         ]
-        context = {"form": form, "links": links, "now": timezone.now()}
-        return render(self.request, self.template_name, context)
+        context = self.get_context_data(form=form, links=links, now=timezone.now())
+        return self.render_to_response(context)
 
 
-class InviteSignup(View):
+class InviteSignup(GenericModelView):
     template_name = "users/invite_signup.html"
+    form_class = SignupForm
+    queryset = Invite.objects.all()
+    lookup_field = "token"
 
     def get(self, request, token):
-        invite = get_object_or_404(Invite, token=token)
+        invite = self.get_object()
         if not invite.is_open(timezone.now()):
             return self._closed()
 
-        return render(request, self.template_name, {"form": SignupForm()})
+        return self.render_to_response(self.get_context_data(form=self.get_form()))
 
     def post(self, request, token):
-        invite = get_object_or_404(Invite, token=token)
+        invite = self.get_object()
         if not invite.is_open(timezone.now()):
             return self._closed()
 
-        form = SignupForm(request.POST)
+        form = self.get_form(data=request.POST)
         if not form.is_valid():
-            return render(request, self.template_name, {"form": form})
+            return self.render_to_response(self.get_context_data(form=form))
 
         with transaction.atomic():
             user = form.save()
@@ -83,4 +88,4 @@ class InviteSignup(View):
         return redirect("photos:gallery")
 
     def _closed(self):
-        return render(self.request, "users/invite_closed.html", status=410)
+        return TemplateResponse(self.request, "users/invite_closed.html", status=410)
