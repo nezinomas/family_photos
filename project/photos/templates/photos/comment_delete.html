@@ -5,11 +5,10 @@
 {% block body_class %}page-comment{% endblock body_class %}
 
 {% block content %}
-<section class="panel comment-change">
-  <header class="panel__head">
-    <h1 class="panel__title">{% translate "Delete comment" %}</h1>
-    <a class="close" href="{{ back }}" aria-label="{% translate 'Close' %}" title="{% translate 'Close' %}"><span aria-hidden="true">✕</span></a>
-  </header>
+<div class="comment-change">
+<p class="page-back"><a class="button button--quiet back" href="{{ back }}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
+<section class="panel">
+  <h1 class="panel__title">{% translate "Delete comment" %}</h1>
   <article class="comment">
     <header class="comment__meta"><span class="comment__author">{{ comment.author.display_name }}</span> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"Y-m-d H:i" }}</time>{% if comment.edited_at %} <span class="comment__edited">{% translate "(edited)" %}</span>{% endif %}</header>
     <p>{{ comment.text|linebreaksbr }}</p>
@@ -22,4 +21,5 @@
     </p>
   </form>
 </section>
+</div>
 {% endblock content %}

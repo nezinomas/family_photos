@@ -1,4 +1,4 @@
-"""The close button on a photo returns to where the member came from: the gallery at
+"""The back button on a photo returns to where the member came from: the gallery at
 the same spot with the same filters, or a person's page."""
 
 import html
@@ -20,8 +20,13 @@ def hrefs(content: str, pattern: str) -> list[str]:
     ]
 
 
-def close_href(content: str) -> str:
-    (href,) = re.findall(r'class="close" href="([^"]*)" aria-label="Uždaryti"', content)
+def back_href(content: str) -> str:
+    """The one way back: a labelled button, "← Atgal"."""
+    (href,) = re.findall(
+        r'<a class="button button--quiet back" href="([^"]*)">'
+        r'<span aria-hidden="true">←</span> Atgal</a>',
+        content,
+    )
     return html.unescape(href)
 
 
@@ -51,20 +56,20 @@ def test_a_person_page_tile_carries_the_person_page(member_client):
     ]
 
 
-def test_close_returns_to_the_page_the_photo_was_opened_from(member_client):
+def test_back_returns_to_the_page_the_photo_was_opened_from(member_client):
     PhotoFactory(number=12)
 
     content = get(
         member_client, "/nuotrauka/12/?next=" + quote("/?place=3#nuotrauka-12")
     )
 
-    assert close_href(content) == "/?place=3#nuotrauka-12"
+    assert back_href(content) == "/?place=3#nuotrauka-12"
 
 
-def test_close_without_a_return_goes_to_the_gallery(member_client):
+def test_back_without_a_return_goes_to_the_gallery(member_client):
     PhotoFactory(number=12)
 
-    assert close_href(get(member_client, "/nuotrauka/12/")) == "/"
+    assert back_href(get(member_client, "/nuotrauka/12/")) == "/"
 
 
 @pytest.mark.parametrize(
@@ -78,12 +83,12 @@ def test_close_without_a_return_goes_to_the_gallery(member_client):
         "javascript:alert(1)",
     ],
 )
-def test_close_never_leaves_the_site(member_client, target):
+def test_back_never_leaves_the_site(member_client, target):
     PhotoFactory(number=12)
 
     content = get(member_client, "/nuotrauka/12/?next=" + quote(target, safe=""))
 
-    assert close_href(content) == "/"
+    assert back_href(content) == "/"
     assert "example.com" not in content
     assert "javascript:" not in content
 
@@ -101,20 +106,20 @@ def test_stepping_and_editing_keep_the_return(member_client):
     assert "/nuotrauka/12/keisti/" + keep in hrefs(content, 'class="button"')
 
 
-def test_the_edit_page_closes_and_cancels_back_to_the_photo(member_client):
+def test_the_edit_page_goes_back_and_cancels_to_the_photo(member_client):
     PhotoFactory(number=12)
     keep = "?next=" + quote("/?page=2", safe="")
 
     content = get(member_client, "/nuotrauka/12/keisti/" + keep)
 
-    assert close_href(content) == "/nuotrauka/12/" + keep
+    assert back_href(content) == "/nuotrauka/12/" + keep
     assert hrefs(content, r'class="button button--quiet"') == ["/nuotrauka/12/" + keep]
 
 
-def test_the_edit_page_without_a_return_closes_to_the_photo(member_client):
+def test_the_edit_page_without_a_return_goes_back_to_the_photo(member_client):
     PhotoFactory(number=12)
 
-    assert close_href(get(member_client, "/nuotrauka/12/keisti/")) == "/nuotrauka/12/"
+    assert back_href(get(member_client, "/nuotrauka/12/keisti/")) == "/nuotrauka/12/"
 
 
 def test_a_saved_edit_returns_to_the_photo_keeping_the_return(member_client):

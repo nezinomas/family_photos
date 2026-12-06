@@ -8,10 +8,29 @@
   font-size: 0.875rem;
 }
 
-.photo-nav__steps {
+/* The print with what moves it: turning it over, and the photos either side,
+   under it where the eyes already are and far from the way back. */
+.photo__stage {
   display: flex;
-  gap: 0.5rem;
-  align-items: center;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.steps {
+  display: flex;
+  gap: var(--gap);
+  justify-content: space-between;
+}
+
+.steps__next {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 47.5rem) {
+  .steps .button {
+    flex: 1 1 0;
+  }
 }
 
 /* The print on its light table, its details beside it; stacked on a phone. */
@@ -86,7 +105,22 @@
 
 .flip__hint {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+/* Its label says what a press does next: turn to the back, or to the front. */
+.flip__turn {
+  margin-bottom: var(--gap);
+}
+
+.flip__turn-to-front,
+.flip:has(.flip__card[aria-pressed="true"]) .flip__turn-to-back {
+  display: none;
+}
+
+.flip:has(.flip__card[aria-pressed="true"]) .flip__turn-to-front {
+  display: inline;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -166,8 +200,30 @@
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
   align-items: center;
-  margin: 0;
+  margin: 0 0 0.75rem;
   font-size: 0.9rem;
+}
+
+/* What only administrators use, gathered after what the family uses. */
+.photo__admin {
+  padding-top: var(--gap);
+  border-top: 1px solid var(--line);
+}
+
+.photo__admin-title {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.photo__admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
 }
 
 .photo__lookalike {
@@ -175,10 +231,12 @@
   font-weight: 500;
 }
 
-.photo__actions {
+.photo__actions,
+.photo__downloads,
+.photo__my-tag {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.5rem var(--gap);
   margin: 0;
 }
 
@@ -271,29 +329,23 @@
 }
 
 .tag-rows__add {
-  margin-top: 0.25rem;
-}
-
-.tag__remove {
-  display: inline;
-  margin: 0;
+  margin: 0.25rem 0 calc(var(--gap) * 1.5);
 }
 
 .comment__edited {
   font-style: italic;
 }
 
+/* Edit and delete as real buttons, far enough apart that one is not pressed for
+   the other. */
 .comment__actions {
   display: flex;
-  gap: var(--gap);
-  font-size: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem calc(var(--gap) * 1.5);
+  margin: 0.5rem 0 0;
 
-  & a {
-    color: var(--muted);
-
-    &:hover {
-      color: var(--accent);
-    }
+  & .button {
+    font-size: 0.9rem;
   }
 }
 

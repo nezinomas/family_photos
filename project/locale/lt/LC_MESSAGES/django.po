@@ -368,7 +368,7 @@ msgstr "Apversti nuotrauką"
 
 #: .\photos\templates\photos\photo.html:23
 msgid "Click the photo to see its back."
-msgstr "Spustelėkite nuotrauką, kad pamatytumėte nugarėlę."
+msgstr "Paspauskite nuotrauką, kad pamatytumėte nugarėlę."
 
 #: .\photos\templates\photos\photo.html:26
 msgid "The back was not scanned."
@@ -395,13 +395,7 @@ msgid "Add what you know"
 msgstr "Papildyti žinias"
 
 #: .\photos\templates\photos\photo.html:52
-msgid "Original"
-msgstr "Originalas"
-
 #: .\photos\templates\photos\photo.html:53
-msgid "Original of the back"
-msgstr "Nugarėlės originalas"
-
 #: .\photos\templates\photos\photo.html:64
 msgid "No comments yet. Do you know who is in the photo?"
 msgstr "Dar niekas nekomentavo. Gal žinote, kas nuotraukoje?"
@@ -822,9 +816,6 @@ msgstr "Dabar"
 msgid "Nobody has changed this photo's details yet."
 msgstr "Šios nuotraukos duomenų dar niekas nekeitė."
 
-msgid "Close"
-msgstr "Uždaryti"
-
 msgid "Edit"
 msgstr "Redaguoti"
 
@@ -839,3 +830,27 @@ msgstr "Redaguoti komentarą"
 
 msgid "Delete comment"
 msgstr "Ištrinti komentarą"
+
+msgid "Back"
+msgstr "Atgal"
+
+msgid "Turn over to see the back"
+msgstr "Apversti — žiūrėti nugarėlę"
+
+msgid "Show the front"
+msgstr "Rodyti priekį"
+
+msgid "Download the front"
+msgstr "Atsisiųsti priekį"
+
+msgid "Download the back"
+msgstr "Atsisiųsti nugarėlę"
+
+msgid "For administrators"
+msgstr "Administratoriams"
+
+msgid "Strike out"
+msgstr "Išbraukti"
+
+msgid "Your name will be taken off photo %(label)s."
+msgstr "Jūsų vardas bus nuimtas nuo nuotraukos %(label)s."

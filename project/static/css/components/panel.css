@@ -47,16 +47,3 @@
   padding: calc(var(--gap) * 2) 0;
   color: var(--muted);
 }
-
-/* A title with a control at its right, such as the close button. */
-.panel__head {
-  display: flex;
-  gap: var(--gap);
-  align-items: start;
-  justify-content: space-between;
-  margin-bottom: var(--gap);
-
-  & .panel__title {
-    margin: 0.4rem 0 0;
-  }
-}

@@ -31,6 +31,16 @@
   }
 }
 
+/* Quiet, with its words in red: an action that removes something. */
+.button--danger {
+  color: var(--danger);
+
+  &:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+}
+
 .button--small {
   min-height: 2.25rem;
   padding: 0 0.85rem;
@@ -136,34 +146,20 @@
   padding-left: 1.1rem;
 }
 
-/* A quiet action inside a line of text, such as removing one's own tag. */
-.link-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 0.8rem;
-  text-decoration: underline;
-  cursor: pointer;
+/* The one way back, alone at the top left of a page. */
+.page-back {
+  margin: 0 0 calc(var(--gap) * 1.5);
 }
 
-/* ✕: leave this page for the one it was opened from. */
-.close {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: var(--control);
-  height: var(--control);
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 1.1rem;
-  line-height: 1;
+/* Save beside cancel; on a phone, save across the width with cancel under it. */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  margin: var(--gap) 0 0;
 
-  &:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+  @media (max-width: 47.5rem) {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

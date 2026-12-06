@@ -423,21 +423,38 @@ class PersonMergeView(StaffOnlyMixin, GenericModelView):
 
 
 class TagRemove(GenericModelView):
-    """A member takes their own tag off a photo; another's answers 403."""
+    """A member takes their own tag off a photo, after saying yes on a page that
+    asks; another's answers 403."""
 
+    template_name = "photos/tag_remove.html"
     lookup_field = "pk"
+    context_object_name = "tag"
 
     def get_queryset(self):
         visible = Photo.objects.visible_to(self.request.user)
         return Tag.objects.filter(photo__in=visible).select_related("photo")
 
+    def get_object(self):
+        tag = super().get_object()
+        person = self.request.user.person_id
+        if person is None or tag.person_id != person:
+            raise PermissionDenied
+        return tag
+
+    def back(self, tag: Tag) -> str:
+        return reverse("photos:photo", args=[tag.photo.number]) + _keep(self.request)
+
+    def get(self, request, pk):
+        self.object = self.get_object()
+        return self.render_to_response(
+            self.get_context_data(back=self.back(self.object), photo=self.object.photo)
+        )
+
     def post(self, request, pk):
         tag = self.get_object()
-        if request.user.person_id is None or tag.person_id != request.user.person_id:
-            raise PermissionDenied
         with RevisionRecord.around(Photo.objects.filter(pk=tag.photo_id), request.user):
             tag.delete()
-        return redirect("photos:photo", number=tag.photo.number)
+        return redirect(self.back(tag))
 
 
 class Media(GenericView):

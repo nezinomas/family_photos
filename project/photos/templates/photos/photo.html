@@ -5,28 +5,31 @@
 {% block body_class %}page-photo{% endblock body_class %}
 
 {% block content %}
-<nav class="photo-nav" aria-label="{% translate 'Other photos' %}">
-  <a class="photo-nav__back" href="{% url 'photos:gallery' %}"><span aria-hidden="true">←</span> {% translate "All photos" %}</a>
-  <span class="photo-nav__steps">
-    {% if previous %}<a class="button button--quiet button--small" rel="prev" href="{% url 'photos:photo' previous.number %}{{ keep_previous }}">{% translate "Previous photo" %}</a>{% endif %}
-    {% if next %}<a class="button button--quiet button--small" rel="next" href="{% url 'photos:photo' next.number %}{{ keep_next }}">{% translate "Next photo" %}</a>{% endif %}
-    <a class="close" href="{{ close }}" aria-label="{% translate 'Close' %}" title="{% translate 'Close' %}"><span aria-hidden="true">✕</span></a>
-  </span>
-</nav>
+<p class="page-back"><a class="button button--quiet back" href="{{ close }}"><span aria-hidden="true">←</span> {% translate "Back" %}</a></p>
 
 <article class="photo">
-  <figure class="flip" data-flip>
-    {% if photo.flips %}
-    <button class="flip__card" type="button" aria-pressed="false" aria-label="{% translate 'Turn the photo over' %}">
-      <img class="flip__face flip__face--front" src="{{ photo.front_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, front{% endblocktranslate %}">
-      <img class="flip__face flip__face--back" src="{{ photo.back_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, back{% endblocktranslate %}">
-    </button>
-    <figcaption class="flip__hint">{% translate "Click the photo to see its back." %}</figcaption>
-    {% else %}
-    <img class="flip__still" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
-    <figcaption class="flip__hint">{% if photo.front_web %}{% translate "The back was not scanned." %}{% else %}{% translate "We have only the back." %}{% endif %}</figcaption>
+  <div class="photo__stage">
+    <figure class="flip" data-flip>
+      {% if photo.flips %}
+      <button class="flip__card" type="button" aria-pressed="false" aria-label="{% translate 'Turn the photo over' %}">
+        <img class="flip__face flip__face--front" src="{{ photo.front_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, front{% endblocktranslate %}">
+        <img class="flip__face flip__face--back" src="{{ photo.back_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}, back{% endblocktranslate %}">
+      </button>
+      <figcaption class="flip__hint">{% translate "Click the photo to see its back." %}</figcaption>
+      <button class="button button--quiet flip__turn" type="button" data-flip-turn hidden><span class="flip__turn-to-back">{% translate "Turn over to see the back" %}</span><span class="flip__turn-to-front">{% translate "Show the front" %}</span></button>
+      {% else %}
+      <img class="flip__still" src="{{ photo.cover_web.url }}" width="{{ photo.web_width }}" height="{{ photo.web_height }}" decoding="async" alt="{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}">
+      <figcaption class="flip__hint">{% if photo.front_web %}{% translate "The back was not scanned." %}{% else %}{% translate "We have only the back." %}{% endif %}</figcaption>
+      {% endif %}
+    </figure>
+
+    {% if previous or next %}
+    <nav class="steps" aria-label="{% translate 'Other photos' %}">
+      {% if previous %}<a class="button button--quiet steps__previous" rel="prev" href="{% url 'photos:photo' previous.number %}{{ keep_previous }}"><span aria-hidden="true">←</span> {% translate "Previous photo" %}</a>{% endif %}
+      {% if next %}<a class="button button--quiet steps__next" rel="next" href="{% url 'photos:photo' next.number %}{{ keep_next }}">{% translate "Next photo" %} <span aria-hidden="true">→</span></a>{% endif %}
+    </nav>
     {% endif %}
-  </figure>
+  </div>
 
   <div class="photo__details">
     <h1 class="photo__title">{% blocktranslate with label=photo.label %}Photo {{ label }}{% endblocktranslate %}</h1>
@@ -38,26 +41,36 @@
       <dt>{% translate "Place" %}</dt><dd>{% if photo.place %}<a href="{% url 'photos:gallery' %}?place={{ photo.place.pk }}">{{ photo.place.name }}</a>{% else %}{% translate "Unknown" %}{% endif %}</dd>
       <dt>{% translate "People" %}</dt>
       <dd class="facts__chips">
-        {% for tag in photo.tags.all %}<span class="tag"><a class="chip" href="{% url 'photos:person' tag.person.pk %}">{{ tag.person.name }}</a>{% if tag.position_note %} <span class="tag__note">{{ tag.position_note }}</span>{% endif %}{% if user.person_id and tag.person_id == user.person_id %}
-          <form class="tag__remove" method="post" action="{% url 'photos:tag_remove' tag.pk %}">{% csrf_token %}<button class="link-button" type="submit">{% translate "Remove my tag" %}</button></form>{% endif %}</span>
+        {% for tag in photo.tags.all %}<span class="tag"><a class="chip" href="{% url 'photos:person' tag.person.pk %}">{{ tag.person.name }}</a>{% if tag.position_note %} <span class="tag__note">{{ tag.position_note }}</span>{% endif %}</span>
         {% empty %}{% translate "Unknown people" %}{% endfor %}
       </dd>
       <dt>{% translate "Number" %}</dt><dd>{{ photo.label }}</dd>
     </dl>
+    {% for tag in photo.tags.all %}{% if user.person_id and tag.person_id == user.person_id %}
+    <p class="photo__my-tag"><a class="button button--quiet" href="{% url 'photos:tag_remove' tag.pk %}{{ keep }}">{% translate "Remove my tag" %}</a></p>
+    {% endif %}{% endfor %}
     {% if photo.notes %}<p class="photo__notes">{{ photo.notes|linebreaksbr }}</p>{% endif %}
-    {% if user.is_staff %}
-    <p class="photo__lookalikes">
-      {% for like in lookalikes %}<a class="photo__lookalike" href="{% url 'photos:photo' like %}">{% blocktranslate with number=like|stringformat:"04d" %}Looks like {{ number }}{% endblocktranslate %}</a>{% endfor %}
-      <a class="button button--quiet button--small" href="{% url 'photos:photo_merge' photo.number %}">{% translate "Merge into" %}…</a>
-    </p>
-    {% endif %}
 
     <p class="photo__actions">
       <a class="button" href="{% url 'photos:photo_edit' photo.number %}{{ keep }}">{% translate "Add what you know" %}</a>
-      {% if user.is_staff %}<a class="button button--quiet" href="{% url 'photos:history' photo.number %}">{% translate "Change history" %}</a>{% endif %}
-      {% if photo.front %}<a class="button button--quiet" href="{{ photo.front.url }}" download>{% translate "Original" %}</a>{% endif %}
-      {% if photo.back %}<a class="button button--quiet" href="{{ photo.back.url }}" download>{% translate "Original of the back" %}</a>{% endif %}
     </p>
+    {% if photo.front or photo.back %}
+    <p class="photo__downloads">
+      {% if photo.front %}<a class="button button--quiet" href="{{ photo.front.url }}" download>{% translate "Download the front" %}</a>{% endif %}
+      {% if photo.back %}<a class="button button--quiet" href="{{ photo.back.url }}" download>{% translate "Download the back" %}</a>{% endif %}
+    </p>
+    {% endif %}
+
+    {% if user.is_staff %}
+    <section class="photo__admin" aria-labelledby="administratoriams">
+      <h2 class="photo__admin-title" id="administratoriams">{% translate "For administrators" %}</h2>
+      {% if lookalikes %}<p class="photo__lookalikes">{% for like in lookalikes %}<a class="photo__lookalike" href="{% url 'photos:photo' like %}">{% blocktranslate with number=like|stringformat:"04d" %}Looks like {{ number }}{% endblocktranslate %}</a>{% endfor %}</p>{% endif %}
+      <p class="photo__admin-actions">
+        <a class="button button--quiet button--small" href="{% url 'photos:history' photo.number %}">{% translate "Change history" %}</a>
+        <a class="button button--quiet button--small" href="{% url 'photos:photo_merge' photo.number %}">{% translate "Merge into" %}…</a>
+      </p>
+    </section>
+    {% endif %}
 
     <section class="comments" id="komentarai">
       <h2 class="section-title">{% translate "Comments" %}</h2>
@@ -67,8 +80,8 @@
         <p>{{ comment.text|linebreaksbr }}</p>
         {% if comment.author_id == user.pk or user.is_staff %}
         <p class="comment__actions">
-          {% if comment.author_id == user.pk %}<a href="{% url 'photos:comment_edit' comment.pk %}{{ keep }}">{% translate "Edit" %}</a>{% endif %}
-          <a href="{% url 'photos:comment_delete' comment.pk %}{{ keep }}">{% translate "Delete" %}</a>
+          {% if comment.author_id == user.pk %}<a class="button button--quiet" href="{% url 'photos:comment_edit' comment.pk %}{{ keep }}">{% translate "Edit" %}</a>{% endif %}
+          <a class="button button--quiet button--danger" href="{% url 'photos:comment_delete' comment.pk %}{{ keep }}">{% translate "Delete" %}</a>
         </p>
         {% endif %}
       </article>
