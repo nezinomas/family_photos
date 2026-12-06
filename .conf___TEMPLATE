@@ -22,6 +22,8 @@ port = 587
 user = "user"
 password = "password"
 from = "Family photos <photos@example.com>"
+# who gets the mail of a server error (production does not start without one)
+admins = ["you@example.com"]
 
 # optional: what an administrator may change; a key left out takes the default shown
 # (ranges and meaning: project/config/options.py; an unknown key stops the site)

@@ -150,6 +150,9 @@ GALLERY_MAX_PAGES = OPTIONS["gallery_max_pages"]
 MEDIA_MAX_AGE = OPTIONS["media_cache_hours"] * HOUR
 
 
+# an error report (the mail to ADMINS) shows a form's field names, never values
+DEFAULT_EXCEPTION_REPORTER_FILTER = "project.config.logs.ErrorReport"
+
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",

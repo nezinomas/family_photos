@@ -1,6 +1,6 @@
 from django.utils.csp import CSP
 
-from ..logs import logging_config
+from ..logs import administrators, logging_config
 from .base import *
 
 DEBUG = False
@@ -28,6 +28,8 @@ MAILERS = {
     },
 }
 DEFAULT_FROM_EMAIL = SERVER_EMAIL = EMAIL["from"]
+# who gets a server error's mail (LOGGING below)
+ADMINS = administrators(EMAIL)
 
 
 # nginx serves a file only after photos:media allowed it, through this
