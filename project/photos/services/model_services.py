@@ -142,6 +142,15 @@ class PersonModelService:
         visible = PhotoModelService(self.user).objects
         return Person.objects.filter(photos__in=visible).distinct()
 
+    @property
+    def known(self) -> QuerySet:
+        """The persons whose page a member may open: an administrator every one,
+        a member those on a photo they may see, so a name seen only on photos
+        withheld from them stays unknown."""
+        if self.user.is_staff:
+            return Person.objects.all()
+        return self.objects
+
     def claimed_by(self, person: Person) -> User | None:
         """The member who said this person is them; None when nobody has."""
         return User.objects.filter(person=person).first()

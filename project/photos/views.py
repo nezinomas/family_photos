@@ -1,6 +1,3 @@
-import mimetypes
-from pathlib import PurePosixPath
-
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -29,6 +26,7 @@ from .numbers import numbers_in
 from .query import NEWEST, ORDER, UPLOADED
 from .services.archive_unpack import UploadError
 from .services.archive_upload import ArchiveUpload
+from .services.details_edit import PhotoDetailsEdit
 from .services.duplicates import lookalikes
 from .services.gallery import (
     GalleryPage,
@@ -36,7 +34,7 @@ from .services.gallery import (
     ViewerPhotos,
 )
 from .services.manifest import ArchiveError
-from .services.media_access import MediaAccess
+from .services.media_access import MediaAccess, MediaFile
 from .services.member_upload import MemberUpload
 from .services.model_services import (
     BatchModelService,
@@ -48,10 +46,9 @@ from .services.model_services import (
 )
 from .services.person_claim import ClaimRefusedError, PersonClaim
 from .services.person_merge import PersonMerge
-from .services.photo_details import PhotoDetailsSave
 from .services.photo_merge import PhotoMerge
 from .services.publishing import BatchPublication, PhotoVisibility
-from .services.revisions import RevisionRecord, RevisionRestore
+from .services.revisions import RevisionRestore
 from .services.tag_removal import TagRemoval
 from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE, SIDE_PATTERN
 
@@ -249,9 +246,9 @@ class PhotoEdit(UpdateView):
         return reverse("photos:photo", args=[self.object.number]) + keep(self.request)
 
     def form_valid(self, form):
-        photos = Photo.objects.filter(pk=self.object.pk)
-        with RevisionRecord.around(photos, self.request.user):
-            PhotoDetailsSave.run(self.object, form.details(), form.seen())
+        PhotoDetailsEdit.run(
+            self.object, form.details(), form.seen(), self.request.user
+        )
         return redirect(self.get_success_url())
 
     def get_context_data(self, **kwargs):
@@ -329,23 +326,20 @@ class PhotoMergeView(StaffOnlyMixin, GenericModelView):
 
 class PersonPage(GenericModelView):
     template_name = "photos/person.html"
-    queryset = Person.objects.all()
     context_object_name = "person"
+
+    def get_queryset(self):
+        return PersonModelService(self.request.user).known
 
     def get(self, request, pk):
         self.object = self.get_object()
-        photos = PhotoModelService(request.user).of_person(self.object)
-        # a name seen only on photos withheld from this member stays unknown
-        if not request.user.is_staff and not photos.exists():
-            raise Http404
         context = self.get_context_data(
-            photos=photos,
+            photos=PhotoModelService(request.user).of_person(self.object),
             eager_tiles=settings.GALLERY_EAGER_TILES,
             return_to=request.get_full_path(),
             claimed_by=PersonModelService(request.user).claimed_by(self.object),
-            merge_form=PersonMergeForm(person=self.object)
-            if request.user.is_staff
-            else None,
+            # shown to administrators only; its choices are read only when shown
+            merge_form=PersonMergeForm(person=self.object),
         )
         return self.render_to_response(context)
 
@@ -423,7 +417,8 @@ class Media(GenericView):
         if not allowed or not default_storage.exists(path):
             raise Http404
 
-        content_type = mimetypes.guess_type(path)[0] or "application/octet-stream"
+        media = MediaFile(path)
+        content_type = media.content_type
         if settings.MEDIA_ACCEL_PREFIX:
             response = HttpResponse(content_type=content_type)
             response["X-Accel-Redirect"] = settings.MEDIA_ACCEL_PREFIX + path
@@ -432,11 +427,9 @@ class Media(GenericView):
                 default_storage.open(path, "rb"), content_type=content_type
             )
         response["Cache-Control"] = f"private, max-age={settings.MEDIA_MAX_AGE}"
-        file = PurePosixPath(path)
-        # the full-size sides are only linked to download; the copies show in the page
-        if file.stem in Photo.SIDES:
+        if media.download_name:
             response["Content-Disposition"] = content_disposition_header(
-                as_attachment=True, filename=f"{file.parts[1]}-{file.name}"
+                as_attachment=True, filename=media.download_name
             )
         return response
 

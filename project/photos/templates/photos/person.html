@@ -31,7 +31,7 @@
   {% endfor %}
 </ul>
 
-{% if merge_form %}
+{% if user.is_staff %}
 <section class="panel person__merge">
   <h2 class="panel__title">{% translate "Merge persons" %}</h2>
   <form class="inline-form" method="post" action="{% url 'photos:person_merge' person.pk %}">

@@ -1,7 +1,9 @@
+import mimetypes
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 from ...users.models import User
+from ..models import Photo
 from ..numbers import is_number
 from .model_services import PhotoModelService
 
@@ -24,3 +26,24 @@ class MediaAccess:
         if parts[2].casefold() == "previous" and not user.is_staff:
             return False
         return PhotoModelService(user).shows(int(parts[1]))
+
+
+@dataclass(frozen=True)
+class MediaFile:
+    """How a stored file is sent: its type, and whether it downloads."""
+
+    path: str
+
+    @property
+    def content_type(self) -> str:
+        return mimetypes.guess_type(self.path)[0] or "application/octet-stream"
+
+    @property
+    def download_name(self) -> str:
+        """The name a photo's full-size side downloads under, its number first;
+        "" for a copy the page shows."""
+        file = PurePosixPath(self.path)
+        if file.stem not in Photo.SIDES:
+            return ""
+        number = file.parts[1]
+        return f"{number}-{file.name}"
