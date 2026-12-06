@@ -1,12 +1,14 @@
 """Several files dropped on the upload page at once, paired by their names."""
 
+import html
+
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from ..models import Photo
 from ..services import photo_upload
-from ..services.upload_pairing import FilePairing
+from ..services.upload_pairing import SIDE_PATTERN, FilePairing
 from .factories import PhotoFactory
 from .test_upload import jpeg, stored
 
@@ -266,3 +268,9 @@ def test_a_big_file_is_refused_with_the_size_the_settings_give(member_client, se
     response = drop(member_client, ("didele.jpg", jpeg()))
 
     assert "didele.jpg: Failas didesnis nei 0 MB." in response.content.decode()
+
+
+def test_the_drop_zone_pairs_by_the_pattern_the_server_pairs_by(member_client):
+    text = member_client.get(reverse("photos:upload")).content.decode()
+
+    assert f'data-side-pattern="{html.escape(SIDE_PATTERN)}"' in text

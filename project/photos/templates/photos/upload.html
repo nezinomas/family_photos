@@ -36,6 +36,7 @@
 
     <div class="drop{% if form.files.errors %} drop--error{% endif %}" data-drop
       data-max-files="{{ max_files }}" data-max-bytes="{{ max_bytes }}" data-max-total="{{ max_total }}"
+      data-side-pattern="{{ side_pattern }}"
       data-text-ready="{% translate 'Ready' %}"
       data-text-no-back="{% translate 'No back' %}"
       data-text-missing-front="{% translate 'No front' %}"

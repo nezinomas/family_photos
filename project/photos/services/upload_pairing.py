@@ -3,8 +3,8 @@
 neither word a front alone. Case, the extension and a `-` or space in place of
 `_` (a dot too) do not matter, so the scanner's `0401_front.jpg` pairs too.
 
-static/js/upload_drop.js shows the same pairing before the files are sent; this
-one decides.
+static/js/upload_drop.js shows the same pairing, by SIDE_PATTERN, before the
+files are sent; this one decides.
 """
 
 import re
@@ -14,8 +14,10 @@ from dataclasses import dataclass
 from django.utils.translation import gettext_lazy as _
 
 # the side word after a separator, or the whole stem ("front.jpg"); never inside
-# a word, so "backyard.jpg" is a front
-SIDE = re.compile(r"^(?:(?P<key>.*?)[ ._-]+)?(?P<side>front|back)$", re.IGNORECASE)
+# a word, so "backyard.jpg" is a front. Group 1 is the shared name, group 2 the
+# side; the upload page hands the same pattern to upload_drop.js.
+SIDE_PATTERN = r"^(?:(.*?)[ ._-]+)?(front|back)$"
+SIDE = re.compile(SIDE_PATTERN, re.IGNORECASE)
 
 NO_FRONT = _(
     "There is no front for this back. Name the front the same, ending in _front."
@@ -58,5 +60,5 @@ def _side(name: str) -> tuple[str, str]:
     stem = name.rsplit(".", 1)[0] if "." in name else name
     stem = unicodedata.normalize("NFC", stem).casefold()
     if match := SIDE.match(stem):
-        return match["key"] or "", match["side"]
+        return match[1] or "", match[2]
     return stem, "front"

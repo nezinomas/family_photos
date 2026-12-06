@@ -10,7 +10,7 @@ document.querySelectorAll("[data-drop]").forEach((drop) => {
   const maxFiles = Number(text.maxFiles);
   const maxBytes = Number(text.maxBytes);
   const maxTotal = Number(text.maxTotal);
-  const SIDE = /^(?:(.*?)[ ._-]+)?(front|back)$/i;
+  const SIDE = new RegExp(text.sidePattern, "i"); // services/upload_pairing.py SIDE_PATTERN
   const THUMB = 160;
 
   try {

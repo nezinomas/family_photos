@@ -52,7 +52,7 @@ from .services.photo_merge import PhotoMerge
 from .services.publishing import BatchPublication, PhotoVisibility
 from .services.revisions import RevisionRecord, RevisionRestore
 from .services.tag_removal import TagRemoval
-from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE
+from .services.upload_pairing import NO_FRONT, SAME_SIDE_TWICE, SIDE_PATTERN
 
 # the full-size sides are only linked to download; the copies show in the page
 ORIGINALS = ("front", "back")
@@ -111,6 +111,7 @@ class Upload(GenericView):
             **UploadForm.limits(),
             no_front=NO_FRONT,
             same_side_twice=SAME_SIDE_TWICE,
+            side_pattern=SIDE_PATTERN,
             **kwargs,
         )
 
