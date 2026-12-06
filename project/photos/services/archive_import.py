@@ -55,6 +55,10 @@ class RowError(Exception):
     pass
 
 
+class NoEnhancedCopyError(Exception):
+    """The scanner has not touched up the photo's cover side yet: it waits."""
+
+
 @dataclass
 class ImportReport:
     created: list[int] = field(default_factory=list)
@@ -167,8 +171,9 @@ class ArchiveImport:
             if number >= FIRST_UPLOAD_NUMBER:
                 self.report.not_replaced.append(number)
                 return
-            paths = self._enhanced_paths(row)
-            if paths is None:
+            try:
+                paths = self._enhanced_paths(row)
+            except NoEnhancedCopyError:
                 self.report.no_enhanced.append(number)
                 return
             if row["back"].strip() and "back" not in paths:
@@ -189,7 +194,9 @@ class ArchiveImport:
     def _warn_lookalike(self, row: dict, existing: dict[int, Photo]) -> None:
         """Name the shown photo a front just brought in looks like."""
         label = row["id"].strip()
-        number = int(label) if is_number(label) else None
+        if not is_number(label):
+            return
+        number = int(label)
         if number not in self.new_fronts or number not in existing:
             return
         photo = existing[number]
@@ -201,10 +208,10 @@ class ArchiveImport:
         if like := closest(photo.front_hash, others):
             self.report.lookalikes.append((number, like[0]))
 
-    def _enhanced_paths(self, row: dict) -> dict[str, str] | None:
-        """enhanced/ paths of the sides the scanner made a touched-up copy of,
-        or None when the front (or a back-only row's back) has none yet: the
-        photo waits for it. Only the file name is taken, so no path in the
+    def _enhanced_paths(self, row: dict) -> dict[str, str]:
+        """enhanced/ paths of the sides the scanner made a touched-up copy of;
+        NoEnhancedCopyError when the front (or a back-only row's back) has none
+        yet: the photo waits for it. Only the file name is taken, so no path in the
         manifest reaches outside enhanced/."""
         named = {
             side: PurePosixPath(row[side].strip().replace("\\", "/")).name
@@ -218,7 +225,7 @@ class ArchiveImport:
         }
         cover = "front" if "front" in named else "back"
         if named and cover not in paths:
-            return None
+            raise NoEnhancedCopyError
         return paths
 
     @staticmethod
@@ -272,7 +279,7 @@ class ArchiveImport:
         for side, relative in paths.items():
             data = self._inside(relative).read_bytes()
             if not self._same(getattr(photo, side).name, data):
-                changed[side] = self._derive(relative, data)
+                changed[side] = self._derived(relative, data)
         if not changed and status == photo.status:
             self.report.skipped.append(photo.number)
             return
@@ -284,9 +291,10 @@ class ArchiveImport:
         old = {side: getattr(photo, side).name for side in changed}
         for side, derived in changed.items():
             self._attach(photo, side, derived)
-        cover = changed.get("front") or (None if photo.front else changed.get("back"))
-        if cover:
-            photo.web_width, photo.web_height = cover.web_size
+        # the side the gallery shows: the front, or the back of a back-only photo
+        cover = "front" if photo.front else "back"
+        if cover in changed:
+            photo.web_width, photo.web_height = changed[cover].web_size
         photo.save(
             update_fields=[
                 *[
@@ -329,11 +337,12 @@ class ArchiveImport:
         with default_storage.open(old, "rb") as f:
             default_storage.save(name, f)
 
-    def _derive(self, relative: str, data: bytes | None = None) -> Derived:
-        path = self._inside(relative)
-        data = path.read_bytes() if data is None else data
+    def _derive(self, relative: str) -> Derived:
+        return self._derived(relative, self._inside(relative).read_bytes())
+
+    def _derived(self, relative: str, data: bytes) -> Derived:
         try:
-            return derive(data, path.suffix.lower())
+            return derive(data, PurePosixPath(relative).suffix.lower())
         except OSError as e:
             raise RowError(_("not an image: %(path)s") % {"path": relative}) from e
 
