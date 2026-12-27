@@ -19,6 +19,7 @@ url = "https://photos.example.com"
 [email]
 host = "smtp.example.com"
 port = 587
+# leave both out for a mail server on this machine (host "127.0.0.1", port 25)
 user = "user"
 password = "password"
 from = "Family photos <photos@example.com>"

@@ -1,6 +1,7 @@
 from django.utils.csp import CSP
 
 from ..logs import administrators, logging_config
+from ..mail import mail_server
 from .base import *
 
 DEBUG = False
@@ -15,16 +16,7 @@ SITE_URL = SITE["url"]
 MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
-        "OPTIONS": {
-            "host": EMAIL["host"],
-            "port": EMAIL["port"],
-            "username": EMAIL["user"],
-            "password": EMAIL["password"],
-            # 465 speaks TLS from the first byte; any other port starts plain, upgrades
-            "use_ssl": EMAIL["port"] == 465,
-            "use_tls": EMAIL["port"] != 465,
-            "timeout": 30,
-        },
+        "OPTIONS": mail_server(EMAIL),
     },
 }
 DEFAULT_FROM_EMAIL = SERVER_EMAIL = EMAIL["from"]
