@@ -43,8 +43,9 @@ def logging_config(log_file: str) -> dict:
                 "level": "ERROR",
                 "propagate": False,
             },
-            # any bot may send another site's name: the log keeps it, no mail
-            "django.security.DisallowedHost": {
+            # requests Django refuses (another site's name, too many fields): a
+            # stranger can send them without end, so the log keeps them, no mail
+            "django.security": {
                 "handlers": [LOG_FILE],
                 "level": "ERROR",
                 "propagate": False,

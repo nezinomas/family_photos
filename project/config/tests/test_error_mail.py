@@ -74,6 +74,18 @@ def test_a_stranger_host_is_logged_but_not_mailed(server, site_log):
     assert "kitas.example" in site_log.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_a_refused_request_is_logged_but_not_mailed(client, site_log, method):
+    # a stranger can send these without end, and each one would be a mail
+    fields = {f"f{number}": "" for number in range(1001)}
+
+    response = getattr(client, method)("/prisijungti/", fields)
+
+    assert response.status_code == 400
+    assert mail.outbox == []
+    assert "TooManyFieldsSent" in site_log.read_text(encoding="utf-8")
+
+
 def test_the_administrators_come_from_conf():
     email = {"admins": ["keeper@example.com", "second@example.com"]}
 
